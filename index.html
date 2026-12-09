@@ -355,7 +355,8 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: calc(6px + env(safe-area-inset-top)) 12px 0 4px;
+  padding: calc(6px + env(safe-area-inset-top)) 12px 8px 4px;
+  touch-action: pan-y;
 }
 
 .cog-btn {
@@ -1065,6 +1066,11 @@ dialog.day-picker[open] {
   margin: 8px auto 0;
 }
 
+#overviewPage,
+#sleepPage {
+  touch-action: pan-y;
+}
+
 dialog[open] {
   display: flex;
   flex-direction: column;
@@ -1077,6 +1083,7 @@ dialog[open] {
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
+  touch-action: pan-y;
 }
 
 dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
@@ -6315,28 +6322,94 @@ function renderSettings() {
   });
 }
 
-function bindSwipe(el, onLeft, onRight, allowButtons) {
+function bindSwipe(el, onLeft, onRight, topOnly) {
   if (!el || el.dataset.swipe) return;
   el.dataset.swipe = '1';
   let startX = 0;
   let startY = 0;
-  let armed = false;
-  el.addEventListener('pointerdown', (event) => {
-    if (event.target.closest('input, textarea, .mood-bubble')) return;
-    if (!allowButtons && event.target.closest('button')) return;
-    startX = event.clientX;
-    startY = event.clientY;
-    armed = true;
-  });
-  el.addEventListener('pointerup', (event) => {
-    if (!armed) return;
-    armed = false;
-    const dx = event.clientX - startX;
-    const dy = event.clientY - startY;
-    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy)) return;
+  let lastX = 0;
+  let lastY = 0;
+  let tracking = false;
+  let suppressClick = false;
+  let startTarget = null;
+  const blocked = (target) => target.closest('input, textarea, select, .mood-bubble');
+  const chartHolds = (dx) => {
+    const scroller = startTarget && startTarget.closest && startTarget.closest('#chartScroll');
+    if (!scroller) return false;
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    if (max <= 1) return false;
+    if (dx > 0) return scroller.scrollLeft > 1;
+    return scroller.scrollLeft < max - 1;
+  };
+  const inZone = (target, y) => {
+    if (!topOnly) return true;
+    const bar = el.querySelector('.log-bar') || el;
+    if (bar.contains(target)) return true;
+    return y <= bar.getBoundingClientRect().bottom + 8;
+  };
+  const begin = (target, x, y) => {
+    if (blocked(target) || !inZone(target, y)) {
+      tracking = false;
+      return;
+    }
+    startTarget = target;
+    startX = lastX = x;
+    startY = lastY = y;
+    tracking = true;
+  };
+  const move = (x, y) => {
+    if (!tracking) return false;
+    lastX = x;
+    lastY = y;
+    const dx = x - startX;
+    const dy = y - startY;
+    return Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy);
+  };
+  const finish = (x, y) => {
+    if (!tracking) return;
+    tracking = false;
+    const dx = x - startX;
+    const dy = y - startY;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) || chartHolds(dx)) return;
+    suppressClick = true;
     if (dx < 0) onLeft();
     else onRight();
+    setTimeout(() => { suppressClick = false; }, 400);
+  };
+  el.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    begin(event.target, touch.clientX, touch.clientY);
+  }, { passive: true });
+  el.addEventListener('touchmove', (event) => {
+    if (!tracking || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (move(touch.clientX, touch.clientY) && !chartHolds(touch.clientX - startX)) event.preventDefault();
+  }, { passive: false });
+  el.addEventListener('touchend', (event) => {
+    const touch = event.changedTouches[0];
+    finish(touch ? touch.clientX : lastX, touch ? touch.clientY : lastY);
   });
+  el.addEventListener('touchcancel', () => finish(lastX, lastY));
+  el.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') return;
+    begin(event.target, event.clientX, event.clientY);
+    if (tracking) el.setPointerCapture(event.pointerId);
+  });
+  el.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch' || !tracking) return;
+    move(event.clientX, event.clientY);
+  });
+  el.addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'touch') return;
+    finish(event.clientX, event.clientY);
+  });
+  el.addEventListener('click', (event) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
 }
 
 function goHome() {
@@ -6691,9 +6764,9 @@ function bind() {
   if (sleepHome) sleepHome.addEventListener('click', goHome);
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('body'));
   const settingsOrder = ['track', 'body', 'events', 'other'];
-  bindSwipe(document.querySelector('.log-bar'), () => openSettings(), () => showScreen('chart'), true);
+  bindSwipe($('logPage'), () => openSettings(), () => showScreen('chart'), true);
   bindSwipe($('overviewPage'), () => showScreen('sleep'), () => goHome());
-  bindSwipe($('sleepPage'), () => showScreen('chart'), () => showScreen('chart'));
+  bindSwipe($('sleepPage'), () => {}, () => showScreen('chart'));
   bindSwipe($('settings'), () => {
     const index = settingsOrder.indexOf(settingsPane);
     if (settingsOrder[index + 1]) {
