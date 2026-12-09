@@ -1449,6 +1449,30 @@ h2.group-title, h3.group-title {
 
 [hidden] { display: none !important; }
 
+.flash-bubble {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 100;
+  max-width: calc(100% - 40px);
+  text-align: center;
+}
+
+.flash-bubble.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 </style>
 </head>
 <body>
@@ -4289,6 +4313,24 @@ function renderQuickButton() {
   host.replaceChildren(...chips);
 }
 
+let flashTimer = 0;
+function flash(text) {
+  let bubble = document.getElementById('flashBubble');
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.id = 'flashBubble';
+    bubble.className = 'flash-bubble';
+    bubble.setAttribute('role', 'status');
+    document.body.append(bubble);
+  }
+  bubble.textContent = text;
+  bubble.classList.remove('show');
+  void bubble.offsetWidth;
+  bubble.classList.add('show');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => bubble.classList.remove('show'), 1300);
+}
+
 function pressQuick(button) {
   const day = todayISO();
   if (!Array.isArray(state.quickLogs)) state.quickLogs = [];
@@ -4301,7 +4343,7 @@ function pressQuick(button) {
     color: cleanColor(button.color || '#6e3b4a')
   });
   viewDate = day;
-  savedFlash = `${button.name} saved at ${clockLabel(state.quickLogs[state.quickLogs.length - 1].at)}.`;
+  flash('Saved');
   persist();
   renderMain();
 }
@@ -4487,7 +4529,7 @@ function saveEntry() {
     clearTimeout(armTimer);
     renderPeriodButton();
   }
-  savedFlash = `Saved ${viewDate === todayISO() ? 'today' : pretty(viewDate)} at ${clockLabel(at)}.`;
+  flash('Saved');
   persist();
   renderMain();
 }
@@ -4755,7 +4797,7 @@ function renderMain() {
   renderFactorKey();
   kickChart();
   const saved = $('saveNote');
-  if (saved) saved.textContent = savedFlash || periodFlash;
+  if (saved) saved.textContent = '';
 }
 
 function showMain() {
@@ -6439,7 +6481,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 81;
+const APP_VERSION = 82;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6610,7 +6652,7 @@ function onPeriod() {
     state.periods = state.periods.filter((item) => item.start !== active.start);
     state.manualCycle = null;
     state.cycleLength = effectiveLength();
-    periodFlash = 'Period mark removed.';
+    flash('Removed');
     pinned = false;
     userScrolled = false;
     persist();
@@ -6618,17 +6660,17 @@ function onPeriod() {
     return;
   }
   if (active) {
-    periodFlash = `Logged through ${pretty(active.end)}. Delete it in Settings if this was a mistake.`;
+    flash(`Logged through ${pretty(active.end)}`);
     renderPeriodButton();
     return;
   }
   const result = addPeriod(today);
   if (!result.ok) {
-    periodFlash = result.reason;
+    flash(result.reason);
     renderPeriodButton();
     return;
   }
-  periodFlash = `Period saved through ${pretty(result.end)}. Tap again to undo.`;
+  flash('Saved');
   pinned = false;
   userScrolled = false;
   persist();
