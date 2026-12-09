@@ -1016,6 +1016,18 @@ input[type="range"].scale::-moz-range-thumb {
   touch-action: pan-x pan-y;
 }
 
+.edge-guard {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  z-index: 5;
+  touch-action: none;
+}
+
+.edge-guard.left { left: 0; }
+.edge-guard.right { right: 0; }
+
 .chart-row {
   display: flex;
   width: max-content;
@@ -1606,6 +1618,8 @@ h2.group-title, h3.group-title {
           </div>
           <p class="phase-note" id="phaseNote">Every feeling stays on the chart. Shaded bands mark period and ovulation behind the lines.</p>
           <div class="chart-frame">
+            <div class="edge-guard left" aria-hidden="true"></div>
+            <div class="edge-guard right" aria-hidden="true"></div>
             <div class="chart-scroll" id="chartScroll">
               <div class="chart-row" id="chartRow">
                 <canvas id="laneNames" aria-hidden="true"></canvas>
@@ -1627,6 +1641,13 @@ h2.group-title, h3.group-title {
           </div>
           <button type="button" class="settings-btn" id="sleepSettings">Settings</button>
         </header>
+        <div class="range-tabs" role="group" aria-label="Summary pages">
+          <button type="button" data-page="day">Day</button>
+          <button type="button" data-page="week">Week</button>
+          <button type="button" data-page="month">Month</button>
+          <button type="button" data-page="year">Year</button>
+          <button type="button" class="on" aria-pressed="true">Sleep</button>
+        </div>
         <div class="log-scroll" id="sleepBody"></div>
       </section>
     </section>
@@ -6418,7 +6439,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 80;
+const APP_VERSION = 81;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6450,7 +6471,7 @@ function haptic(kind) {
   } catch { /* the tap still works without a buzz */ }
 }
 
-function bindSwipe(el, onLeft, onRight) {
+function bindSwipe(el, onLeft, onRight, options = {}) {
   if (!el || el.dataset.swipe) return;
   el.dataset.swipe = '1';
   let startX = 0;
@@ -6461,8 +6482,9 @@ function bindSwipe(el, onLeft, onRight) {
   let suppressClick = false;
   const blocked = (target) => target.closest('input, textarea, select, .mood-bubble');
   const inEdge = (x, y) => {
+    if (options.anywhere) return true;
     const rect = el.getBoundingClientRect();
-    if (x <= rect.left + 40 || x >= rect.right - 40) return true;
+    if (x <= rect.left + 44 || x >= rect.right - 44) return true;
     let topEnd = rect.top + 64;
     el.querySelectorAll('.log-bar, .overview-top, .sheet-head, .range-tabs, .settings-tabs').forEach((node) => {
       const box = node.getBoundingClientRect();
@@ -6965,7 +6987,13 @@ function bind() {
   const settingsOrder = ['track', 'body', 'events', 'other'];
   bindSwipe($('logPage'), openSummary, () => openSettings());
   bindSwipe($('overviewPage'), () => stepSummary(1), () => stepSummary(-1));
-  bindSwipe($('sleepPage'), () => {}, () => stepSummary(-1));
+  bindSwipe($('sleepPage'), () => {}, () => stepSummary(-1), { anywhere: true });
+  document.querySelectorAll('#sleepPage .range-tabs button[data-page]').forEach((button) => {
+    button.addEventListener('click', () => {
+      showScreen('chart');
+      setZoom(button.dataset.page);
+    });
+  });
   bindSwipe($('settings'), () => {
     const index = settingsOrder.indexOf(settingsPane);
     if (settingsOrder[index + 1]) {
