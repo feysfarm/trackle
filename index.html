@@ -1577,70 +1577,37 @@ h2.group-title, h3.group-title {
   overscroll-behavior: contain;
 }
 
-/* Everything reads from the center */
-body,
-dialog,
-.shell {
-  text-align: center;
+/* Top buttons and text read from the center. Sliders, bars, and charts stay left to right. */
+.date-nav,
+.quick-row,
+.chips,
+.install-hint {
+  justify-content: center;
 }
 
 .quick-row,
-.chips,
-.install-hint,
-.save-dock,
-.date-nav {
-  justify-content: center;
-}
-
-.quick-chip {
-  text-align: center;
-}
-
-.mood-bubble,
-.group-toggle,
-.moment-open,
-.breakdown-row .what,
-.sleep-row,
-.opt-title,
-.group-head,
-.setting-row .name {
-  text-align: center;
-}
-
-.mood-bubble,
-.group-toggle {
-  justify-content: center;
-}
-
-.group-toggle { padding-left: 0; padding-right: 0; }
-
-.field,
-.sleep-row,
-.breakdown-row .what,
-.moment-open {
-  align-items: center;
-}
-
-input[type="date"],
-input[type="number"],
-input[type="text"],
-input[type="password"],
-input[type="time"],
-textarea,
-.group-name {
-  text-align: center;
-}
-
-input[type="date"]::-webkit-date-and-time-value { text-align: center; }
-
+.quick-chip,
 .lede,
 .also,
-.settings-tabs {
+.install-hint,
+.period-note,
+.saved-flash,
+.breakdown-count,
+.date-nav,
+h1,
+h2,
+h3,
+p,
+.field {
   text-align: center;
-  justify-content: center;
 }
 
-.breakdown-row .when { min-width: 0; }
+.field { align-items: stretch; }
+
+.group-toggle { text-align: center; }
+
+.mood-bubble,
+.mood-bubble * { text-align: left; }
 
 .opt-head {
   display: grid;
@@ -6890,7 +6857,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 91;
+const APP_VERSION = 93;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
