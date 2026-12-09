@@ -1025,8 +1025,8 @@ input[type="range"].scale::-moz-range-thumb {
   touch-action: none;
 }
 
-.edge-guard.left { left: 0; }
-.edge-guard.right { right: 0; }
+.edge-guard.left { left: 0; width: 72px; }
+.edge-guard.right { right: 0; width: 110px; }
 
 .chart-row {
   display: flex;
@@ -6481,7 +6481,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 82;
+const APP_VERSION = 83;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6526,7 +6526,7 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
   const inEdge = (x, y) => {
     if (options.anywhere) return true;
     const rect = el.getBoundingClientRect();
-    if (x <= rect.left + 44 || x >= rect.right - 44) return true;
+    if (x <= rect.left + (options.left || 44) || x >= rect.right - (options.right || 44)) return true;
     let topEnd = rect.top + 64;
     el.querySelectorAll('.log-bar, .overview-top, .sheet-head, .range-tabs, .settings-tabs').forEach((node) => {
       const box = node.getBoundingClientRect();
@@ -6556,7 +6556,7 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
     tracking = false;
     const dx = x - startX;
     const dy = y - startY;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return false;
+    if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return false;
     suppressClick = true;
     swipeBlockUntil = Date.now() + 600;
     haptic();
@@ -7028,7 +7028,7 @@ function bind() {
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('body'));
   const settingsOrder = ['track', 'body', 'events', 'other'];
   bindSwipe($('logPage'), openSummary, () => openSettings());
-  bindSwipe($('overviewPage'), () => stepSummary(1), () => stepSummary(-1));
+  bindSwipe($('overviewPage'), () => stepSummary(1), () => stepSummary(-1), { left: 72, right: 110 });
   bindSwipe($('sleepPage'), () => {}, () => stepSummary(-1), { anywhere: true });
   document.querySelectorAll('#sleepPage .range-tabs button[data-page]').forEach((button) => {
     button.addEventListener('click', () => {
