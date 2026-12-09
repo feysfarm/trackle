@@ -1671,7 +1671,6 @@ const downloadedCopy = true;
 const ownCloud = false;
 const homeServer = '';
 const ownLog = null;
-const APP_VERSION = 78;
 const STORAGE_KEY = trying ? 'moodCycle.try' : 'moodCycle.v1';
 const DRAFT_KEY = trying ? 'moodCycle.setup.try' : 'moodCycle.setup';
 const CLOUD = 'https://jsonstorage.com';
@@ -6417,6 +6416,7 @@ function renderSettings() {
   });
 }
 
+const APP_VERSION = 78;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7063,6 +7063,7 @@ async function init() {
       reloaded = true;
       location.reload();
     });
+    navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
   }
   prepareBlankShare().catch(() => {});
   loadPublicSample().catch(() => {});
