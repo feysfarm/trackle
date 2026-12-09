@@ -6546,7 +6546,7 @@ const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and ate can be turned on in Settings under Physical. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
-  ['Moving around', 'Swipe from the top or the side edges. Right from the log opens Summary, left opens Settings. The same edge swipe moves between Summary pages and between the Settings sections. A drag in the center stays on the feeling.']
+  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. The same edge swipe moves between Summary pages and between the Settings sections. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
 
@@ -6933,7 +6933,7 @@ function bind() {
   if (sleepHome) sleepHome.addEventListener('click', goHome);
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('body'));
   const settingsOrder = ['track', 'body', 'events', 'other'];
-  bindSwipe($('logPage'), () => openSettings(), () => showScreen('chart'));
+  bindSwipe($('logPage'), () => showScreen('chart'), () => openSettings());
   bindSwipe($('overviewPage'), () => showScreen('sleep'), () => goHome());
   bindSwipe($('sleepPage'), () => {}, () => showScreen('chart'));
   bindSwipe($('settings'), () => {
