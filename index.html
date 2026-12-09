@@ -1519,6 +1519,64 @@ h2.group-title, h3.group-title {
   background: transparent;
 }
 
+.breakdown-count {
+  margin: 2px 0 6px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.breakdown-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.breakdown-row .when {
+  flex: none;
+  min-width: 68px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown-row .what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.breakdown-row .detail {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#overviewPage .chart-section.day-mode .chart-frame {
+  flex: 0 0 44%;
+}
+
+#overviewPage .chart-section.day-mode #zoomDetail {
+  display: block !important;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 18px calc(14px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
 </style>
 </head>
 <body>
@@ -3473,6 +3531,7 @@ function drawChart() {
     feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
   }
   const shadeRects = [];
+  const markLines = [];
   const cues = [];
   const addCue = (text, x, color) => {
     const label = String(text || '').trim();
@@ -3490,7 +3549,9 @@ function drawChart() {
     if (zoom !== 'day') {
       cleanQuickLogs(state.quickLogs).forEach((mark) => {
         if (!markVisible(mark, zoom) || mark.day < start || mark.day > end) return;
-        addCue(mark.name, diffDays(start, mark.day) * dayW, mark.color || '#3f3860');
+        const x = (diffDays(start, mark.day) + markMinutes(mark) / 1440) * dayW;
+        markLines.push({ x, color: mark.color || '#3f3860' });
+        addCue(mark.name, x, mark.color || '#3f3860');
       });
     }
   } else if (!byDay) {
@@ -3499,7 +3560,9 @@ function drawChart() {
       addCue(span.label, 0, span.ink);
     }
     columns.forEach((column) => {
-      if (column.mark) addCue(column.mark.name, Math.max(0, column.x - 8), '#3f3860');
+      if (!column.mark) return;
+      markLines.push({ x: column.x, color: column.mark.color || '#3f3860' });
+      addCue(column.mark.name, Math.max(0, column.x - 8), column.mark.color || '#3f3860');
     });
   }
   const factorSpans = [];
@@ -3541,7 +3604,7 @@ function drawChart() {
     ? 48
     : landscape
       ? Math.max(room / feelings.length, 10)
-      : Math.min(48, Math.max(32, room / feelings.length));
+      : Math.min(feelings.length <= 3 ? 90 : 48, Math.max(32, room / feelings.length));
   const contentH = lanesTop + Math.max(feelings.length, 1) * laneH + padB;
   const cssH = landscape ? Math.max(contentH, scroll.clientHeight || contentH) : Math.max(scroll.clientHeight || contentH, contentH);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -3568,6 +3631,14 @@ function drawChart() {
   shadeRects.forEach((rect) => {
     ctx.fillStyle = rect.color;
     ctx.fillRect(rect.x, lanesTop, rect.w, Math.max(0, plotBottom - lanesTop));
+  });
+  markLines.forEach((line) => {
+    ctx.beginPath();
+    ctx.moveTo(line.x, lanesTop);
+    ctx.lineTo(line.x, plotBottom);
+    ctx.strokeStyle = hexAlpha(line.color, 0.9);
+    ctx.lineWidth = zoom === 'year' ? 1.5 : zoom === 'day' ? 3.5 : 2.5;
+    ctx.stroke();
   });
   const tracePoints = (shape, floor) => {
     ctx.beginPath();
@@ -3607,17 +3678,14 @@ function drawChart() {
     ctx.stroke();
     ctx.restore();
   });
-  columns.forEach((column) => {
-    if (!column.mark) return;
-    ctx.beginPath();
-    ctx.moveTo(column.x, lanesTop);
-    ctx.lineTo(column.x, plotBottom);
-    ctx.strokeStyle = '#3f3860';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  });
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cssW, lanesTop);
+  markLines.forEach((line) => {
+    ctx.beginPath();
+    ctx.arc(line.x, lanesTop - 2, 3, 0, Math.PI * 2);
+    ctx.fillStyle = line.color;
+    ctx.fill();
+  });
   ctx.font = `${landscape ? 11 : 12}px "Avenir Next", "Segoe UI", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -4021,15 +4089,90 @@ function savedDays() {
   return Object.keys(state.entries || {}).filter((day) => dayEntries(day).length).sort().reverse();
 }
 
+function renderDayBreakdown(note) {
+  const entries = dayEntries(viewDate);
+  const marks = quickLogsOn(viewDate);
+  note.hidden = false;
+  if (!entries.length && !marks.length) {
+    note.replaceChildren(h('p', {
+      text: viewDate === todayISO() ? 'Nothing is saved for today yet.' : `Nothing is saved for ${pretty(viewDate)}.`
+    }));
+    return;
+  }
+  const nights = sleepRows();
+  const items = [
+    ...entries.map((entry) => ({ at: entry.at, entry })),
+    ...marks.map((mark) => ({ at: mark.at, mark }))
+  ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const blocks = [
+    h('p', { class: 'also', text: 'Day breakdown' }),
+    h('p', { class: 'breakdown-count', text: [
+      entries.length ? count(entries.length, 'check-in') : '',
+      marks.length ? count(marks.length, 'shortcut') : ''
+    ].filter(Boolean).join(' · ') })
+  ];
+  items.forEach((item) => {
+    if (item.entry) {
+      blocks.push(h('div', { class: 'breakdown-row' }, [
+        h('i', { class: 'breakdown-dot', style: 'background:#3f3860' }),
+        h('span', { class: 'when', text: clockLabel(item.entry.at) }),
+        h('span', { class: 'what' }, [
+          h('strong', { text: 'Check-in' }),
+          h('span', { class: 'detail', text: entrySummary(item.entry) })
+        ]),
+        h('button', {
+          class: 'link-danger',
+          type: 'button',
+          text: 'Delete',
+          'aria-label': `Delete ${clockLabel(item.entry.at)} check-in`,
+          onClick: () => deleteEntry(item.entry.id, viewDate)
+        })
+      ]));
+      return;
+    }
+    const mark = item.mark;
+    const slept = mark.kind === 'wake' ? nights.find((night) => night.wake.id === mark.id) : null;
+    const crashed = mark.kind === 'crash' ? nights.find((night) => night.crash && night.crash.id === mark.id) : null;
+    const extra = slept
+      ? `Slept ${hoursLabel(slept.sleepMin)}`
+      : crashed
+        ? `${hoursLabel(crashed.crashMin)} after waking`
+        : '';
+    blocks.push(h('div', { class: 'breakdown-row' }, [
+      h('i', { class: 'breakdown-dot', style: `background:${mark.color || '#3f3860'}` }),
+      h('span', { class: 'when', text: clockLabel(mark.at) }),
+      h('span', { class: 'what' }, [
+        h('strong', { text: mark.name }),
+        extra ? h('span', { class: 'detail', text: extra }) : null
+      ]),
+      h('button', {
+        class: 'link-danger',
+        type: 'button',
+        text: 'Delete',
+        'aria-label': `Delete ${mark.name} at ${clockLabel(mark.at)}`,
+        onClick: () => deleteQuick(mark.id)
+      })
+    ]));
+  });
+  note.replaceChildren(...blocks);
+}
+
 function renderZoomDetail() {
   const note = $('zoomDetail');
   if (!note) return;
+  const section = document.querySelector('#overviewPage .chart-section');
+  if (section) section.classList.toggle('day-mode', zoom === 'day');
   if (zoom === 'moods') {
     note.hidden = true;
     note.replaceChildren();
     return;
   }
-  const days = zoom === 'day' ? [viewDate] : savedDays();
+  if (zoom === 'day') {
+    renderDayBreakdown(note);
+    return;
+  }
+  const days = savedDays();
   const entries = days.flatMap((day) => dayEntries(day));
   if (!entries.length) {
     if (zoom !== 'day') {
@@ -4299,18 +4442,23 @@ function builtInQuicks() {
   const buttons = [];
   if (sectionOn('sleep')) {
     buttons.push(
-      { id: 'sleep-asleep', name: 'Fell asleep', color: '#3d6f8f', kind: 'asleep', views: ['day', 'week'] },
-      { id: 'sleep-wake', name: 'Woke up', color: '#d4a054', kind: 'wake', views: ['day', 'week'] },
-      { id: 'sleep-crash', name: 'Crash', color: '#c4514a', kind: 'crash', views: ['day', 'week'] }
+      { id: 'sleep-asleep', name: 'Fell asleep', color: '#3d6f8f', kind: 'asleep', views: ['day', 'week', 'month', 'year'] },
+      { id: 'sleep-wake', name: 'Woke up', color: '#d4a054', kind: 'wake', views: ['day', 'week', 'month', 'year'] },
+      { id: 'sleep-crash', name: 'Crash', color: '#c4514a', kind: 'crash', views: ['day', 'week', 'month', 'year'] }
     );
   }
-  if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#3f7d62', kind: 'activity', views: ['day', 'week', 'month'] });
-  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#b0893e', kind: 'ate', views: ['day'] });
+  if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#3f7d62', kind: 'activity', views: ['day', 'week', 'month', 'year'] });
+  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#b0893e', kind: 'ate', views: ['day', 'week', 'month', 'year'] });
   return buttons;
 }
 
 function customQuicks() {
   return cleanQuickButtons(state.quickButtons).filter((item) => item.on && (!item.group || sectionOn(item.group)));
+}
+
+function markMinutes(mark) {
+  const [hour, minute] = String(mark.at || '').slice(11, 16).split(':').map(Number);
+  return (hour || 0) * 60 + (minute || 0);
 }
 
 function markVisible(mark, range) {
@@ -6077,7 +6225,7 @@ function renderSettings() {
       value: group === 'sleep' ? '#3d6f8f' : group === 'activity' ? '#3f7d62' : group === 'ate' ? '#b0893e' : '#6e3b4a',
       'aria-label': 'Button color'
     });
-    const picks = { day: true, week: false, month: false, year: false };
+    const picks = { day: true, week: true, month: true, year: true };
     const groupOf = (button) => (button.kind === 'asleep' || button.kind === 'wake' || button.kind === 'crash') ? 'sleep' : button.kind === 'activity' ? 'activity' : button.kind === 'ate' ? 'ate' : '';
     const nodes = [];
     if (group) {
@@ -6648,7 +6796,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 87;
+const APP_VERSION = 89;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
