@@ -1148,7 +1148,8 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   z-index: 1;
 }
 
-.home-btn {
+.home-btn,
+.settings-btn {
   appearance: none;
   border: 0;
   background: var(--fill);
@@ -1591,9 +1592,10 @@ h2.group-title, h3.group-title {
         </header>
         <div class="range-tabs" role="group" aria-label="Trend range">
           <button type="button" id="zoomDay" aria-pressed="false">Day</button>
-          <button type="button" id="zoomWeek" aria-pressed="false">Week</button>
-          <button type="button" id="zoomMonth" aria-pressed="true">Month</button>
+          <button type="button" id="zoomWeek" aria-pressed="true">Week</button>
+          <button type="button" id="zoomMonth" aria-pressed="false">Month</button>
           <button type="button" id="zoomYear" aria-pressed="false">Year</button>
+          <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
         </div>
         <section class="chart-section" aria-label="Emotion chart">
           <div class="phase-key" id="phaseKey">
@@ -1700,7 +1702,7 @@ let draftAddGroup = 'sad';
 let paletteIndex = 0;
 let viewDate = todayISO();
 let armTimer = 0;
-let zoom = 'month';
+let zoom = 'week';
 let screen = 'log';
 let settingsPane = 'track';
 let editingBandId = null;
@@ -4740,7 +4742,7 @@ function showMain() {
   $('booting').hidden = true;
   $('app').hidden = false;
   viewDate = todayISO();
-  zoom = 'month';
+  zoom = 'week';
   focus = 'all';
   composer = blankComposer();
   pinned = false;
@@ -6416,7 +6418,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 78;
+const APP_VERSION = 80;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6548,7 +6550,7 @@ const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and ate can be turned on in Settings under Physical. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
-  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. The same edge swipe moves between Summary pages and between the Settings sections. A drag in the center stays on the feeling.']
+  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. The same edge swipe moves through Summary (Day, Week, Month, Year, Sleep) and through the Settings sections. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
 
@@ -6634,6 +6636,30 @@ function extendWeekScroll() {
     else weekSpan.start = addDays(weekSpan.end, -limit);
   }
   weekScrollPad += diffDays(weekSpan.start, oldStart) * dayW;
+}
+
+const SUMMARY_PAGES = ['day', 'week', 'month', 'year', 'sleep'];
+
+function openSummary() {
+  setZoom('week');
+  showScreen('chart');
+}
+
+function stepSummary(direction) {
+  const at = screen === 'sleep' ? SUMMARY_PAGES.length - 1 : SUMMARY_PAGES.indexOf(zoom);
+  const next = at + direction;
+  if (next < 0) {
+    goHome();
+    return;
+  }
+  if (next >= SUMMARY_PAGES.length) return;
+  const page = SUMMARY_PAGES[next];
+  if (page === 'sleep') {
+    showScreen('sleep');
+    return;
+  }
+  if (screen === 'sleep') showScreen('chart');
+  setZoom(page);
 }
 
 function setZoom(next) {
@@ -6929,15 +6955,17 @@ function bind() {
   $('zoomMonth').addEventListener('click', () => setZoom('month'));
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
   $('zoomDay').addEventListener('click', () => setZoom('day'));
-  $('openOverview').addEventListener('click', () => showScreen('chart'));
+  $('openOverview').addEventListener('click', openSummary);
+  const zoomSleep = $('zoomSleep');
+  if (zoomSleep) zoomSleep.addEventListener('click', () => showScreen('sleep'));
   const sleepHome = $('sleepHome');
   const sleepSettings = $('sleepSettings');
   if (sleepHome) sleepHome.addEventListener('click', goHome);
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('body'));
   const settingsOrder = ['track', 'body', 'events', 'other'];
-  bindSwipe($('logPage'), () => showScreen('chart'), () => openSettings());
-  bindSwipe($('overviewPage'), () => showScreen('sleep'), () => goHome());
-  bindSwipe($('sleepPage'), () => {}, () => showScreen('chart'));
+  bindSwipe($('logPage'), openSummary, () => openSettings());
+  bindSwipe($('overviewPage'), () => stepSummary(1), () => stepSummary(-1));
+  bindSwipe($('sleepPage'), () => {}, () => stepSummary(-1));
   bindSwipe($('settings'), () => {
     const index = settingsOrder.indexOf(settingsPane);
     if (settingsOrder[index + 1]) {
