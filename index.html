@@ -4471,10 +4471,15 @@ function renderLog() {
         bubble.style.setProperty('--c', cleanColor(emotion.color));
         bubble.textContent = n >= 1 ? `${emotion.name}  ${n}` : emotion.name;
       };
+      let lastStep = Number.isFinite(value) ? value : 0;
       const apply = (clientX) => {
         const rect = bubble.getBoundingClientRect();
         const t = rect.width ? (clientX - rect.left) / rect.width : 0;
         const n = Math.round(Math.min(1, Math.max(0, t)) * 10);
+        if (n !== lastStep) {
+          lastStep = n;
+          haptic();
+        }
         if (n >= 1) composer.ratings[emotion.id] = n;
         else delete composer.ratings[emotion.id];
         logError = '';
@@ -6043,6 +6048,21 @@ function renderSettings() {
   other.push(
     h('h3', { text: 'Appearance' }),
     h('div', { class: 'setting-row' }, [
+      h('span', { class: 'name', text: 'Haptic feedback' }),
+      h('button', {
+        class: 'btn secondary',
+        type: 'button',
+        text: state.haptics === false ? 'Off' : 'On',
+        onClick: () => {
+          state.haptics = state.haptics === false;
+          settingsPane = 'other';
+          persist();
+          renderSettings();
+          if (state.haptics) haptic('strong');
+        }
+      })
+    ]),
+    h('div', { class: 'setting-row' }, [
       h('span', { class: 'name', text: 'Theme' }),
       h('button', {
         class: 'btn secondary',
@@ -6322,6 +6342,36 @@ function renderSettings() {
   });
 }
 
+let tickSwitch = null;
+let lastTick = 0;
+
+function haptic(kind) {
+  if (state && state.haptics === false) return;
+  const now = Date.now();
+  if (now - lastTick < 30) return;
+  lastTick = now;
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(kind === 'strong' ? [18, 40, 18] : 8);
+    return;
+  }
+  try {
+    if (!tickSwitch) {
+      const label = document.createElement('label');
+      label.setAttribute('aria-hidden', 'true');
+      label.style.cssText = 'position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      label.appendChild(input);
+      document.body.appendChild(label);
+      tickSwitch = label;
+    }
+    tickSwitch.click();
+    if (kind === 'strong') setTimeout(() => tickSwitch.click(), 70);
+  } catch { /* the tap still works without a buzz */ }
+}
+
 function bindSwipe(el, onLeft, onRight) {
   if (!el || el.dataset.swipe) return;
   el.dataset.swipe = '1';
@@ -6366,6 +6416,7 @@ function bindSwipe(el, onLeft, onRight) {
     const dy = y - startY;
     if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return;
     suppressClick = true;
+    haptic();
     if (dx < 0) onLeft();
     else onRight();
     setTimeout(() => { suppressClick = false; }, 400);
@@ -6748,6 +6799,13 @@ function bind() {
     if (event.target === $('dayPicker')) $('dayPicker').close();
   });
   document.addEventListener('dblclick', (event) => event.preventDefault());
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest && event.target.closest('button, .chip');
+    if (!button || button.disabled || button.classList.contains('mood-bubble') || !event.isTrusted) return;
+    const label = (button.textContent || '').trim();
+    const strong = button.closest('.quick-row') || label === 'Save' || label === 'Update';
+    haptic(strong ? 'strong' : undefined);
+  }, true);
   $('zoomYear').addEventListener('click', () => setZoom('year'));
   $('zoomMonth').addEventListener('click', () => setZoom('month'));
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
