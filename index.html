@@ -4739,7 +4739,7 @@ function sleepRows() {
     const crashHit = crash && crash.kind === 'crash' ? crash : null;
     const sleepMin = Math.round((stampOf(wake.at) - stampOf(item.at)) / 60000);
     const crashMin = crashHit ? Math.round((stampOf(crashHit.at) - stampOf(wake.at)) / 60000) : null;
-    if (sleepMin > 0 && sleepMin < 60 * 20) rows.push({ asleep: item, wake, crash: crashHit, sleepMin, crashMin });
+    if (sleepMin >= 0 && sleepMin < 60 * 24) rows.push({ asleep: item, wake, crash: crashHit, sleepMin, crashMin });
   });
   return rows.slice(-21);
 }
@@ -4753,7 +4753,18 @@ function renderSleep() {
       ? 'Fell asleep and Woke up mark the night. Crash marks the slump after waking.'
       : 'Turn on Sleep cycle in Settings, under Physical. Then Fell asleep, Woke up, and Crash show on the log.' })
   ];
-  if (!rows.length) nodes.push(h('p', { text: 'No full night yet. A night needs a Fell asleep and a later Woke up.' }));
+  const events = cleanQuickLogs(state.quickLogs)
+    .filter((item) => item.kind === 'asleep' || item.kind === 'wake' || item.kind === 'crash')
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 30);
+  if (!rows.length) {
+    nodes.push(h('p', { text: events.length
+      ? 'A night shows here once a Fell asleep is followed by a Woke up.'
+      : 'Nothing logged yet. Tap Fell asleep and Woke up on the log.' }));
+  } else {
+    const average = Math.round(rows.reduce((sum, row) => sum + row.sleepMin, 0) / rows.length);
+    nodes.push(h('p', { class: 'also', text: `Average sleep ${hoursLabel(average)} over ${rows.length} night${rows.length === 1 ? '' : 's'}.` }));
+  }
   rows.slice().reverse().forEach((row) => {
     nodes.push(h('div', { class: 'sleep-row' }, [
       h('span', { class: 'when', text: pretty(row.wake.day) }),
@@ -4761,6 +4772,15 @@ function renderSleep() {
       h('span', { text: row.crashMin == null ? 'No crash logged' : `Crash ${hoursLabel(row.crashMin)} after waking` })
     ]));
   });
+  if (events.length) {
+    nodes.push(h('h3', { text: 'Every sleep log' }));
+    events.forEach((item) => {
+      nodes.push(h('div', { class: 'sleep-row' }, [
+        h('span', { class: 'when', text: item.name }),
+        h('span', { text: `${pretty(item.day)} at ${clockLabel(item.at)}` })
+      ]));
+    });
+  }
   host.replaceChildren(...nodes);
 }
 
@@ -6481,7 +6501,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
