@@ -4211,8 +4211,8 @@ function cleanQuickLogs(list) {
     if (!item || typeof item !== 'object') return [];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(item.day || '')) return [];
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(item.at || '')) return [];
-    const name = String(item.name || 'Mark').trim().replace(/\s+/g, ' ').slice(0, 32);
     const kind = ['asleep', 'wake', 'crash', 'activity', 'ate', 'mark'].includes(item.kind) ? item.kind : 'mark';
+    const name = kind === 'ate' ? 'Diet' : String(item.name || 'Mark').trim().replace(/\s+/g, ' ').slice(0, 32);
     return [{
       id: item.id || uid(),
       day: item.day,
@@ -4257,7 +4257,7 @@ function builtInQuicks() {
     );
   }
   if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#3f7d62', kind: 'activity', views: ['day', 'week', 'month'] });
-  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Ate', color: '#b0893e', kind: 'ate', views: ['day'] });
+  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#b0893e', kind: 'ate', views: ['day'] });
   return buttons;
 }
 
@@ -5993,7 +5993,7 @@ function renderSettings() {
     h('h3', { text: 'Sections' }),
     h('p', { text: 'Turn a section on and its buttons show on the log. Sleep tracks the night and the crash after waking. Period stays under Events.' }),
     ...['sleep', 'activity', 'ate'].map((key) => h('div', { class: 'setting-row' }, [
-      h('span', { class: 'name', text: key === 'sleep' ? 'Sleep cycle' : key === 'activity' ? 'Physical activity' : 'Ate' }),
+      h('span', { class: 'name', text: key === 'sleep' ? 'Sleep cycle' : key === 'activity' ? 'Physical activity' : 'Diet' }),
       h('button', {
         class: 'btn secondary',
         type: 'button',
@@ -6501,7 +6501,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 84;
+const APP_VERSION = 85;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6633,7 +6633,7 @@ function goHome() {
 const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
-  ['Sections', 'Period is a small button. Sleep, activity, and ate can be turned on in Settings under Physical. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
+  ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Physical. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
   ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. The same edge swipe moves through Summary (Day, Week, Month, Year, Sleep) and through the Settings sections. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
