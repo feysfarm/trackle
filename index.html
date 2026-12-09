@@ -1671,6 +1671,7 @@ const downloadedCopy = true;
 const ownCloud = false;
 const homeServer = '';
 const ownLog = null;
+const APP_VERSION = 78;
 const STORAGE_KEY = trying ? 'moodCycle.try' : 'moodCycle.v1';
 const DRAFT_KEY = trying ? 'moodCycle.setup.try' : 'moodCycle.setup';
 const CLOUD = 'https://jsonstorage.com';
@@ -6119,6 +6120,7 @@ function renderSettings() {
     }) : null
   );
   other.push(
+    h('p', { class: 'also', text: `Trackle version ${APP_VERSION}` }),
     h('h3', { text: 'Appearance' }),
     h('div', { class: 'setting-row' }, [
       h('span', { class: 'name', text: 'Haptic feedback' }),
@@ -7054,6 +7056,14 @@ async function init() {
     showStep(setupStep);
   }
   
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+  }
   prepareBlankShare().catch(() => {});
   loadPublicSample().catch(() => {});
   loadAwayLink().catch(() => {});
