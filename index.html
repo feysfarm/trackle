@@ -6417,6 +6417,7 @@ function renderSettings() {
 
 let tickSwitch = null;
 let lastTick = 0;
+let swipeBlockUntil = 0;
 
 function haptic(kind) {
   if (state && state.haptics === false) return;
@@ -6483,16 +6484,18 @@ function bindSwipe(el, onLeft, onRight) {
     return Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy);
   };
   const finish = (x, y) => {
-    if (!tracking) return;
+    if (!tracking) return false;
     tracking = false;
     const dx = x - startX;
     const dy = y - startY;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return false;
     suppressClick = true;
+    swipeBlockUntil = Date.now() + 600;
     haptic();
     if (dx < 0) onLeft();
     else onRight();
     setTimeout(() => { suppressClick = false; }, 400);
+    return true;
   };
   el.addEventListener('touchstart', (event) => {
     if (event.touches.length !== 1) return;
@@ -6506,7 +6509,8 @@ function bindSwipe(el, onLeft, onRight) {
   }, { passive: false });
   el.addEventListener('touchend', (event) => {
     const touch = event.changedTouches[0];
-    finish(touch ? touch.clientX : lastX, touch ? touch.clientY : lastY);
+    const swiped = finish(touch ? touch.clientX : lastX, touch ? touch.clientY : lastY);
+    if (swiped && event.cancelable) event.preventDefault();
   });
   el.addEventListener('touchcancel', () => finish(lastX, lastY));
   el.addEventListener('pointerdown', (event) => {
@@ -6905,6 +6909,13 @@ function bind() {
       }
     }, { passive: false });
   }
+  ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup'].forEach((name) => {
+    document.addEventListener(name, (event) => {
+      if (Date.now() >= swipeBlockUntil || event.pointerType === 'touch') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  });
   document.addEventListener('click', (event) => {
     const button = event.target.closest && event.target.closest('button, .chip');
     if (!button || button.disabled || button.classList.contains('mood-bubble') || !event.isTrusted) return;
