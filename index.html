@@ -1577,6 +1577,100 @@ h2.group-title, h3.group-title {
   overscroll-behavior: contain;
 }
 
+/* Everything reads from the center */
+body,
+dialog,
+.shell {
+  text-align: center;
+}
+
+.quick-row,
+.chips,
+.install-hint,
+.save-dock,
+.date-nav {
+  justify-content: center;
+}
+
+.quick-chip {
+  text-align: center;
+}
+
+.mood-bubble,
+.group-toggle,
+.moment-open,
+.breakdown-row .what,
+.sleep-row,
+.opt-title,
+.group-head,
+.setting-row .name {
+  text-align: center;
+}
+
+.mood-bubble,
+.group-toggle {
+  justify-content: center;
+}
+
+.group-toggle { padding-left: 0; padding-right: 0; }
+
+.field,
+.sleep-row,
+.breakdown-row .what,
+.moment-open {
+  align-items: center;
+}
+
+input[type="date"],
+input[type="number"],
+input[type="text"],
+input[type="password"],
+input[type="time"],
+textarea,
+.group-name {
+  text-align: center;
+}
+
+input[type="date"]::-webkit-date-and-time-value { text-align: center; }
+
+.lede,
+.also,
+.settings-tabs {
+  text-align: center;
+  justify-content: center;
+}
+
+.breakdown-row .when { min-width: 0; }
+
+.opt-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.opt-head .opt-title { grid-column: 2; }
+
+.opt-head .btn,
+.opt-head .opt-chev {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.sheet-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.sheet-head h2 {
+  grid-column: 2;
+  margin: 0;
+}
+
+.sheet-head > button,
+.sheet-head > .home-btn {
+  grid-column: 3;
+  justify-self: end;
+}
+
 </style>
 </head>
 <body>
@@ -6796,7 +6890,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 89;
+const APP_VERSION = 91;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
