@@ -6322,7 +6322,7 @@ function renderSettings() {
   });
 }
 
-function bindSwipe(el, onLeft, onRight, topOnly) {
+function bindSwipe(el, onLeft, onRight) {
   if (!el || el.dataset.swipe) return;
   el.dataset.swipe = '1';
   let startX = 0;
@@ -6331,28 +6331,22 @@ function bindSwipe(el, onLeft, onRight, topOnly) {
   let lastY = 0;
   let tracking = false;
   let suppressClick = false;
-  let startTarget = null;
   const blocked = (target) => target.closest('input, textarea, select, .mood-bubble');
-  const chartHolds = (dx) => {
-    const scroller = startTarget && startTarget.closest && startTarget.closest('#chartScroll');
-    if (!scroller) return false;
-    const max = scroller.scrollWidth - scroller.clientWidth;
-    if (max <= 1) return false;
-    if (dx > 0) return scroller.scrollLeft > 1;
-    return scroller.scrollLeft < max - 1;
-  };
-  const inZone = (target, y) => {
-    if (!topOnly) return true;
-    const bar = el.querySelector('.log-bar') || el;
-    if (bar.contains(target)) return true;
-    return y <= bar.getBoundingClientRect().bottom + 8;
+  const inEdge = (x, y) => {
+    const rect = el.getBoundingClientRect();
+    if (x <= rect.left + 40 || x >= rect.right - 40) return true;
+    let topEnd = rect.top + 64;
+    el.querySelectorAll('.log-bar, .overview-top, .sheet-head, .range-tabs, .settings-tabs').forEach((node) => {
+      const box = node.getBoundingClientRect();
+      if (box.bottom > rect.top && box.top < rect.top + 180) topEnd = Math.max(topEnd, box.bottom + 6);
+    });
+    return y >= rect.top - 4 && y <= topEnd;
   };
   const begin = (target, x, y) => {
-    if (blocked(target) || !inZone(target, y)) {
+    if (blocked(target) || !inEdge(x, y)) {
       tracking = false;
       return;
     }
-    startTarget = target;
     startX = lastX = x;
     startY = lastY = y;
     tracking = true;
@@ -6370,7 +6364,7 @@ function bindSwipe(el, onLeft, onRight, topOnly) {
     tracking = false;
     const dx = x - startX;
     const dy = y - startY;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) || chartHolds(dx)) return;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return;
     suppressClick = true;
     if (dx < 0) onLeft();
     else onRight();
@@ -6384,7 +6378,7 @@ function bindSwipe(el, onLeft, onRight, topOnly) {
   el.addEventListener('touchmove', (event) => {
     if (!tracking || event.touches.length !== 1) return;
     const touch = event.touches[0];
-    if (move(touch.clientX, touch.clientY) && !chartHolds(touch.clientX - startX)) event.preventDefault();
+    if (move(touch.clientX, touch.clientY)) event.preventDefault();
   }, { passive: false });
   el.addEventListener('touchend', (event) => {
     const touch = event.changedTouches[0];
@@ -6424,7 +6418,7 @@ const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and ate can be turned on in Settings under Physical. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
-  ['Moving around', 'From the top of the log, swipe left for Settings and right for Summary. Inside Summary or Settings, keep swiping to the next page. Home always comes back here.']
+  ['Moving around', 'Swipe from the top or the side edges. Right from the log opens Summary, left opens Settings. The same edge swipe moves between Summary pages and between the Settings sections. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
 
@@ -6764,7 +6758,7 @@ function bind() {
   if (sleepHome) sleepHome.addEventListener('click', goHome);
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('body'));
   const settingsOrder = ['track', 'body', 'events', 'other'];
-  bindSwipe($('logPage'), () => openSettings(), () => showScreen('chart'), true);
+  bindSwipe($('logPage'), () => openSettings(), () => showScreen('chart'));
   bindSwipe($('overviewPage'), () => showScreen('sleep'), () => goHome());
   bindSwipe($('sleepPage'), () => {}, () => showScreen('chart'));
   bindSwipe($('settings'), () => {
