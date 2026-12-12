@@ -5627,7 +5627,7 @@ function renderLog() {
           drag.base = value;
           dial.classList.add('armed');
           haptic('strong');
-        }, 170);
+        }, 110);
       }, { passive: true });
       dial.addEventListener('touchmove', (event) => {
         if (!drag || event.touches.length !== 1) return;
@@ -7684,7 +7684,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 119;
+const APP_VERSION = 120;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
