@@ -4111,10 +4111,8 @@ function drawChart() {
   let dayW = viewW / count;
   let cssW = viewW;
   if (!byDay) {
-    if (columns.length) {
-      cssW = viewW * 4;
-      dayW = cssW / 24;
-    }
+    cssW = viewW * 4;
+    dayW = cssW / 24;
   } else if (columns.length && zoom === 'week') {
     dayW = Math.max(28, viewW / 8);
     cssW = count * dayW;
@@ -4135,8 +4133,8 @@ function drawChart() {
   const rangeHasData = state.emotions.some((emotion) => columns.some((column) => (
     !column.future && (byDay || column.entry) && seriesRated(emotion.id, column.entry, column.day)
   )));
-  // Week, month, and year always show every feeling, so a quiet or coming stretch looks like the current one.
-  for (const emotion of (rangeHasData || byDay ? state.emotions : [])) {
+  // Every view shows every feeling, so a quiet or coming stretch looks like the current one.
+  for (const emotion of state.emotions) {
     const points = [];
     columns.forEach((column) => {
       if (column.future) return;
@@ -4282,7 +4280,7 @@ function drawChart() {
     ctx.lineWidth = zoom === 'year' ? 1.5 : zoom === 'day' ? 3.5 : 2.5;
     ctx.stroke();
   });
-  if (!byDay && columns.length) {
+  if (!byDay) {
     for (let hour = 0; hour <= 24; hour += 1) {
       const x = (hour / 24) * cssW;
       ctx.beginPath();
@@ -4363,7 +4361,7 @@ function drawChart() {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  if (columns.length) {
+  {
     ctx.beginPath();
     ctx.moveTo(cssW - 0.5, lanesTop);
     ctx.lineTo(cssW - 0.5, plotBottom);
@@ -4424,11 +4422,7 @@ function drawChart() {
   ctx.textBaseline = 'middle';
   const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
   const axisItems = [];
-  if (!columns.length) {
-    ctx.fillStyle = softColor;
-    ctx.textAlign = 'center';
-    ctx.fillText(viewDate === todayISO() ? 'Nothing saved today' : `Nothing saved ${pretty(viewDate)}`, cssW / 2, cssH / 2);
-  } else if (zoom === 'month') {
+  if (zoom === 'month') {
     columns.forEach((column, index) => {
       const date = parseISO(column.day);
       const first = date.getDate() === 1;
@@ -7661,7 +7655,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 116;
+const APP_VERSION = 117;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
