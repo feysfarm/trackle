@@ -1711,6 +1711,27 @@ p,
   color: var(--soft);
 }
 
+.theme-choice { display: flex; gap: 6px; }
+.theme-choice .btn { padding-left: 14px; padding-right: 14px; min-width: 0; }
+
+.opt-head .opt-collapse {
+  appearance: none;
+  grid-column: 1;
+  justify-self: start;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px 0 -6px -10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Summary pages are chosen with the tabs. The chart scrolls the full width, so the edge strips are gone. */
+.edge-guard { display: none; }
+
 </style>
 </head>
 <body>
@@ -1865,8 +1886,8 @@ p,
           <button type="button" class="settings-btn" id="editBtnOverview">Settings</button>
         </header>
         <div class="range-tabs" role="group" aria-label="Trend range">
-          <button type="button" id="zoomDay" aria-pressed="false">Day</button>
-          <button type="button" id="zoomWeek" aria-pressed="true">Week</button>
+          <button type="button" id="zoomDay" aria-pressed="true">Day</button>
+          <button type="button" id="zoomWeek" aria-pressed="false">Week</button>
           <button type="button" id="zoomMonth" aria-pressed="false">Month</button>
           <button type="button" id="zoomYear" aria-pressed="false">Year</button>
           <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
@@ -1982,13 +2003,15 @@ let icloudOn = false;
 let draft = [];
 let draftGroups = defaultGroupList();
 let draftAddGroup = 'sad';
-let paletteIndex = 0;
+let colorByHand = false;
 let viewDate = todayISO();
 let armTimer = 0;
-let zoom = 'week';
+let zoom = 'day';
+let dayBlockFor = '';
 let screen = 'log';
 let settingsPane = 'track';
 const settingsOpen = new Set();
+const settingsCollapsed = new Set();
 let editingBandId = null;
 let focus = 'all';
 let linePick = null;
@@ -2129,6 +2152,81 @@ function hexAlpha(value, alpha) {
 
 function knownFeeling(name) {
   return BASIC_FEELINGS.find((row) => row[0].toLowerCase() === String(name || '').toLowerCase());
+}
+
+const DARK_COLORS = ['#1f3a73', '#a32a2a', '#5b2a6e', '#6e1f3a', '#2a6f8f', '#7a3b1d', '#4b5d73', '#5e5a1e', '#8a5a14', '#1f5a4a', '#8c2f8c', '#2f2f3f'];
+const BRIGHT_COLORS = ['#ffd23f', '#f2a900', '#ff7a1a', '#ff4f5e', '#d62828', '#ff9eb0', '#c9d92e', '#ffb88a', '#ff6f91'];
+const SAME_COLOR_GAP = 55;
+
+function colorGap(a, b) {
+  const x = parseInt(cleanColor(a).slice(1), 16);
+  const y = parseInt(cleanColor(b).slice(1), 16);
+  const r1 = (x >> 16) & 255;
+  const g1 = (x >> 8) & 255;
+  const b1 = x & 255;
+  const r2 = (y >> 16) & 255;
+  const g2 = (y >> 8) & 255;
+  const b2 = y & 255;
+  const rm = (r1 + r2) / 2;
+  return Math.sqrt((2 + rm / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - rm) / 256) * (b1 - b2) ** 2);
+}
+
+function nearestGap(color, others) {
+  return others.length ? Math.min(...others.map((other) => colorGap(color, other))) : 999;
+}
+
+function hslHex(h, sat, light) {
+  const s2 = sat / 100;
+  const l2 = light / 100;
+  const k = (n) => (n + h / 30) % 12;
+  const a = s2 * Math.min(l2, 1 - l2);
+  const f = (n) => l2 - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const hex = (v) => Math.round(f(v) * 255).toString(16).padStart(2, '0');
+  return `#${hex(0)}${hex(8)}${hex(4)}`;
+}
+
+// Picks a color for a new feeling from its group. Heavy groups get deep reds and blues,
+// light groups get bright yellows, oranges, and reds. Never the same as one already used,
+// and far from the others in the same group.
+function autoColor(list, groupId) {
+  const bright = toneForGroup(groupId) === 'light';
+  const used = list.map((item) => cleanColor(item.color));
+  const mates = list.filter((item) => emotionGroup(item) === groupId).map((item) => cleanColor(item.color));
+  const pool = bright ? BRIGHT_COLORS : DARK_COLORS;
+  let best = null;
+  let bestScore = -1;
+  pool.forEach((color, index) => {
+    if (nearestGap(color, used) < SAME_COLOR_GAP) return;
+    const score = Math.min(nearestGap(color, mates), 400) - index * 0.01;
+    if (score > bestScore) {
+      best = color;
+      bestScore = score;
+    }
+  });
+  if (best) return best;
+  const hues = bright
+    ? Array.from({ length: 18 }, (_, i) => (i * 5 + 335) % 360)
+    : Array.from({ length: 60 }, (_, i) => i * 6);
+  const lights = bright ? [50, 58, 66, 74] : [22, 28, 34];
+  for (const hue of hues) {
+    for (const light of lights) {
+      const color = bright ? hslHex(hue, 95, light) : hslHex(hue, 60, light);
+      if (nearestGap(color, used) < SAME_COLOR_GAP) continue;
+      const score = nearestGap(color, mates);
+      if (score > bestScore) {
+        best = color;
+        bestScore = score;
+      }
+    }
+  }
+  return best || (bright ? '#ffd23f' : '#1f3a73');
+}
+
+function pickColor(list, groupId, preferred) {
+  if (preferred && nearestGap(preferred, list.map((item) => cleanColor(item.color))) >= SAME_COLOR_GAP) {
+    return cleanColor(preferred);
+  }
+  return autoColor(list, groupId);
 }
 
 function defaultGroupList() {
@@ -2425,7 +2523,7 @@ function normalize(next) {
     activity: next.sections.activity === true,
     ate: next.sections.ate === true
   };
-  if (next.theme !== 'dark') next.theme = 'light';
+  if (next.theme !== 'dark' && next.theme !== 'auto') next.theme = 'light';
   if (next.quickPlace !== 'bottom') next.quickPlace = 'top';
   next.quickLogs = cleanQuickLogs(next.quickLogs);
   if (!Array.isArray(next.medications)) next.medications = [];
@@ -3615,6 +3713,7 @@ function drawChart() {
       columns.push({
         key: item.mark ? item.mark.id : item.entry.id,
         day: viewDate,
+        minutes: minutesOf(item.at),
         entry: item.entry,
         mark: item.mark,
         future: false,
@@ -3629,7 +3728,12 @@ function drawChart() {
   const count = Math.max(columns.length, 1);
   let dayW = viewW / count;
   let cssW = viewW;
-  if (columns.length && zoom === 'week') {
+  if (!byDay) {
+    if (columns.length) {
+      cssW = viewW * 4;
+      dayW = cssW / 24;
+    }
+  } else if (columns.length && zoom === 'week') {
     dayW = Math.max(28, viewW / 8);
     cssW = count * dayW;
   } else if (columns.length && !landscape && zoom === 'year') {
@@ -3647,21 +3751,30 @@ function drawChart() {
   }
   const feelings = [];
   columns.forEach((column, index) => {
-    column.x = (index + 0.5) * dayW;
+    column.x = byDay ? (index + 0.5) * dayW : (column.minutes / 1440) * cssW;
   });
-  for (const emotion of state.emotions) {
+  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
+  const rangeHasData = state.emotions.some((emotion) => columns.some((column) => (
+    !column.future && (byDay || column.entry) && seriesRated(emotion.id, column.entry, column.day)
+  )));
+  for (const emotion of (rangeHasData ? state.emotions : [])) {
     const points = [];
     columns.forEach((column) => {
-      const target = column.future ? null : seriesTarget(emotion.id, column.entry, column.day);
-      if (target == null) return;
+      if (column.future) return;
+      if (!byDay && !column.entry) return;
+      const target = seriesTarget(emotion.id, column.entry, column.day);
       points.push({
         x: column.x,
-        value: target,
+        value: target == null ? 0 : target,
         rated: seriesRated(emotion.id, column.entry, column.day),
         day: column.day
       });
     });
-    if (!points.some((point) => point.rated)) continue;
+    if (!byDay) {
+      if (!points.length || points[0].x > 1) points.unshift({ x: 0, value: 0, rated: false, day: viewDate });
+      if (points[points.length - 1].x < dayEndX - 1) points.push({ x: dayEndX, value: 0, rated: false, day: viewDate });
+    }
     feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
   }
   const shadeRects = [];
@@ -3700,7 +3813,18 @@ function drawChart() {
     });
   }
   const factorSpans = [];
-  columns.forEach((column, index) => {
+  if (!byDay) {
+    columns.forEach((column, index) => {
+      const next = columns[index + 1];
+      const right = next ? next.x : Math.min(cssW, column.x + dayW * 3);
+      column.factors.forEach((factor) => {
+        const color = cleanColor(factor.color);
+        shadeRects.push({ x: column.x, w: Math.max(6, right - column.x), color: hexAlpha(color, 0.22) });
+        addCue(factor.name, column.x, color);
+      });
+    });
+  }
+  if (byDay) columns.forEach((column, index) => {
     column.factors.forEach((factor) => {
       const prev = factorSpans.find((span) => span.id === factor.id && span.end === index - 1);
       if (prev) prev.end = index;
@@ -3730,10 +3854,11 @@ function drawChart() {
   });
   const labelRowH = landscape ? 18 : 20;
   const labelRows = rowRight.length;
-  const header = labelRows ? labelRows * labelRowH + 6 : 6;
+  const axisTop = !byDay && columns.length ? 16 : 0;
+  const header = (labelRows ? labelRows * labelRowH + 6 : 6) + axisTop;
   const lanesTop = header;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
-  const gap = 2;
+  const gap = 6;
   const laneH = !feelings.length
     ? 48
     : landscape
@@ -3746,7 +3871,11 @@ function drawChart() {
   prepareCanvas(names, nameW, cssH, dpr);
   const ctx = canvas.getContext('2d');
   const nx = names.getContext('2d');
-  const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#f7f4fc';
+  const rootStyle = getComputedStyle(document.documentElement);
+  const paper = rootStyle.getPropertyValue('--paper').trim() || '#f7f4fc';
+  const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
+  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
+  const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(63, 56, 96, 0.12)';
   const yInLane = (lane, value) => {
     const top = lanesTop + lane * laneH + gap;
     const inner = Math.max(8, laneH - gap * 2);
@@ -3774,42 +3903,55 @@ function drawChart() {
     ctx.lineWidth = zoom === 'year' ? 1.5 : zoom === 'day' ? 3.5 : 2.5;
     ctx.stroke();
   });
-  const tracePoints = (shape, floor) => {
-    ctx.beginPath();
-    if (shape.length === 1) {
-      const foot = Math.max(5, Math.min(dayW * 0.42, 20));
-      ctx.moveTo(shape[0].x - foot, floor);
-      ctx.lineTo(shape[0].x, shape[0].y);
-      ctx.lineTo(shape[0].x + foot, floor);
-    } else {
-      ctx.moveTo(shape[0].x, floor);
-      shape.forEach((point) => ctx.lineTo(point.x, point.y));
-      ctx.lineTo(shape[shape.length - 1].x, floor);
+  if (!byDay && columns.length) {
+    for (let hour = 0; hour <= 24; hour += 1) {
+      const x = (hour / 24) * cssW;
+      ctx.beginPath();
+      ctx.moveTo(x, lanesTop);
+      ctx.lineTo(x, plotBottom);
+      ctx.strokeStyle = lineColor;
+      ctx.globalAlpha = hour % 6 === 0 ? 1 : 0.45;
+      ctx.lineWidth = hour % 6 === 0 ? 1.5 : 1;
+      ctx.stroke();
     }
-    ctx.closePath();
-  };
-  feelings.forEach((feeling, lane) => {
-    const floor = lanesTop + (lane + 1) * laneH - gap;
-    const shape = feeling.points.length === 1
-      ? [{ x: feeling.points[0].x, y: feeling.points[0].y }]
-      : feeling.points;
-    if (!shape.length) return;
+    ctx.globalAlpha = 1;
+  }
+  for (let lane = 0; lane < feelings.length; lane += 1) {
+    const y = lanesTop + (lane + 1) * laneH - 0.5;
+    [[ctx, cssW], [nx, nameW]].forEach(([target, width]) => {
+      target.beginPath();
+      target.moveTo(0, y);
+      target.lineTo(width, y);
+      target.strokeStyle = lineColor;
+      target.globalAlpha = 0.7;
+      target.lineWidth = 1;
+      target.stroke();
+      target.globalAlpha = 1;
+    });
+  }
+  const strokeW = zoom === 'year' ? 2.4 : zoom === 'month' ? 3 : 3.6;
+  const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 4 : zoom === 'week' ? 4.8 : 5.6;
+  feelings.forEach((feeling) => {
+    const pts = feeling.points;
+    if (!pts.length) return;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, lanesTop + lane * laneH, cssW, laneH);
-    ctx.clip();
-    tracePoints(shape, floor);
-    const grad = ctx.createLinearGradient(0, lanesTop + lane * laneH, 0, floor);
-    grad.addColorStop(0, hexAlpha(feeling.color, 0.78));
-    grad.addColorStop(1, hexAlpha(feeling.color, 0.55));
-    ctx.fillStyle = grad;
-    ctx.fill();
-    tracePoints(shape, floor);
-    ctx.strokeStyle = hexAlpha(feeling.color, 0.95);
-    ctx.lineWidth = Math.max(1.2, Math.min(2, laneH * 0.05));
-    ctx.lineJoin = 'miter';
-    ctx.lineCap = 'butt';
-    ctx.stroke();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (pts.length > 1) {
+      smoothPath(ctx, pts);
+      ctx.strokeStyle = feeling.color;
+      ctx.lineWidth = strokeW;
+      ctx.stroke();
+    }
+    pts.filter((point) => point.rated).forEach((point) => {
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = feeling.color;
+      ctx.fill();
+      ctx.lineWidth = zoom === 'year' ? 1 : 2;
+      ctx.strokeStyle = paper;
+      ctx.stroke();
+    });
     ctx.restore();
   });
   ctx.fillStyle = paper;
@@ -3827,7 +3969,7 @@ function drawChart() {
   cues.forEach((cue) => {
     const y = 3 + cue.row * labelRowH + labelRowH / 2;
     const textW = ctx.measureText(cue.text).width;
-    ctx.fillStyle = 'rgba(247, 244, 252, 0.96)';
+    ctx.fillStyle = paper;
     ctx.fillRect(cue.drawX - 3, y - labelRowH / 2 + 2, textW + 6, labelRowH - 4);
     ctx.fillStyle = cue.color;
     ctx.fillText(cue.text, cue.drawX, y);
@@ -3835,13 +3977,20 @@ function drawChart() {
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  if (axisTop) {
+    for (let hour = 0; hour < 24; hour += 1) {
+      const label = new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+      ctx.fillStyle = hour % 6 === 0 ? inkColor : softColor;
+      ctx.fillText(label, (hour / 24) * cssW + (hour === 0 ? 14 : 0), lanesTop - 8);
+    }
+  }
   const dateY = plotBottom + (zoom === 'month' ? 14 : 12);
   const drawAxisLabel = (text, x, strong) => {
-    ctx.fillStyle = strong ? '#3f3860' : '#8b84a6';
+    ctx.fillStyle = strong ? inkColor : softColor;
     ctx.fillText(text, x, dateY);
   };
   if (!columns.length) {
-    ctx.fillStyle = '#8b84a6';
+    ctx.fillStyle = softColor;
     ctx.fillText(viewDate === todayISO() ? 'Nothing saved today' : `Nothing saved ${pretty(viewDate)}`, cssW / 2, cssH / 2);
   } else if (zoom === 'month') {
     const labels = columns.map((column) => {
@@ -3882,15 +4031,13 @@ function drawChart() {
       drawAxisLabel(`${date.getDate()} ${date.toLocaleDateString(undefined, { month: 'short' })}`, x, column.day === today);
     });
   } else {
-    columns.forEach((column) => {
-      const at = column.mark ? column.mark.at : column.entry && column.entry.at;
-      if (!at) return;
-      ctx.fillStyle = '#3f3860';
-      ctx.fillText(clockLabel(at), column.x, dateY);
-    });
+    for (let hour = 0; hour < 24; hour += 1) {
+      const label = new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+      drawAxisLabel(label, (hour / 24) * cssW + (hour === 0 ? 14 : 0), hour % 6 === 0);
+    }
   }
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
-    ctx.fillStyle = '#8b84a6';
+    ctx.fillStyle = softColor;
     ctx.textAlign = 'center';
     ctx.fillText('No feelings saved in this view', cssW / 2, lanesTop + 24);
   }
@@ -3926,6 +4073,19 @@ function drawChart() {
     const sundayIndex = Math.max(0, diffDays(start, addDays(focus, -parseISO(focus).getDay())));
     scroll.scrollLeft = sundayIndex * dayW;
     pinned = true;
+  } else if (!byDay) {
+    if (dayBlockFor !== viewDate) {
+      dayBlockFor = viewDate;
+      pinned = false;
+      userScrolled = false;
+    }
+    if (!pinned && !userScrolled) {
+      ignoreScrollUntil = performance.now() + 300;
+      const firstTimed = columns.find((column) => column.entry);
+      const focusMinutes = viewDate === today ? nowMinutes : firstTimed ? firstTimed.minutes : 0;
+      scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
+      pinned = true;
+    }
   } else if (zoom !== 'week' && (landscape || (zoom !== 'month' && zoom !== 'year'))) {
     scroll.scrollLeft = 0;
   } else if (!pinned && !userScrolled) {
@@ -4198,7 +4358,7 @@ function renderChartNote() {
   }
   if (zoom === 'day') {
     const when = viewDate === todayISO() ? 'Today' : pretty(viewDate);
-    note.textContent = when;
+    note.textContent = `${when}. Each screen is 6 hours. Scroll sideways for the rest of the day.`;
     return;
   }
   if (zoom === 'week') {
@@ -5178,8 +5338,26 @@ function renderSleep() {
   host.replaceChildren(...nodes);
 }
 
+function resolvedTheme() {
+  if (state.theme === 'auto') {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return state.theme === 'dark' ? 'dark' : 'light';
+}
+
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme === 'dark' ? 'dark' : 'light';
+  const theme = resolvedTheme();
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c1a24' : '#f7f4fc');
+}
+
+if (window.matchMedia) {
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const onSystemTheme = () => { if (state && state.theme === 'auto') applyTheme(); };
+  if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemTheme);
+  else if (darkQuery.addListener) darkQuery.addListener(onSystemTheme);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onSystemTheme(); });
 }
 
 function renderMain() {
@@ -5219,7 +5397,7 @@ function showMain() {
   $('booting').hidden = true;
   $('app').hidden = false;
   viewDate = todayISO();
-  zoom = 'week';
+  zoom = 'day';
   focus = 'all';
   composer = blankComposer();
   pinned = false;
@@ -5381,10 +5559,14 @@ function renderDraft() {
   }
   $('emotionDraft').replaceChildren(h('p', { class: 'also', text: 'New feelings go in' }), picks, board);
   bindFeelDrag(board, draft, () => renderDraft());
+  if (!colorByHand) {
+    const target = activeGroups().some((item) => item.id === draftAddGroup) ? draftAddGroup : activeGroups()[0].id;
+    $('emotionColor').value = autoColor(draft, target);
+  }
   saveSetupDraft();
 }
 
-function addDraft(name, color, group) {
+function addDraft(name, color, group, manual) {
   const clean = name.trim().replace(/\s+/g, ' ');
   if (!clean) {
     $('setupError2').textContent = 'Type a feeling first.';
@@ -5400,15 +5582,15 @@ function addDraft(name, color, group) {
   const chosen = list.some((item) => item.id === preferred)
     ? preferred
     : (known && list.some((item) => item.id === known[2]) ? known[2] : list[0].id);
+  const wanted = color || (known ? known[1] : '');
   placeInGroup(draft, {
     id: uid(),
     name: clean.slice(0, 32),
-    color: cleanColor(color || (known ? known[1] : '#c4514a'))
+    color: manual && color ? cleanColor(color) : pickColor(draft, chosen, wanted)
   }, chosen);
   $('setupError2').textContent = '';
   $('emotionName').value = '';
-  paletteIndex = (paletteIndex + 1) % PALETTE.length;
-  $('emotionColor').value = PALETTE[paletteIndex];
+  colorByHand = false;
   renderDraft();
   renderSuggestions();
 }
@@ -5853,7 +6035,7 @@ function renderSettings() {
     placeInGroup(state.emotions, {
       id: uid(),
       name,
-      color: cleanColor(known ? known[1] : colorInput.value)
+      color: pickColor(state.emotions, group, known ? known[1] : '')
     }, group);
     persist();
     renderSettings();
@@ -6344,7 +6526,7 @@ function renderSettings() {
           placeInGroup(state.emotions, {
             id: uid(),
             name,
-            color: PALETTE[state.emotions.length % PALETTE.length]
+            color: autoColor(state.emotions, group.id)
           }, group.id);
           message.textContent = '';
           persist();
@@ -6363,7 +6545,7 @@ function renderSettings() {
       type: 'button',
       text: name,
       onClick: () => {
-        placeInGroup(state.emotions, { id: uid(), name, color }, group);
+        placeInGroup(state.emotions, { id: uid(), name, color: pickColor(state.emotions, group, color) }, group);
         persist();
         renderSettings();
         renderMain();
@@ -6632,18 +6814,26 @@ function renderSettings() {
     ]),
     h('div', { class: 'setting-row' }, [
       h('span', { class: 'name', text: 'Theme' }),
-      h('button', {
-        class: 'btn secondary',
+      h('div', { class: 'theme-choice' }, [
+        ['light', 'Day'],
+        ['dark', 'Night'],
+        ['auto', 'Auto']
+      ].map(([value, label]) => h('button', {
+        class: state.theme === value ? 'btn' : 'btn secondary',
         type: 'button',
-        text: state.theme === 'dark' ? 'Dark' : 'Light',
+        text: label,
+        'aria-pressed': state.theme === value ? 'true' : 'false',
         onClick: () => {
-          state.theme = state.theme === 'dark' ? 'light' : 'dark';
-                    persist();
+          state.theme = value;
+          persist();
           renderMain();
           renderSettings();
         }
-      })
-    ])
+      })))
+    ]),
+    state.theme === 'auto'
+      ? h('p', { class: 'hint', text: 'Auto switches between day and night with your phone. Set the phone to Automatic under Settings > Display & Brightness to have it follow sunrise and sunset.' })
+      : null
   );
   if (!trying) prepareBlankShare().catch(() => {});
   if (!trying && awayUrl) {
@@ -6903,19 +7093,34 @@ function renderSettings() {
       open ? h('div', { class: 'opt-body' }, kids.filter(Boolean)) : null
     ]);
   };
-  const switchCard = (title, on, toggle, kids) => h('section', { class: on ? 'opt-card open' : 'opt-card' }, [
-    h('div', { class: 'opt-head' }, [
-      h('span', { class: 'opt-title', text: title }),
-      h('button', {
-        class: on ? 'btn' : 'btn secondary',
-        type: 'button',
-        text: on ? 'On' : 'Off',
-        'aria-pressed': on ? 'true' : 'false',
-        onClick: toggle
-      })
-    ]),
-    on ? h('div', { class: 'opt-body' }, kids.filter(Boolean)) : null
-  ]);
+  const switchCard = (id, title, on, toggle, kids) => {
+    const shown = on && !settingsCollapsed.has(id);
+    return h('section', { class: shown ? 'opt-card open' : 'opt-card' }, [
+      h('div', { class: 'opt-head has-switch' }, [
+        on ? h('button', {
+          class: 'opt-collapse',
+          type: 'button',
+          'aria-expanded': shown ? 'true' : 'false',
+          'aria-label': (shown ? 'Collapse ' : 'Expand ') + title,
+          text: shown ? '▾' : '▸',
+          onClick: () => {
+            if (shown) settingsCollapsed.add(id);
+            else settingsCollapsed.delete(id);
+            renderSettings();
+          }
+        }) : null,
+        h('span', { class: 'opt-title', text: title }),
+        h('button', {
+          class: on ? 'btn' : 'btn secondary',
+          type: 'button',
+          text: on ? 'On' : 'Off',
+          'aria-pressed': on ? 'true' : 'false',
+          onClick: toggle
+        })
+      ]),
+      shown ? h('div', { class: 'opt-body' }, kids.filter(Boolean)) : null
+    ]);
+  };
   const sectionToggle = (key) => () => {
     if (!state.sections) state.sections = {};
     state.sections[key] = !sectionOn(key);
@@ -6927,21 +7132,21 @@ function renderSettings() {
     ? [...blocks, fold('periodHistory', 'Earlier periods', history)]
     : [];
   const options = [
-    switchCard('Period tracking', trackPeriod(), () => {
+    switchCard('period', 'Period tracking', trackPeriod(), () => {
       state.trackPeriod = !trackPeriod();
       persist();
       renderMain();
       renderSettings();
     }, periodBody),
-    switchCard('Diet', sectionOn('ate'), sectionToggle('ate'), [
+    switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
       h('p', { text: 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.' }),
       ...shortcutEditor('ate')
     ]),
-    switchCard('Physical activity', sectionOn('activity'), sectionToggle('activity'), [
+    switchCard('activity', 'Physical activity', sectionOn('activity'), sectionToggle('activity'), [
       h('p', { text: 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.' }),
       ...shortcutEditor('activity')
     ]),
-    switchCard('Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
+    switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
       h('p', { text: 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.' }),
       ...shortcutEditor('sleep')
     ]),
@@ -6994,7 +7199,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 95;
+const APP_VERSION = 102;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7127,7 +7332,7 @@ const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Options, and each one lets you add its own shortcuts. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
-  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. The same edge swipe moves through Summary (Day, Week, Month, Year, Sleep) and through the Settings sections. A drag in the center stays on the feeling.']
+  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. In Summary, tap Day, Week, Month, Year, or Sleep, and scroll the graph sideways to see all of it. Swiping between the Settings sections works the same way as before. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
 
@@ -7215,28 +7420,9 @@ function extendWeekScroll() {
   weekScrollPad += diffDays(weekSpan.start, oldStart) * dayW;
 }
 
-const SUMMARY_PAGES = ['day', 'week', 'month', 'year', 'sleep'];
-
 function openSummary() {
-  setZoom('week');
+  setZoom('day');
   showScreen('chart');
-}
-
-function stepSummary(direction) {
-  const at = screen === 'sleep' ? SUMMARY_PAGES.length - 1 : SUMMARY_PAGES.indexOf(zoom);
-  const next = at + direction;
-  if (next < 0) {
-    goHome();
-    return;
-  }
-  if (next >= SUMMARY_PAGES.length) return;
-  const page = SUMMARY_PAGES[next];
-  if (page === 'sleep') {
-    showScreen('sleep');
-    return;
-  }
-  if (screen === 'sleep') showScreen('chart');
-  setZoom(page);
 }
 
 function setZoom(next) {
@@ -7245,7 +7431,10 @@ function setZoom(next) {
   userScrolled = false;
   if (next === 'week') weekSpan = null;
   const scroll = $('chartScroll');
-  if (scroll && next !== 'month' && next !== 'year' && next !== 'week') scroll.scrollLeft = 0;
+  if (scroll && next !== 'month' && next !== 'year' && next !== 'week') {
+    ignoreScrollUntil = performance.now() + 300;
+    scroll.scrollLeft = 0;
+  }
   renderZoom();
   renderChartNote();
   renderZoomDetail();
@@ -7409,7 +7598,8 @@ function bind() {
     showStep(3);
   });
   $('backTo2').addEventListener('click', () => showStep(2));
-  $('addEmotion').addEventListener('click', () => addDraft($('emotionName').value, $('emotionColor').value));
+  $('emotionColor').addEventListener('input', () => { colorByHand = true; });
+  $('addEmotion').addEventListener('click', () => addDraft($('emotionName').value, colorByHand ? $('emotionColor').value : '', undefined, colorByHand));
   $('addGroup').addEventListener('click', () => {
     const name = $('groupName').value.trim().replace(/\s+/g, ' ').slice(0, 32);
     if (!name) {
@@ -7430,7 +7620,7 @@ function bind() {
   $('emotionName').addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    addDraft($('emotionName').value, $('emotionColor').value);
+    addDraft($('emotionName').value, colorByHand ? $('emotionColor').value : '', undefined, colorByHand);
   });
   $('startCloud').addEventListener('click', () => finishSetup(true));
   $('skipCloud').addEventListener('click', () => finishSetup(false));
@@ -7541,8 +7731,6 @@ function bind() {
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('options'));
   const settingsOrder = ['track', 'options'];
   bindSwipe($('logPage'), openSummary, () => openSettings());
-  bindSwipe($('overviewPage'), () => stepSummary(1), () => stepSummary(-1), { left: 72, right: 110 });
-  bindSwipe($('sleepPage'), () => {}, () => stepSummary(-1), { anywhere: true });
   document.querySelectorAll('#sleepPage .range-tabs button[data-page]').forEach((button) => {
     button.addEventListener('click', () => {
       showScreen('chart');
