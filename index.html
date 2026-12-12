@@ -1793,6 +1793,32 @@ p,
   text-underline-offset: 3px;
 }
 
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px 4px;
+}
+
+.month-nav[hidden] { display: none; }
+
+.month-nav .icon-btn {
+  width: 40px;
+  height: 34px;
+  font-size: 24px;
+}
+
+.month-nav .icon-btn:disabled { opacity: 0.3; }
+
+.month-label {
+  min-width: 150px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 500;
+}
+
 </style>
 </head>
 <body>
@@ -1962,6 +1988,11 @@ p,
             <span id="factorKey" class="factor-key"></span>
           </div>
           <p class="phase-note" id="phaseNote">Every feeling stays on the chart. Shaded bands mark period and ovulation behind the lines.</p>
+          <div class="month-nav" id="monthNav" hidden>
+            <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
+            <span class="month-label" id="monthLabel"></span>
+            <button type="button" class="icon-btn" id="monthNext" aria-label="Next month">›</button>
+          </div>
           <div class="chart-frame">
             <div class="edge-guard left" aria-hidden="true"></div>
             <div class="edge-guard right" aria-hidden="true"></div>
@@ -2092,6 +2123,7 @@ let draftSeeded = false;
 let setupStep = 1;
 let chartGeom = null;
 let chartAxisInfo = null;
+let monthAnchor = '';
 const shown = new Map();
 const tweens = new Map();
 let raf = 0;
@@ -3409,8 +3441,67 @@ function resetMotion() {
   tweens.clear();
 }
 
+function monthStartOf(iso) {
+  return `${String(iso).slice(0, 7)}-01`;
+}
+
+function monthEndOf(start) {
+  const date = parseISO(start);
+  return isoDate(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+}
+
+function addMonths(start, n) {
+  const date = parseISO(start);
+  return isoDate(new Date(date.getFullYear(), date.getMonth() + n, 1));
+}
+
+// Month view shows one calendar month. You can go back to the first month with anything saved, and one month ahead.
+function monthBounds() {
+  const thisMonth = monthStartOf(todayISO());
+  const days = [
+    ...Object.keys(state.entries || {}),
+    ...cleanQuickLogs(state.quickLogs).map((item) => item.day),
+    ...periodsSorted().map((period) => period.start)
+  ].filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort();
+  const first = days.length ? monthStartOf(days[0]) : thisMonth;
+  return { min: first < thisMonth ? first : thisMonth, max: addMonths(thisMonth, 1), thisMonth };
+}
+
+function monthSpan() {
+  const bounds = monthBounds();
+  let start = monthAnchor ? monthStartOf(monthAnchor) : bounds.thisMonth;
+  if (start < bounds.min) start = bounds.min;
+  if (start > bounds.max) start = bounds.max;
+  monthAnchor = start;
+  return { start, end: monthEndOf(start) };
+}
+
+function renderMonthNav() {
+  const nav = $('monthNav');
+  if (!nav) return;
+  nav.hidden = zoom !== 'month';
+  if (zoom !== 'month') return;
+  const span = monthSpan();
+  const bounds = monthBounds();
+  $('monthLabel').textContent = parseISO(span.start).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  $('monthPrev').disabled = span.start <= bounds.min;
+  $('monthNext').disabled = span.start >= bounds.max;
+}
+
+function shiftMonth(delta) {
+  monthAnchor = addMonths(monthSpan().start, delta);
+  pinned = false;
+  userScrolled = false;
+  renderMonthNav();
+  kickChart();
+}
+
 function chartWindow() {
   const today = todayISO();
+  if (zoom === 'month') {
+    const span = monthSpan();
+    return { start: span.start, end: span.end, today };
+  }
   if (zoom === 'week') {
     const anchor = viewDate || today;
     const sunday = addDays(anchor, -parseISO(anchor).getDay());
@@ -4031,9 +4122,9 @@ function drawChart() {
     dayW = Math.max(7, viewW / Math.min(count, 160));
     cssW = count * dayW;
   } else if (columns.length && zoom === 'month') {
-    // About a month fits on one screen, every day the same width. Older days are a scroll away.
-    dayW = viewW / 31;
-    cssW = count * dayW;
+    // One calendar month fills the screen, every day the same width.
+    dayW = (viewW - 8) / count;
+    cssW = viewW;
   }
   const feelings = [];
   columns.forEach((column, index) => {
@@ -4450,7 +4541,7 @@ function drawChart() {
       scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
       pinned = true;
     }
-  } else if (zoom !== 'week' && (landscape || (zoom !== 'month' && zoom !== 'year'))) {
+  } else if (zoom !== 'week' && (zoom === 'month' || landscape || zoom !== 'year')) {
     scroll.scrollLeft = 0;
   } else if (!pinned && !userScrolled) {
     ignoreScrollUntil = performance.now() + 300;
@@ -4711,6 +4802,7 @@ function renderZoom() {
     button.classList.toggle('on', zoom === value);
     button.setAttribute('aria-pressed', zoom === value ? 'true' : 'false');
   }
+  renderMonthNav();
 }
 
 function renderChartNote() {
@@ -7568,7 +7660,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 114;
+const APP_VERSION = 115;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7818,6 +7910,7 @@ function setZoom(next) {
   pinned = false;
   userScrolled = false;
   if (next === 'week') weekSpan = null;
+  if (next === 'month') monthAnchor = monthStartOf(viewDate || todayISO());
   const scroll = $('chartScroll');
   if (scroll && next !== 'month' && next !== 'year' && next !== 'week') {
     ignoreScrollUntil = performance.now() + 300;
@@ -8137,6 +8230,8 @@ function bind() {
   }, true);
   $('zoomYear').addEventListener('click', () => setZoom('year'));
   $('zoomMonth').addEventListener('click', () => setZoom('month'));
+  $('monthPrev').addEventListener('click', () => shiftMonth(-1));
+  $('monthNext').addEventListener('click', () => shiftMonth(1));
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
   $('zoomDay').addEventListener('click', () => setZoom('day'));
   $('openOverview').addEventListener('click', openSummary);
