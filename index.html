@@ -4135,7 +4135,8 @@ function drawChart() {
   const rangeHasData = state.emotions.some((emotion) => columns.some((column) => (
     !column.future && (byDay || column.entry) && seriesRated(emotion.id, column.entry, column.day)
   )));
-  for (const emotion of (rangeHasData ? state.emotions : [])) {
+  // Week, month, and year always show every feeling, so a quiet or coming stretch looks like the current one.
+  for (const emotion of (rangeHasData || byDay ? state.emotions : [])) {
     const points = [];
     columns.forEach((column) => {
       if (column.future) return;
@@ -7660,7 +7661,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 115;
+const APP_VERSION = 116;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
