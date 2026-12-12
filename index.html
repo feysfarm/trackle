@@ -1572,7 +1572,7 @@ h2.group-title, h3.group-title {
 }
 
 #overviewPage .chart-section.day-mode .chart-frame {
-  flex: 0 0 44%;
+  flex: 0 0 64%;
 }
 
 #overviewPage .chart-section.day-mode #zoomDetail {
@@ -4101,7 +4101,7 @@ function drawChart() {
     });
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
-  const nameW = landscape ? 92 : 104;
+  const nameW = landscape ? 96 : 112;
   const padB = 8;
   const axisH = zoom === 'week' || zoom === 'month' ? 50 : zoom === 'year' ? 40 : 30;
   const frameEl = scroll.parentElement;
@@ -4491,19 +4491,25 @@ function drawChart() {
     ctx.textAlign = 'center';
     ctx.fillText('No feelings saved in this view', cssW / 2, lanesTop + 24);
   }
-  const namePx = laneH < 22 ? 10 : laneH < 34 ? 11 : 13;
+  const namePx = laneH < 22 ? 11 : laneH < 34 ? 12 : 14;
   nx.font = `600 ${namePx}px "Avenir Next", "Segoe UI", sans-serif`;
   nx.textAlign = 'left';
   nx.textBaseline = 'middle';
   feelings.forEach((feeling, lane) => {
     let name = feeling.name;
-    const max = nameW - 14;
+    const dotR = namePx < 13 ? 3.5 : 4.5;
+    const max = nameW - 12 - dotR * 2 - 8;
     if (nx.measureText(name).width > max) {
       while (name.length > 1 && nx.measureText(`${name}…`).width > max) name = name.slice(0, -1);
       name = `${name}…`;
     }
+    const midY = lanesTop + lane * laneH + laneH / 2;
+    nx.fillStyle = inkColor;
+    nx.fillText(name, 8, midY);
+    nx.beginPath();
+    nx.arc(8 + nx.measureText(name).width + 6 + dotR, midY, dotR, 0, Math.PI * 2);
     nx.fillStyle = feeling.color;
-    nx.fillText(name, 8, lanesTop + lane * laneH + laneH / 2);
+    nx.fill();
   });
   nx.strokeStyle = 'rgba(63, 56, 96, 0.08)';
   nx.beginPath();
@@ -7655,7 +7661,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 117;
+const APP_VERSION = 118;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
