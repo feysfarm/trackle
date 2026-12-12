@@ -4495,19 +4495,42 @@ function drawChart() {
   nx.font = `600 ${namePx}px "Avenir Next", "Segoe UI", sans-serif`;
   nx.textAlign = 'left';
   nx.textBaseline = 'middle';
+  // Names are never cut off. A long one wraps onto two lines, and shrinks a little if the row is short.
+  const nameFont = (px) => `600 ${px}px "Avenir Next", "Segoe UI", sans-serif`;
   feelings.forEach((feeling, lane) => {
-    let name = feeling.name;
-    const dotR = namePx < 13 ? 3.5 : 4.5;
-    const max = nameW - 12 - dotR * 2 - 8;
-    if (nx.measureText(name).width > max) {
-      while (name.length > 1 && nx.measureText(`${name}…`).width > max) name = name.slice(0, -1);
-      name = `${name}…`;
-    }
     const midY = lanesTop + lane * laneH + laneH / 2;
+    let px = namePx;
+    let lines = [feeling.name];
+    let dotR = px < 13 ? 3.5 : 4.5;
+    let max = nameW - 12 - dotR * 2 - 8;
+    for (; px >= 9; px -= 1) {
+      nx.font = nameFont(px);
+      dotR = px < 13 ? 3.5 : 4.5;
+      max = nameW - 12 - dotR * 2 - 8;
+      if (nx.measureText(feeling.name).width <= max) { lines = [feeling.name]; break; }
+      const words = feeling.name.split(' ');
+      let best = null;
+      for (let i = 1; i < words.length; i += 1) {
+        const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+        const widest = Math.max(nx.measureText(pair[0]).width, nx.measureText(pair[1]).width);
+        if (!best || widest < best.widest) best = { pair, widest };
+      }
+      if (best && best.widest <= max && 2 * (px + 2) <= laneH - 2) { lines = best.pair; break; }
+      if (px === 9) {
+        lines = [feeling.name];
+        let name = feeling.name;
+        while (name.length > 1 && nx.measureText(`${name}…`).width > max) name = name.slice(0, -1);
+        if (name !== feeling.name) lines = [`${name}…`];
+      }
+    }
+    nx.font = nameFont(px);
     nx.fillStyle = inkColor;
-    nx.fillText(name, 8, midY);
+    const lineH = px + 2;
+    const top = midY - ((lines.length - 1) * lineH) / 2;
+    lines.forEach((line, index) => nx.fillText(line, 8, top + index * lineH));
+    const last = lines[lines.length - 1];
     nx.beginPath();
-    nx.arc(8 + nx.measureText(name).width + 6 + dotR, midY, dotR, 0, Math.PI * 2);
+    nx.arc(8 + nx.measureText(last).width + 6 + dotR, top + (lines.length - 1) * lineH, dotR, 0, Math.PI * 2);
     nx.fillStyle = feeling.color;
     nx.fill();
   });
@@ -7661,7 +7684,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 118;
+const APP_VERSION = 119;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
