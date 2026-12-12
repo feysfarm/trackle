@@ -1638,6 +1638,79 @@ p,
   justify-self: end;
 }
 
+.dial-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 6px;
+  justify-items: center;
+  padding: 6px 0 14px;
+}
+
+.dial-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+}
+
+.dial-name {
+  min-height: 30px;
+  max-width: 100px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.dial {
+  --p: 0%;
+  --track: var(--line);
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--t) 0%, var(--c) var(--p), var(--track) var(--p) 100%);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.dial-core {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.dial.armed {
+  transform: scale(1.1);
+  box-shadow: 0 6px 18px rgba(63, 56, 96, 0.22);
+}
+
+.dial:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.dial-hint {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  color: var(--soft);
+}
+
 </style>
 </head>
 <body>
@@ -4834,7 +4907,7 @@ function renderLog() {
       }
     });
   });
-  const nodes = [];
+  const nodes = [h('p', { class: 'dial-hint', text: 'Hold a circle, then pull down to raise it.' })];
   for (const group of activeGroups()) {
     const items = state.emotions.filter((emotion) => emotionGroup(emotion) === group.id);
     if (!items.length) continue;
@@ -4852,45 +4925,109 @@ function renderLog() {
       }
     }));
     if (!open) continue;
+    const grid = h('div', { class: 'dial-grid' });
     for (const emotion of items) {
       const current = composer.ratings[emotion.id];
-      const value = current == null || current === '' ? 0 : Number(current);
-      const bubble = h('button', {
-        class: 'mood-bubble',
-        type: 'button',
-        'aria-label': `${emotion.name} from 1 to 10`
-      });
+      let value = current == null || current === '' ? 0 : Number(current);
+      if (!Number.isFinite(value)) value = 0;
+      const color = cleanColor(emotion.color);
+      const core = h('span', { class: 'dial-core' });
+      const dial = h('div', {
+        class: 'dial',
+        role: 'slider',
+        tabindex: '0',
+        'aria-label': `${emotion.name}, 0 to 10`,
+        'aria-valuemin': '0',
+        'aria-valuemax': '10'
+      }, [core]);
+      dial.style.setProperty('--c', color);
+      dial.style.setProperty('--t', hexAlpha(color, 0.4));
       const paint = (n) => {
-        bubble.style.setProperty('--p', `${(Number.isFinite(n) ? n : 0) * 10}%`);
-        bubble.style.setProperty('--c', cleanColor(emotion.color));
-        bubble.textContent = n >= 1 ? `${emotion.name}  ${n}` : emotion.name;
+        dial.style.setProperty('--p', `${n * 10}%`);
+        dial.setAttribute('aria-valuenow', String(n));
+        core.textContent = n >= 1 ? String(n) : '';
       };
-      let lastStep = Number.isFinite(value) ? value : 0;
-      const apply = (clientX) => {
-        const rect = bubble.getBoundingClientRect();
-        const t = rect.width ? (clientX - rect.left) / rect.width : 0;
-        const n = Math.round(Math.min(1, Math.max(0, t)) * 10);
-        if (n !== lastStep) {
-          lastStep = n;
-          haptic();
-        }
+      const setValue = (n) => {
+        if (n === value) return;
+        value = n;
+        haptic();
         if (n >= 1) composer.ratings[emotion.id] = n;
         else delete composer.ratings[emotion.id];
         logError = '';
         paint(n);
         stashPending();
       };
-      paint(Number.isFinite(value) ? value : 0);
-      bubble.addEventListener('pointerdown', (event) => {
-        bubble.setPointerCapture(event.pointerId);
-        apply(event.clientX);
+      paint(value);
+      const STEP = 18;
+      const clampValue = (n) => Math.min(10, Math.max(0, n));
+      const inCenter = (x, y) => {
+        const rect = dial.getBoundingClientRect();
+        return Math.hypot(x - (rect.left + rect.width / 2), y - (rect.top + rect.height / 2)) <= rect.width * 0.42;
+      };
+      let drag = null;
+      let timer = 0;
+      const stop = () => {
+        clearTimeout(timer);
+        dial.classList.remove('armed');
+        drag = null;
+      };
+      dial.addEventListener('touchstart', (event) => {
+        stop();
+        if (event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        if (!inCenter(touch.clientX, touch.clientY)) return;
+        drag = { x: touch.clientX, y: touch.clientY, lastY: touch.clientY, base: value, live: false };
+        timer = setTimeout(() => {
+          if (!drag) return;
+          drag.live = true;
+          drag.y = drag.lastY;
+          drag.base = value;
+          dial.classList.add('armed');
+          haptic('strong');
+        }, 170);
+      }, { passive: true });
+      dial.addEventListener('touchmove', (event) => {
+        if (!drag || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        drag.lastY = touch.clientY;
+        if (!drag.live) {
+          if (Math.hypot(touch.clientX - drag.x, touch.clientY - drag.y) > 10) stop();
+          return;
+        }
+        if (event.cancelable) event.preventDefault();
+        setValue(clampValue(Math.round(drag.base + (touch.clientY - drag.y) / STEP)));
+      }, { passive: false });
+      const lift = (event) => {
+        if (drag && drag.live && event.cancelable) event.preventDefault();
+        stop();
+      };
+      dial.addEventListener('touchend', lift);
+      dial.addEventListener('touchcancel', lift);
+      dial.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'touch' || !inCenter(event.clientX, event.clientY)) return;
+        stop();
+        drag = { x: event.clientX, y: event.clientY, lastY: event.clientY, base: value, live: true };
+        dial.classList.add('armed');
+        try { dial.setPointerCapture(event.pointerId); } catch { /* the drag still works without it */ }
       });
-      bubble.addEventListener('pointermove', (event) => {
-        if (!bubble.hasPointerCapture(event.pointerId)) return;
-        apply(event.clientX);
+      dial.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch' || !drag || !drag.live) return;
+        setValue(clampValue(Math.round(drag.base + (event.clientY - drag.y) / STEP)));
       });
-      nodes.push(bubble);
+      dial.addEventListener('pointerup', stop);
+      dial.addEventListener('pointercancel', stop);
+      dial.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        setValue(clampValue(value + step));
+      });
+      grid.append(h('div', { class: 'dial-cell' }, [
+        h('span', { class: 'dial-name', text: emotion.name }),
+        dial
+      ]));
     }
+    nodes.push(grid);
   }
   nodes.push(
     h('p', { class: 'also', text: 'Also going on' }),
@@ -6857,7 +6994,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 93;
+const APP_VERSION = 95;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -6898,7 +7035,7 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
   let lastY = 0;
   let tracking = false;
   let suppressClick = false;
-  const blocked = (target) => target.closest('input, textarea, select, .mood-bubble');
+  const blocked = (target) => target.closest('input, textarea, select, .dial');
   const inEdge = (x, y) => {
     if (options.anywhere) return true;
     const rect = el.getBoundingClientRect();
@@ -7386,7 +7523,7 @@ function bind() {
   });
   document.addEventListener('click', (event) => {
     const button = event.target.closest && event.target.closest('button, .chip');
-    if (!button || button.disabled || button.classList.contains('mood-bubble') || !event.isTrusted) return;
+    if (!button || button.disabled || !event.isTrusted) return;
     const label = (button.textContent || '').trim();
     const strong = button.closest('.quick-row') || label === 'Save' || label === 'Update';
     haptic(strong ? 'strong' : undefined);
