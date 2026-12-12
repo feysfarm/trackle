@@ -1732,11 +1732,19 @@ p,
 /* Summary pages are chosen with the tabs. The chart scrolls the full width, so the edge strips are gone. */
 .edge-guard { display: none; }
 
+#booting .boot-help {
+  display: block;
+  opacity: 0;
+  animation: boot-help-in 0.4s ease 3s forwards;
+}
+
+@keyframes boot-help-in { to { opacity: 1; } }
+
 </style>
 </head>
 <body>
   <div class="shell">
-    <p id="booting" class="lede">Opening Trackle…</p>
+    <p id="booting" class="lede">Opening Trackle…<span class="boot-help"><br><br>Still here? The Files app preview cannot run this page. Open Trackle with the home-screen icon, or with the "Open Trackle" shortcut files in the Mood Cycle folder.</span></p>
     <section id="setup" hidden>
         <p class="lede">This is a sample of Trackle for anyone to try. Period can be left on or turned off. What you save stays on your phone.</p>
       <p class="steps" id="stepLabel">1 of 3</p>
@@ -7199,7 +7207,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 102;
+const APP_VERSION = 105;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7568,11 +7576,30 @@ function chooseDay(iso) {
   renderMain();
 }
 
+// The online copy has no service worker. Each time it opens, it asks which version is
+// published, and reloads once past any stale cache if it is behind.
+async function checkForUpdate() {
+  if (!trying || location.protocol !== 'https:') return;
+  try {
+    const res = await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const latest = parseInt(await res.text(), 10);
+    if (!Number.isFinite(latest) || latest <= APP_VERSION) return;
+    if (sessionStorage.getItem('trackle.updateTried') === String(latest)) return;
+    sessionStorage.setItem('trackle.updateTried', String(latest));
+    flushSave();
+    const url = new URL(location.href);
+    url.searchParams.set('v', String(latest));
+    location.replace(url.toString());
+  } catch { /* offline: keep running the version already here */ }
+}
+
 function onVisible() {
   if (document.visibilityState === 'hidden') {
     flushSave();
     return;
   }
+  checkForUpdate();
   if (!state.setupComplete) return;
   if (viewDate > todayISO()) viewDate = todayISO();
   showScreen('log');
@@ -7855,6 +7882,7 @@ async function init() {
     showStep(setupStep);
   }
   
+  checkForUpdate();
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
