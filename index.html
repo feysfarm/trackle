@@ -5635,14 +5635,14 @@ function renderLog() {
           drag.base = value;
           dial.classList.add('armed');
           haptic('strong');
-        }, 110);
+        }, 60);
       }, { passive: true });
       dial.addEventListener('touchmove', (event) => {
         if (!drag || event.touches.length !== 1) return;
         const touch = event.touches[0];
         drag.lastY = touch.clientY;
         if (!drag.live) {
-          if (Math.hypot(touch.clientX - drag.x, touch.clientY - drag.y) > 10) stop();
+          if (Math.hypot(touch.clientX - drag.x, touch.clientY - drag.y) > 14) stop();
           return;
         }
         if (event.cancelable) event.preventDefault();
@@ -7692,7 +7692,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 121;
+const APP_VERSION = 122;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
