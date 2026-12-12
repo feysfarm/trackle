@@ -289,13 +289,12 @@ textarea {
 }
 
 .chip-scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow-x: hidden;
   margin: 0 0 8px;
-  -webkit-overflow-scrolling: touch;
 }
 
-.chip-scroll .chip { flex: none; }
+.chip-scroll .chip { flex: none; max-width: 100%; }
 
 .chip, .text-btn, .icon-btn, .link-danger, .mini {
   appearance: none;
@@ -7236,7 +7235,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 107;
+const APP_VERSION = 108;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
