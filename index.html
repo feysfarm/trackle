@@ -3717,6 +3717,13 @@ function smoothPath(ctx, pts) {
   }
 }
 
+// Straight segments, so each input shows as a clear peak or dip.
+function sharpPath(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+}
+
 function drawChart() {
   if ($('app').hidden) return;
   const section = document.querySelector('#overviewPage .chart-section');
@@ -3970,10 +3977,11 @@ function drawChart() {
     const pts = feeling.points;
     if (!pts.length) return;
     ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 3;
+    ctx.lineCap = 'butt';
     if (pts.length > 1) {
-      smoothPath(ctx, pts);
+      sharpPath(ctx, pts);
       ctx.strokeStyle = feeling.color;
       ctx.lineWidth = strokeW;
       ctx.stroke();
@@ -7235,7 +7243,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 108;
+const APP_VERSION = 109;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
