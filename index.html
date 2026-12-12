@@ -1751,6 +1751,48 @@ p,
 
 @keyframes boot-help-in { to { opacity: 1; } }
 
+.quick-chip.period-on {
+  background: rgba(214, 90, 120, 0.22);
+  color: #b0405e;
+}
+
+[data-theme="dark"] .quick-chip.period-on { color: #ff9db6; }
+
+.period-card {
+  margin: 8px 20px 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.period-card[hidden] { display: none; }
+
+.period-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.period-card-text strong { font-size: 14px; }
+
+.period-card-actions { display: flex; gap: 8px; flex: none; }
+
+.period-card .mini {
+  padding: 4px 6px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 </style>
 </head>
 <body>
@@ -1873,6 +1915,7 @@ p,
           <p id="backupStatus" class="backup" aria-live="polite">On this phone</p>
           <p id="saveNote" class="saved-flash" role="status"></p>
         </div>
+        <div id="periodCard" class="period-card" role="status" hidden></div>
         <div id="quickTop" class="quick-row"></div>
         <div id="getCopy" class="get-copy" hidden>
           <p>Download Trackle, then open the file in Safari. It has the same tracking setup, including period, and it keeps working on this phone after this page is closed.</p>
@@ -2041,6 +2084,8 @@ let composer = null;
 let logError = '';
 let savedFlash = '';
 let periodFlash = '';
+let periodCard = null;
+let dialHintShown = false;
 let folds = new Set();
 try { folds = new Set(JSON.parse(sessionStorage.getItem('trackle.folds') || '[]')); } catch { folds = new Set(); }
 let draftSeeded = false;
@@ -2731,6 +2776,91 @@ function periodOn(iso) {
   return periodsSorted().find((period) => period.start <= iso && iso <= period.end) || null;
 }
 
+// A period that has started and has not been ended with the button yet. Older saved periods
+// have no flag, so one that is still inside its dates counts as running.
+function ongoingPeriod() {
+  const today = todayISO();
+  return periodsSorted().find((period) => period.start <= today && (period.open === true || (period.open == null && today <= period.end))) || null;
+}
+
+// A running period stretches to today, so the chart shades every day it has lasted. It closes itself after 14 days.
+function growOpenPeriods() {
+  const today = todayISO();
+  let changed = false;
+  for (const period of state.periods || []) {
+    if (period.open !== true) continue;
+    if (diffDays(period.start, today) >= 14) {
+      period.open = false;
+      period.end = addDays(period.start, 13);
+      changed = true;
+    } else if (period.end < today) {
+      period.end = today;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function periodChipLabel() {
+  const today = todayISO();
+  const running = ongoingPeriod();
+  if (running) return `Period started · day ${diffDays(running.start, today) + 1}`;
+  const next = nextStart();
+  if (!next) return 'Period';
+  const days = diffDays(today, next);
+  if (days > 1) return `Period in ${days} days`;
+  if (days === 1) return 'Period tomorrow';
+  if (days === 0) return 'Period today';
+  return `Period ${-days} day${days === -1 ? '' : 's'} late`;
+}
+
+function renderPeriodCard() {
+  const box = $('periodCard');
+  if (!box) return;
+  if (!periodCard) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  box.hidden = false;
+  const card = periodCard;
+  box.replaceChildren(
+    h('div', { class: 'period-card-text' }, [
+      h('strong', { text: card.title }),
+      h('span', { text: card.detail })
+    ]),
+    h('div', { class: 'period-card-actions' }, [
+      card.undo ? h('button', {
+        class: 'mini',
+        type: 'button',
+        text: 'Undo',
+        onClick: () => {
+          const undo = card.undo;
+          periodCard = null;
+          undo();
+        }
+      }) : null,
+      h('button', {
+        class: 'mini',
+        type: 'button',
+        text: 'Close',
+        onClick: () => {
+          periodCard = null;
+          renderPeriodCard();
+        }
+      })
+    ].filter(Boolean))
+  );
+}
+
+function nextStartLine() {
+  const next = nextStart();
+  if (!next) return '';
+  const days = diffDays(todayISO(), next);
+  const when = days > 1 ? `in ${days} days` : days === 1 ? 'tomorrow' : days === 0 ? 'today' : 'expected already';
+  return `Next start ${pretty(next)}, ${when}. Cycle ${effectiveLength()} days.`;
+}
+
 function alertInfo() {
   const today = todayISO();
   if (!trackPeriod() || periodOn(today)) return null;
@@ -3018,9 +3148,12 @@ function setPassphrase(value) {
   keyCache = null;
 }
 
+// The status line only shows when something needs attention.
 function setBackupStatus(text) {
   const el = $('backupStatus');
-  if (el) el.textContent = text;
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !/fail|retry|could not|error|not saved|offline/i.test(String(text));
 }
 
 function toB64(buf) {
@@ -4912,13 +5045,8 @@ function renderAlert() {
   const box = $('alert');
   const info = alertInfo();
   updateBadge(info);
-  if (!info) {
-    box.hidden = true;
-    box.replaceChildren();
-    return;
-  }
-  box.hidden = false;
-  box.replaceChildren(h('div', { text: describeAlert(info) }));
+  box.hidden = true;
+  box.replaceChildren();
 }
 
 function cleanQuickLogs(list) {
@@ -5014,12 +5142,10 @@ function renderQuickButton() {
   if (!host) return;
   const chips = [];
   if (trackPeriod()) {
-    const active = periodOn(todayISO());
-    const undo = active && active.start === todayISO();
     chips.push(h('button', {
-      class: 'quick-chip',
+      class: ongoingPeriod() ? 'quick-chip period-on' : 'quick-chip',
       type: 'button',
-      text: undo ? 'Undo period' : 'Period',
+      text: periodChipLabel(),
       onClick: onPeriod
     }));
   }
@@ -5142,7 +5268,9 @@ function cycleSummary() {
 
 function renderCycleLine() {
   const line = $('cycleLine');
-  if (line) line.textContent = cycleSummary();
+  if (!line) return;
+  line.textContent = '';
+  line.hidden = true;
 }
 
 function renderLogDate() {
@@ -5299,7 +5427,13 @@ function renderLog() {
       }
     });
   });
-  const nodes = [h('p', { class: 'dial-hint', text: 'Hold a circle, then pull down to raise it.' })];
+  let hintSeen = false;
+  try { hintSeen = localStorage.getItem('trackle.dialHint') === '1'; } catch { /* the hint shows */ }
+  const nodes = [];
+  if (!hintSeen) {
+    dialHintShown = true;
+    nodes.push(h('p', { class: 'dial-hint', text: 'Hold a circle, then pull down to raise it.' }));
+  }
   for (const group of activeGroups()) {
     const items = state.emotions.filter((emotion) => emotionGroup(emotion) === group.id);
     if (!items.length) continue;
@@ -5607,9 +5741,11 @@ function renderMain() {
   renderLineDetail();
   renderAlert();
   renderInstallHint();
+  if (growOpenPeriods()) persist();
   renderLogReminder();
   checkReminders();
   renderPeriodButton();
+  renderPeriodCard();
   renderQuickButton();
   renderCycleLine();
   renderLogDate();
@@ -7432,7 +7568,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 111;
+const APP_VERSION = 113;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7598,30 +7734,49 @@ function showTour() {
 function onPeriod() {
   if (!trackPeriod()) return;
   const today = todayISO();
-  const active = periodOn(today);
-  if (active && active.start === today) {
-    state.periods = state.periods.filter((item) => item.start !== active.start);
-    state.manualCycle = null;
-    state.cycleLength = effectiveLength();
-    flash('Removed');
-    pinned = false;
-    userScrolled = false;
+  const running = ongoingPeriod();
+  if (running) {
+    const before = { end: running.end, open: running.open };
+    const days = diffDays(running.start, today) + 1;
+    running.end = today;
+    running.open = false;
+    flash('Period ended');
+    periodCard = {
+      title: `Period ended after ${days} day${days === 1 ? '' : 's'}`,
+      detail: nextStartLine(),
+      undo: () => {
+        running.end = before.end < today ? today : before.end;
+        running.open = true;
+        persist();
+        renderMain();
+      }
+    };
     persist();
     renderMain();
-    return;
-  }
-  if (active) {
-    flash(`Logged through ${pretty(active.end)}`);
-    renderPeriodButton();
     return;
   }
   const result = addPeriod(today);
   if (!result.ok) {
     flash(result.reason);
-    renderPeriodButton();
+    renderQuickButton();
     return;
   }
-  flash('Saved');
+  const started = state.periods.find((item) => item.start === today);
+  if (started) started.open = true;
+  flash('Period started');
+  periodCard = {
+    title: 'Period started today',
+    detail: nextStartLine(),
+    undo: () => {
+      state.periods = state.periods.filter((item) => item.start !== today);
+      state.manualCycle = null;
+      state.cycleLength = effectiveLength();
+      pinned = false;
+      userScrolled = false;
+      persist();
+      renderMain();
+    }
+  };
   pinned = false;
   userScrolled = false;
   persist();
@@ -7819,9 +7974,19 @@ async function checkForUpdate() {
   } catch { /* offline: keep running the version already here */ }
 }
 
+// Leaving the app clears the temporary period summary and retires the circle hint for good.
+function leftApp() {
+  periodCard = null;
+  renderPeriodCard();
+  if (dialHintShown) {
+    try { localStorage.setItem('trackle.dialHint', '1'); } catch { /* it shows once more */ }
+  }
+}
+
 function onVisible() {
   if (document.visibilityState === 'hidden') {
     flushSave();
+    leftApp();
     return;
   }
   checkForUpdate();
@@ -8054,7 +8219,7 @@ function bind() {
   });
   window.addEventListener('online', () => syncNow());
   document.addEventListener('visibilitychange', onVisible);
-  window.addEventListener('pagehide', flushSave);
+  window.addEventListener('pagehide', () => { flushSave(); leftApp(); });
   setInterval(() => {
     if ($('app').hidden) return;
     renderLogReminder();
