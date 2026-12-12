@@ -5735,7 +5735,7 @@ function renderMain() {
       : 'Download Trackle to keep it on this phone. It includes period and the other settings.');
   }
   const getCopy = $('getCopy');
-  if (getCopy) getCopy.hidden = !(trying && !downloadedCopy);
+  if (getCopy) getCopy.hidden = true;
   if (viewDate > todayISO()) viewDate = todayISO();
   renderHeaderDate();
   renderLineDetail();
@@ -7568,7 +7568,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 113;
+const APP_VERSION = 114;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
