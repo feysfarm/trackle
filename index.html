@@ -1011,7 +1011,7 @@ input[type="range"].scale::-moz-range-thumb {
 
 .chart-scroll {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--axis-h, 30px) 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -1027,8 +1027,17 @@ input[type="range"].scale::-moz-range-thumb {
   touch-action: none;
 }
 
-.edge-guard.left { left: 0; width: 72px; }
-.edge-guard.right { right: 0; width: 110px; }
+.edge-guard.left { left: 0; width: 44px; bottom: var(--axis-h, 30px); }
+.edge-guard.right { right: 0; width: 44px; bottom: var(--axis-h, 30px); }
+
+#chartAxis {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
 
 .chart-row {
   display: flex;
@@ -1919,6 +1928,7 @@ p,
                 <canvas id="chart"></canvas>
               </div>
             </div>
+            <canvas id="chartAxis" aria-hidden="true"></canvas>
           </div>
           <div id="moodStack" class="mood-stack"></div>
           <p id="lineDetail" class="line-detail" hidden></p>
@@ -2036,6 +2046,7 @@ try { folds = new Set(JSON.parse(sessionStorage.getItem('trackle.folds') || '[]'
 let draftSeeded = false;
 let setupStep = 1;
 let chartGeom = null;
+let chartAxisInfo = null;
 const shown = new Map();
 const tweens = new Map();
 let raf = 0;
@@ -3724,6 +3735,108 @@ function sharpPath(ctx, pts) {
   for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
 }
 
+// The axis sits under the graph and stays put while the graph scrolls, so it always says where you are.
+function drawAxisStrip() {
+  const strip = $('chartAxis');
+  const scroll = $('chartScroll');
+  const info = chartAxisInfo;
+  if (!strip || !scroll || !info || scroll.clientWidth < 20) return;
+  const width = scroll.clientWidth;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  prepareCanvas(strip, width, info.height, dpr);
+  const ctx = strip.getContext('2d');
+  const rootStyle = getComputedStyle(document.documentElement);
+  const paper = rootStyle.getPropertyValue('--paper').trim() || '#f7f4fc';
+  const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
+  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
+  const left = scroll.scrollLeft;
+  const rowYs = { day: [18], year: [16, 31], week: [14, 28, 42], month: [14, 26, 42] };
+  ctx.clearRect(0, 0, width, info.height);
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, width, info.height);
+  ctx.beginPath();
+  ctx.moveTo(0, 0.5);
+  ctx.lineTo(width, 0.5);
+  ctx.strokeStyle = softColor;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(info.nameW, 0, width - info.nameW, info.height);
+  ctx.clip();
+  const tight = info.zoom === 'month';
+  ctx.font = `${tight ? 10 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
+  ctx.textBaseline = 'middle';
+  info.items.forEach((item) => {
+    const sx = info.nameW + item.x - left;
+    if (sx < info.nameW - 40 || sx > width + 40) return;
+    ctx.beginPath();
+    ctx.moveTo(sx, 0);
+    ctx.lineTo(sx, item.tick === 'major' ? 8 : 4);
+    ctx.strokeStyle = item.today ? info.accent : softColor;
+    ctx.globalAlpha = item.today ? 1 : item.tick === 'major' ? 0.9 : 0.6;
+    ctx.lineWidth = item.today ? 2 : 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    item.rows.forEach((part) => {
+      ctx.textAlign = part.align === 'left' ? 'left' : 'center';
+      const y = rowYs[info.zoom][part.row];
+      const strongText = item.today || item.strong;
+      ctx.font = `${strongText ? '700 ' : ''}${tight ? 10 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
+      ctx.fillStyle = item.today ? info.accent : strongText || part.row >= 2 ? inkColor : softColor;
+      const textW = ctx.measureText(part.text).width;
+      if (part.align !== 'left' && sx - textW / 2 < info.nameW + 1 && sx > info.nameW - textW) {
+        if (info.zoom !== 'day') return;
+        ctx.textAlign = 'left';
+        ctx.fillText(part.text, info.nameW + 3, y);
+        return;
+      }
+      ctx.fillText(part.text, part.align === 'left' ? sx + 3 : sx, y);
+    });
+  });
+  info.marks.forEach((x) => {
+    const sx = info.nameW + x - left;
+    if (sx < info.nameW || sx > width) return;
+    ctx.beginPath();
+    ctx.moveTo(sx - 4, 0);
+    ctx.lineTo(sx + 4, 0);
+    ctx.lineTo(sx, 7);
+    ctx.closePath();
+    ctx.fillStyle = inkColor;
+    ctx.fill();
+  });
+  if (info.now != null) {
+    const sx = info.nameW + info.now - left;
+    if (sx >= info.nameW && sx <= width) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 5, 0);
+      ctx.lineTo(sx + 5, 0);
+      ctx.lineTo(sx, 8);
+      ctx.closePath();
+      ctx.fillStyle = info.accent;
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 1, info.nameW, info.height - 1);
+  ctx.font = '600 11px "Avenir Next", "Segoe UI", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = softColor;
+  ctx.fillText(info.caption, 8, info.zoom === 'day' ? 18 : 14);
+  ctx.beginPath();
+  ctx.moveTo(info.nameW - 0.5, 0);
+  ctx.lineTo(info.nameW - 0.5, info.height);
+  ctx.strokeStyle = softColor;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 function drawChart() {
   if ($('app').hidden) return;
   const section = document.querySelector('#overviewPage .chart-section');
@@ -3765,7 +3878,10 @@ function drawChart() {
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
   const nameW = landscape ? 92 : 104;
-  const padB = zoom === 'month' ? 28 : 22;
+  const padB = 8;
+  const axisH = zoom === 'week' || zoom === 'month' ? 50 : zoom === 'year' ? 40 : 30;
+  const frameEl = scroll.parentElement;
+  if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
   const count = Math.max(columns.length, 1);
   let dayW = viewW / count;
@@ -3782,14 +3898,9 @@ function drawChart() {
     dayW = Math.max(7, viewW / Math.min(count, 160));
     cssW = count * dayW;
   } else if (columns.length && zoom === 'month') {
-    const minDay = 24;
-    if (landscape && viewW / count >= minDay) {
-      dayW = viewW / count;
-      cssW = viewW;
-    } else {
-      dayW = Math.max(minDay, viewW / Math.min(count, landscape ? 20 : 12));
-      cssW = count * dayW;
-    }
+    // About a month fits on one screen, every day the same width. Older days are a scroll away.
+    dayW = viewW / 31;
+    cssW = count * dayW;
   }
   const feelings = [];
   columns.forEach((column, index) => {
@@ -3896,7 +4007,7 @@ function drawChart() {
   });
   const labelRowH = landscape ? 18 : 20;
   const labelRows = rowRight.length;
-  const axisTop = !byDay && columns.length ? 16 : 0;
+  const axisTop = 0;
   const header = (labelRows ? labelRows * labelRowH + 6 : 6) + axisTop;
   const lanesTop = header;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
@@ -3918,6 +4029,7 @@ function drawChart() {
   const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
   const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
   const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(63, 56, 96, 0.12)';
+  const accent = resolvedTheme() === 'dark' ? '#c4a8ff' : '#7a4fd8';
   const yInLane = (lane, value) => {
     const top = lanesTop + lane * laneH + gap;
     const inner = Math.max(8, laneH - gap * 2);
@@ -3957,6 +4069,49 @@ function drawChart() {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    // Each check-in gets a thin guide line so its dots line up with the time axis.
+    ctx.setLineDash([3, 4]);
+    columns.forEach((column) => {
+      if (!column.entry) return;
+      ctx.beginPath();
+      ctx.moveTo(column.x, lanesTop);
+      ctx.lineTo(column.x, plotBottom);
+      ctx.strokeStyle = softColor;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    if (viewDate === today) {
+      ctx.beginPath();
+      ctx.moveTo(dayEndX, lanesTop);
+      ctx.lineTo(dayEndX, plotBottom);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+  if (byDay && columns.length) {
+    // One guide per day (week, month) or per month (year), with the start of each week or month stronger.
+    columns.forEach((column, index) => {
+      const date = parseISO(column.day);
+      const isToday = column.day === today;
+      const major = date.getDay() === 0 || date.getDate() === 1;
+      if (zoom === 'year' && date.getDate() !== 1 && !isToday) return;
+      if (isToday) {
+        ctx.fillStyle = hexAlpha(accent, 0.12);
+        ctx.fillRect(index * dayW, lanesTop, dayW, plotBottom - lanesTop);
+      }
+      ctx.beginPath();
+      ctx.moveTo(column.x, lanesTop);
+      ctx.lineTo(column.x, plotBottom);
+      ctx.strokeStyle = isToday ? accent : (major ? softColor : lineColor);
+      ctx.globalAlpha = isToday ? 1 : (zoom === 'year' ? 0.7 : (major ? 0.55 : 0.8));
+      ctx.lineWidth = isToday ? 2 : (major ? 1.2 : 1);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
   }
   for (let lane = 0; lane < feelings.length; lane += 1) {
     const y = lanesTop + (lane + 1) * laneH - 0.5;
@@ -3971,8 +4126,30 @@ function drawChart() {
       target.globalAlpha = 1;
     });
   }
-  const strokeW = zoom === 'year' ? 2.4 : zoom === 'month' ? 3 : 3.6;
-  const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 4 : zoom === 'week' ? 4.8 : 5.6;
+  // A baseline for each feeling marks zero, and a closing line marks the end of the data.
+  for (let lane = 0; lane < feelings.length; lane += 1) {
+    const y = Math.round(yInLane(lane, 0)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(cssW, y);
+    ctx.strokeStyle = softColor;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (columns.length) {
+    ctx.beginPath();
+    ctx.moveTo(cssW - 0.5, lanesTop);
+    ctx.lineTo(cssW - 0.5, plotBottom);
+    ctx.strokeStyle = softColor;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  const strokeW = zoom === 'year' ? 2.4 : zoom === 'month' ? 3 : zoom === 'week' ? 3.2 : 3.6;
+  const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 3.2 : zoom === 'week' ? 4.6 : 5.6;
   feelings.forEach((feeling) => {
     const pts = feeling.points;
     if (!pts.length) return;
@@ -4020,65 +4197,76 @@ function drawChart() {
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (axisTop) {
-    for (let hour = 0; hour < 24; hour += 1) {
-      const label = new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
-      ctx.fillStyle = hour % 6 === 0 ? inkColor : softColor;
-      ctx.fillText(label, (hour / 24) * cssW + (hour === 0 ? 14 : 0), lanesTop - 8);
-    }
-  }
-  const dateY = plotBottom + (zoom === 'month' ? 14 : 12);
-  const drawAxisLabel = (text, x, strong) => {
-    ctx.fillStyle = strong ? inkColor : softColor;
-    ctx.fillText(text, x, dateY);
-  };
+  const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  const axisItems = [];
   if (!columns.length) {
     ctx.fillStyle = softColor;
+    ctx.textAlign = 'center';
     ctx.fillText(viewDate === todayISO() ? 'Nothing saved today' : `Nothing saved ${pretty(viewDate)}`, cssW / 2, cssH / 2);
   } else if (zoom === 'month') {
-    const labels = columns.map((column) => {
-      const date = parseISO(column.day);
-      const monthStart = date.getDate() === 1;
-      const weekStart = date.getDay() === 0;
-      const text = monthStart
-        ? date.toLocaleDateString(undefined, { month: 'short' })
-        : String(date.getDate());
-      return { x: column.x, text, today: column.day === today, monthStart, weekStart, w: ctx.measureText(text).width };
-    });
-    const placed = [];
-    const place = (label) => {
-      const left = label.x - label.w / 2;
-      const right = label.x + label.w / 2;
-      if (placed.some((item) => left < item.right + 6 && right > item.left - 6)) return;
-      placed.push({ left, right });
-      drawAxisLabel(label.text, label.x, label.today);
-    };
-    labels.filter((label) => label.today || label.monthStart || label.weekStart).forEach(place);
-  } else if (byDay) {
-    let last = -100;
     columns.forEach((column, index) => {
       const date = parseISO(column.day);
-      const x = column.x;
-      if (zoom === 'year') {
-        if (date.getDate() !== 1 && column.day !== today) return;
-        drawAxisLabel(date.toLocaleDateString(undefined, { month: 'short' }), x, column.day === today);
-        return;
-      }
-      if (zoom === 'week') {
-        const weekday = date.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
-        drawAxisLabel(`${date.getDate()} ${weekday}`, x, column.day === today);
-        return;
-      }
-      if (index - last < 4 && column.day !== today) return;
-      last = index;
-      drawAxisLabel(`${date.getDate()} ${date.toLocaleDateString(undefined, { month: 'short' })}`, x, column.day === today);
+      const first = date.getDate() === 1;
+      const sunday = date.getDay() === 0;
+      axisItems.push({
+        x: column.x,
+        tick: first || sunday ? 'major' : 'minor',
+        today: column.day === today,
+        rows: [
+          { text: String(date.getDate()), row: index % 2 },
+          first ? { text: date.toLocaleDateString(undefined, { month: 'short' }) + (date.getMonth() === 0 ? ` ${date.getFullYear()}` : ''), row: 2, align: 'left' } : null
+        ].filter(Boolean)
+      });
+    });
+  } else if (zoom === 'week') {
+    columns.forEach((column) => {
+      const date = parseISO(column.day);
+      const sunday = date.getDay() === 0;
+      const first = date.getDate() === 1;
+      axisItems.push({
+        x: column.x,
+        tick: sunday || first ? 'major' : 'minor',
+        today: column.day === today,
+        rows: [
+          { text: date.toLocaleDateString(undefined, { weekday: 'short' }), row: 0 },
+          { text: String(date.getDate()), row: 1 },
+          sunday || first ? { text: date.toLocaleDateString(undefined, { month: 'short' }) + (date.getMonth() === 0 && date.getDate() <= 7 ? ` ${date.getFullYear()}` : ''), row: 2, align: 'left' } : null
+        ].filter(Boolean)
+      });
+    });
+  } else if (zoom === 'year') {
+    columns.forEach((column) => {
+      const date = parseISO(column.day);
+      const first = date.getDate() === 1;
+      if (!first && column.day !== today) return;
+      axisItems.push({
+        x: column.x,
+        tick: first ? 'major' : 'minor',
+        today: column.day === today,
+        rows: first ? [{ text: date.toLocaleDateString(undefined, { month: 'short' }), row: 0 }, date.getMonth() === 0 ? { text: String(date.getFullYear()), row: 1 } : null].filter(Boolean) : []
+      });
     });
   } else {
     for (let hour = 0; hour < 24; hour += 1) {
-      const label = new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
-      drawAxisLabel(label, (hour / 24) * cssW + (hour === 0 ? 14 : 0), hour % 6 === 0);
+      axisItems.push({
+        x: (hour / 24) * cssW,
+        tick: hour % 6 === 0 ? 'major' : 'minor',
+        today: false,
+        strong: hour % 6 === 0,
+        rows: [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }]
+      });
     }
   }
+  chartAxisInfo = {
+    nameW,
+    height: axisH,
+    zoom,
+    accent,
+    items: axisItems,
+    marks: !byDay ? columns.filter((column) => column.entry).map((column) => column.x) : [],
+    now: !byDay && viewDate === today ? dayEndX : null,
+    caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day'
+  };
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
     ctx.fillStyle = softColor;
     ctx.textAlign = 'center';
@@ -4135,10 +4323,11 @@ function drawChart() {
     ignoreScrollUntil = performance.now() + 300;
     const todayIndex = Math.max(0, diffDays(start, today));
     const todayX = nameW + (todayIndex + 0.5) * dayW;
-    const keep = zoom === 'year' ? dayW * 16 : dayW * 6;
+    const keep = zoom === 'year' ? dayW * 16 : zoom === 'month' ? dayW * 3 : dayW * 6;
     scroll.scrollLeft = Math.max(0, todayX - (scroll.clientWidth - keep));
     pinned = true;
   }
+  drawAxisStrip();
 }
 
 function moodMonth() {
@@ -7243,7 +7432,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 109;
+const APP_VERSION = 111;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7376,7 +7565,7 @@ const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Options, and each one lets you add its own shortcuts. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
-  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. In Summary, tap Day, Week, Month, Year, or Sleep, and scroll the graph sideways to see all of it. Swiping between the Settings sections works the same way as before. A drag in the center stays on the feeling.']
+  ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. In Summary, swipe left to right from the top or the left edge to go back, tap Day, Week, Month, Year, or Sleep, and scroll the graph sideways to see all of it. Swiping between the Settings sections works the same way as before. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
 
@@ -7794,6 +7983,8 @@ function bind() {
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('options'));
   const settingsOrder = ['track', 'options'];
   bindSwipe($('logPage'), openSummary, () => openSettings());
+  bindSwipe($('overviewPage'), () => {}, goHome);
+  bindSwipe($('sleepPage'), () => {}, goHome);
   document.querySelectorAll('#sleepPage .range-tabs button[data-page]').forEach((button) => {
     button.addEventListener('click', () => {
       showScreen('chart');
@@ -7851,6 +8042,7 @@ function bind() {
     if (state.setupComplete && !$('app').hidden) renderMain();
   });
   $('chartScroll').addEventListener('scroll', () => {
+    drawAxisStrip();
     if (performance.now() < ignoreScrollUntil) return;
     userScrolled = true;
     extendWeekScroll();
