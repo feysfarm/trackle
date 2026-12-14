@@ -2853,9 +2853,9 @@ p,
   color: var(--espresso) !important;
 }
 
-#settings .sheet-body > .also,
+#settings .sheet-body > .also:not(.options-label),
 #settings .sheet-body > p.error,
-#settings .sheet-body > p:not(.also) {
+#settings .sheet-body > p:not(.also):not(.options-label) {
   background: var(--cream);
   border: 1.5px solid var(--espresso);
   border-radius: 14px;
@@ -3065,8 +3065,8 @@ p,
 #settings .group-name,
 #settings .feel-board .btn.secondary,
 #settings .feel-board .add-row input,
-#settings .sheet-body > .also,
-#settings .sheet-body > p:not(.also),
+#settings .sheet-body > .also:not(.options-label),
+#settings .sheet-body > p:not(.also):not(.options-label),
 #overviewPage .summary-breakdown,
 .marks-rail,
 .marks-rail .chip {
@@ -3740,6 +3740,65 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   -webkit-appearance: none !important;
   appearance: none !important;
   border-radius: 14px !important;
+}
+
+/* Options: larger, clearer type */
+#settingsBody[data-pane="options"] .opt-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#settingsBody[data-pane="options"] .opt-body p,
+#settingsBody[data-pane="options"] .opt-body .setting-row .name,
+#settingsBody[data-pane="options"] .opt-body .field,
+#settingsBody[data-pane="options"] .opt-body label,
+#settingsBody[data-pane="options"] .dismiss-hint-text,
+#settingsBody[data-pane="options"] .sheet-body > p,
+#settingsBody[data-pane="options"] > .fold .name {
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#settingsBody[data-pane="options"] .opt-body .also,
+#settingsBody[data-pane="options"] .also:not(.options-label) {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+}
+
+#settingsBody[data-pane="options"] .chip,
+#settingsBody[data-pane="options"] .btn.secondary,
+#settingsBody[data-pane="options"] .btn.ghost {
+  font-size: 14px !important;
+}
+
+/* “More”: black on teal — not a cream chip */
+#settings .options-label,
+#settingsBody[data-pane="options"] .options-label {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 14px 0 6px !important;
+  margin: 4px 0 2px !important;
+  color: #000000 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="dark"] #settings .options-label,
+html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
+  color: #e8e2d6 !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 
 </style>
@@ -10062,7 +10121,7 @@ function renderSettings() {
       dismissibleGuide('sleepIntro', 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.'),
       ...shortcutEditor('sleep')
     ]),
-    h('p', { class: 'also', text: 'More' }),
+    h('p', { class: 'options-label', text: 'More' }),
     fold('shortcuts', 'Shortcuts', [
       dismissibleGuide('shortcutsIntro', 'Small buttons for any moment you want to catch. Put the row under the date or at the bottom of the log.'),
       h('div', { class: 'setting-row' }, [
@@ -10089,6 +10148,7 @@ function renderSettings() {
     h('p', { class: 'also', text: `Trackle version ${APP_VERSION}` })
   ];
   const pane = settingsPane === 'options' ? options : track;
+  body.dataset.pane = settingsPane === 'options' ? 'options' : 'track';
   body.replaceChildren(
     h('div', { class: 'settings-tabs', id: 'settingsTabs' }, [
       tab('track', 'Mood'),
