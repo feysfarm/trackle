@@ -2268,18 +2268,11 @@ p,
 }
 
 .group-toggle {
-  color: #000000 !important;
+  color: #fff9ef !important;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 12px;
-  background: #fff9ef !important;
-  border: 1.5px solid #000000 !important;
-  border-radius: 14px;
-  padding: 8px 14px !important;
-  width: auto;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 .dial-grid {
@@ -2498,15 +2491,9 @@ p,
 }
 
 #logPage .group-toggle {
-  margin: 8px auto 6px;
-  padding: 8px 14px !important;
+  margin: 4px 0 2px;
+  padding: 2px 0;
   font-size: 11px;
-  background: #fff9ef !important;
-  border: 1.5px solid #000000 !important;
-  color: #000000 !important;
-  border-radius: 14px;
-  width: fit-content;
-  max-width: 100%;
 }
 
 #logPage .also,
@@ -2719,16 +2706,27 @@ p,
 #logPage .day-block .backup,
 #logPage .also,
 #logPage .quick-label,
+#logPage .group-toggle,
 #logPage .dial-hint,
 #logPage .period-note,
 #settings .sheet-head h2 {
   color: #fff9ef !important;
 }
 
-/* Feeling-group chips (Sad / Happy / Physical): cream + black outline */
-#logPage .group-toggle {
+/* Settings emotion/group chips: cream + black outline (not Home group-toggle) */
+#settings .chip,
+#settings .settings-tabs .chip,
+#settings .feel-board .chip,
+#settings .btn.secondary {
   background: #fff9ef !important;
   background-color: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 14px;
+}
+
+#settings .chip.on {
+  background: rgba(206, 118, 108, 0.35) !important;
   color: #000000 !important;
   border: 1.5px solid #000000 !important;
 }
@@ -9168,7 +9166,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 154;
+const APP_VERSION = 155;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
