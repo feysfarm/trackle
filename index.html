@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="169">
+  <meta name="trackle-build" content="170">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1287,31 +1287,36 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
 }
 
 html[data-theme="dark"] {
-  --paper: #1e3a42;
-  --paper-2: #2a3230;
-  --ink: #f4efe6;
-  --ink-cream: #f4efe6;
-  --fill: #3a4e52;
-  --soft: #a8b8b6;
-  --line: #4a6266;
+  --paper: #121f24;
+  --paper-2: #1c2e34;
+  --ink: #e8e2d6;
+  --ink-cream: #d4e0dc;
+  --fill: #1c2e34;
+  --soft: #a8b4b0;
+  --line: #3d555c;
+  --danger: #d48880;
   --salmon: #d48880;
-  --teal: #5a9aa0;
-  --sage: #9ab898;
-  --cream: #2a3230;
-  --espresso: #f4efe6;
+  --teal: #1a333a;
+  --teal-deep: #0d181c;
+  --sage: #7a9a78;
+  --cream: #1c2e34;
+  --mustard: #c4a45a;
+  --espresso: #e8e2d6;
   color-scheme: dark;
 }
 
 html[data-theme="dark"] body {
-  background: #1e3a42;
+  background: #121f24;
+  background-color: #121f24;
   background-image: none;
+  color: #e8e2d6;
 }
 
 html[data-theme="dark"] .shell,
 html[data-theme="dark"] #logPage .log-bar,
 html[data-theme="dark"] #overviewPage .overview-top,
 html[data-theme="dark"] #sleepPage .overview-top {
-  background: #1e3a42;
+  background: #121f24;
 }
 
 .sheet-head h2 { margin: 0; font-size: 28px; }
@@ -3399,6 +3404,210 @@ p,
 
 .swatch-line {
   display: none !important;
+}
+
+/* Dismissible instruction banners (Groups/Feelings, shared pattern) */
+.dismiss-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: #fff9ef;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  color: #000000;
+}
+
+.dismiss-hint-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: inherit;
+}
+
+.dismiss-hint-close {
+  appearance: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #000000;
+  border-radius: 999px;
+  background: #fff9ef;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ========== Night theme: override L2 hardcodes (must be last) ========== */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .shell,
+html[data-theme="dark"] #app,
+html[data-theme="dark"] #logPage,
+html[data-theme="dark"] #overviewPage,
+html[data-theme="dark"] #sleepPage,
+html[data-theme="dark"] #settings,
+html[data-theme="dark"] #tour,
+html[data-theme="dark"] #setup {
+  background: #121f24 !important;
+  background-color: #121f24 !important;
+  color: #e8e2d6 !important;
+}
+
+html[data-theme="dark"] #logPage .log-bar,
+html[data-theme="dark"] #overviewPage .overview-top,
+html[data-theme="dark"] #sleepPage .overview-top,
+html[data-theme="dark"] #settings .sheet-head,
+html[data-theme="dark"] #tour .sheet-head {
+  background: #121f24 !important;
+  background-color: #121f24 !important;
+}
+
+html[data-theme="dark"] #logPage .dial-grid,
+html[data-theme="dark"] #logPage .quick-chip,
+html[data-theme="dark"] #logPage .chip,
+html[data-theme="dark"] #logPage .save-dock,
+html[data-theme="dark"] #logPage .home-btn,
+html[data-theme="dark"] #logPage .overview-btn,
+html[data-theme="dark"] #logPage .log-date,
+html[data-theme="dark"] #overviewPage .scrub-card,
+html[data-theme="dark"] #overviewPage .summary-breakdown,
+html[data-theme="dark"] #overviewPage .summary-chart-block .chart-section,
+html[data-theme="dark"] #overviewPage .marks-rail,
+html[data-theme="dark"] #overviewPage .marks-rail .chip,
+html[data-theme="dark"] #overviewPage .range-tabs button,
+html[data-theme="dark"] #overviewPage .mood-filter button,
+html[data-theme="dark"] #overviewPage .chart-view-tabs button,
+html[data-theme="dark"] #overviewPage .chart-hint,
+html[data-theme="dark"] #laneNames,
+html[data-theme="dark"] .legend,
+html[data-theme="dark"] .phase-key,
+html[data-theme="dark"] .factor-key:not(:empty),
+html[data-theme="dark"] #settings .opt-card,
+html[data-theme="dark"] #settings .opt-card .opt-card,
+html[data-theme="dark"] #settings .chip,
+html[data-theme="dark"] #settings .settings-tabs,
+html[data-theme="dark"] #settings .settings-tabs .chip,
+html[data-theme="dark"] #settings .btn.secondary,
+html[data-theme="dark"] #settings .btn.ghost,
+html[data-theme="dark"] #settings .group-name,
+html[data-theme="dark"] #settings .feel-board .btn.secondary,
+html[data-theme="dark"] #settings .feel-board .add-row input,
+html[data-theme="dark"] #settings input:not([type="color"]),
+html[data-theme="dark"] #settings select,
+html[data-theme="dark"] #settings textarea,
+html[data-theme="dark"] #settings .sheet-body > .also,
+html[data-theme="dark"] #settings .sheet-body > p:not(.also),
+html[data-theme="dark"] .dismiss-hint,
+html[data-theme="dark"] .dismiss-hint-close,
+html[data-theme="dark"] .dial-hint-close,
+html[data-theme="dark"] .install-hint,
+html[data-theme="dark"] .alert,
+html[data-theme="dark"] #dayPicker {
+  background: #1c2e34 !important;
+  background-color: #1c2e34 !important;
+  color: #e8e2d6 !important;
+  border-color: #3d555c !important;
+}
+
+html[data-theme="dark"] #logPage .dial-grid,
+html[data-theme="dark"] #logPage .dial-grid *,
+html[data-theme="dark"] #logPage .save-dock,
+html[data-theme="dark"] #logPage .quick-chip,
+html[data-theme="dark"] #logPage .chip,
+html[data-theme="dark"] #overviewPage .scrub-card .lab,
+html[data-theme="dark"] #overviewPage .scrub-card .val,
+html[data-theme="dark"] #overviewPage .scrub-card .feel,
+html[data-theme="dark"] #overviewPage .summary-breakdown,
+html[data-theme="dark"] #overviewPage .summary-breakdown *,
+html[data-theme="dark"] #overviewPage .marks-rail,
+html[data-theme="dark"] #overviewPage .marks-rail *,
+html[data-theme="dark"] #overviewPage .range-tabs button,
+html[data-theme="dark"] #overviewPage .mood-filter button,
+html[data-theme="dark"] #overviewPage .chart-view-tabs button,
+html[data-theme="dark"] #overviewPage .chart-hint,
+html[data-theme="dark"] #overviewPage .chart-hint *,
+html[data-theme="dark"] #settings .opt-card,
+html[data-theme="dark"] #settings .opt-card *:not(input[type="color"]),
+html[data-theme="dark"] #settings .chip,
+html[data-theme="dark"] #settings .btn.secondary,
+html[data-theme="dark"] #settings .btn.ghost,
+html[data-theme="dark"] #settings .link-quiet,
+html[data-theme="dark"] #settings .opt-card .link-danger,
+html[data-theme="dark"] .dismiss-hint,
+html[data-theme="dark"] .dismiss-hint *,
+html[data-theme="dark"] .grip {
+  color: #e8e2d6 !important;
+}
+
+html[data-theme="dark"] #logPage .day-block h1,
+html[data-theme="dark"] #logPage .day-block .sub,
+html[data-theme="dark"] #logPage .day-block .backup,
+html[data-theme="dark"] #logPage .also,
+html[data-theme="dark"] #logPage .quick-label,
+html[data-theme="dark"] #logPage .group-toggle,
+html[data-theme="dark"] #logPage .dial-hint,
+html[data-theme="dark"] #logPage .dial-hint-text,
+html[data-theme="dark"] #logPage .period-note,
+html[data-theme="dark"] #overviewPage .overview-top h1,
+html[data-theme="dark"] #overviewPage #dayScore,
+html[data-theme="dark"] #overviewPage .summary,
+html[data-theme="dark"] #sleepPage .overview-top h1,
+html[data-theme="dark"] #settings .sheet-head h2,
+html[data-theme="dark"] #settings .feel-board .setting-row .name,
+html[data-theme="dark"] #settings .feel-board .setting-row[data-feel] .name,
+html[data-theme="dark"] #settings .feel-board .text-btn,
+html[data-theme="dark"] #settings .feel-board .feel-empty,
+html[data-theme="dark"] #settings .feel-board .link-danger {
+  color: #d4e0dc !important;
+}
+
+html[data-theme="dark"] #logPage .home-btn,
+html[data-theme="dark"] #logPage .overview-btn,
+html[data-theme="dark"] #logPage .log-date,
+html[data-theme="dark"] #overviewPage .home-btn,
+html[data-theme="dark"] #sleepPage .home-btn,
+html[data-theme="dark"] #settings .home-btn,
+html[data-theme="dark"] #settings .btn.sheet-home {
+  background: #1c2e34 !important;
+  color: #e8e2d6 !important;
+  border-color: #3d555c !important;
+}
+
+html[data-theme="dark"] #settings .chip.on,
+html[data-theme="dark"] #settings .settings-tabs .chip.on,
+html[data-theme="dark"] #logPage .quick-chip.period-chip,
+html[data-theme="dark"] #logPage .quick-chip.period-chip.period-on {
+  background: #d48880 !important;
+  background-color: #d48880 !important;
+  color: #121f24 !important;
+  border-color: #e8e2d6 !important;
+}
+
+html[data-theme="dark"] #logPage .save-dock .btn:not(.ghost),
+html[data-theme="dark"] #settings .btn:not(.ghost):not(.secondary) {
+  background: #d48880 !important;
+  color: #121f24 !important;
+  border-color: #e8e2d6 !important;
+}
+
+html[data-theme="dark"] #settings .feel-board .setting-row,
+html[data-theme="dark"] #settings .setting-row,
+html[data-theme="dark"] #settings .emotion-row,
+html[data-theme="dark"] #logPage .setting-row,
+html[data-theme="dark"] #logPage .emotion-row {
+  border-top-color: #3d555c !important;
+}
+
+html[data-theme="dark"] .flash-bubble {
+  background: #e8e2d6 !important;
+  color: #121f24 !important;
 }
 
 </style>
@@ -6290,7 +6499,7 @@ function drawChart() {
       if (w <= 1) return;
       ctx.fillRect(x, sy, w, sh);
       if (w > 40) {
-        ctx.fillStyle = '#fff9ef';
+        ctx.fillStyle = paper;
         ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -7231,7 +7440,6 @@ function renderQuickButton() {
     chips.push(h('button', {
       class: 'quick-chip',
       type: 'button',
-      style: 'background:#fff9ef;color:#000000;border-color:#000000',
       text: button.name,
       onClick: () => pressQuick(button)
     }));
@@ -7811,8 +8019,9 @@ function resolvedTheme() {
 function applyTheme() {
   const theme = resolvedTheme();
   document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1e3a42' : '#488088');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#121f24' : '#488088');
 }
 
 if (window.matchMedia) {
@@ -8840,9 +9049,26 @@ function renderSettings() {
   const meds = [];
   const factorBlock = [];
   const appearance = [];
+  let groupsHintSeen = false;
+  try { groupsHintSeen = localStorage.getItem('trackle.groupsHint') === '1'; } catch { /* show hint */ }
   track.push(
     h('h3', { text: 'Groups and feelings' }),
-    h('p', { text: 'Rename a group, add one, or delete it. Drag a feeling by the handle to move it. Up and Down move the whole category. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.' }),
+    groupsHintSeen ? null : h('div', { class: 'dismiss-hint groups-hint' }, [
+      h('span', {
+        class: 'dismiss-hint-text',
+        text: 'Rename a group, add one, or delete it. Drag a feeling by the handle to move it. Up and Down move the whole category. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'
+      }),
+      h('button', {
+        class: 'dismiss-hint-close',
+        type: 'button',
+        text: '×',
+        'aria-label': 'Dismiss hint',
+        onClick: () => {
+          try { localStorage.setItem('trackle.groupsHint', '1'); } catch { /* hides for this visit */ }
+          renderSettings();
+        }
+      })
+    ]),
     h('div', { class: 'add-row' }, [
       groupNameInput,
       h('button', {
@@ -9269,8 +9495,10 @@ function renderSettings() {
         onClick: () => {
           state.theme = value;
           persist();
+          applyTheme();
           renderMain();
           renderSettings();
+          kickChart();
         }
       })))
     ]),
@@ -9642,7 +9870,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 169;
+const APP_VERSION = 170;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
