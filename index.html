@@ -7035,7 +7035,7 @@ function renderLog() {
       const current = composer.ratings[emotion.id];
       let value = current == null || current === '' ? 0 : Number(current);
       if (!Number.isFinite(value)) value = 0;
-      // Same solid hex Settings shows in the swatch — opaque ring, light unused track.
+      // Idle ring uses the Settings swatch hex at high opacity (solid-ish), not a washed track.
       const color = punchColor(emotion.color);
       const core = h('span', { class: 'dial-core' });
       const dial = h('div', {
@@ -7048,7 +7048,7 @@ function renderLog() {
       }, [core]);
       dial.style.setProperty('--c', color);
       dial.style.setProperty('--t', color);
-      dial.style.setProperty('--track', hexAlpha(color, 0.22));
+      dial.style.setProperty('--track', hexAlpha(color, 0.88));
       const paint = (n) => {
         dial.style.setProperty('--p', `${n * 10}%`);
         dial.setAttribute('aria-valuenow', String(n));
@@ -9148,7 +9148,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 152;
+const APP_VERSION = 153;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
