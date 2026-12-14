@@ -7470,16 +7470,6 @@ function renderDraft() {
     const section = h('section', { class: 'feel-group', 'data-group': group.id }, [
       h('div', { class: 'group-head' }, [
         nameInput,
-        h('button', {
-          class: 'btn secondary',
-          type: 'button',
-          text: group.tone === 'light' ? 'High is lighter' : 'High is heavier',
-          onClick: () => {
-            group.tone = group.tone === 'light' ? 'heavy' : 'light';
-            for (const emotion of draft) if (emotion.group === group.id) emotion.tone = group.tone;
-            renderDraft();
-          }
-        }),
         activeGroups().length > 1 ? h('button', {
           class: 'link-danger',
           type: 'button',
@@ -8354,7 +8344,7 @@ function renderSettings() {
   const appearance = [];
   track.push(
     h('h3', { text: 'Groups and feelings' }),
-    h('p', { text: 'Rename a group, add one, or delete it. Drag a feeling by the handle to move it. Up and Down move the whole category. Add a feeling at the bottom of its category. “High is heavier” raises the day when the number is high. “High is lighter” pulls the day down. A feeling you skip leaves a gap instead of dropping the line.' }),
+    h('p', { text: 'Rename a group, add one, or delete it. Drag a feeling by the handle to move it. Up and Down move the whole category. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.' }),
     h('div', { class: 'add-row' }, [
       groupNameInput,
       h('button', {
@@ -8418,18 +8408,6 @@ function renderSettings() {
           type: 'button',
           text: 'Down',
           onClick: () => moveGroup(group.id, 1)
-        }),
-        h('button', {
-          class: 'btn secondary',
-          type: 'button',
-          text: group.tone === 'light' ? 'High is lighter' : 'High is heavier',
-          onClick: () => {
-            group.tone = group.tone === 'light' ? 'heavy' : 'light';
-            for (const emotion of state.emotions) if (emotion.group === group.id) emotion.tone = group.tone;
-            persist();
-            renderSettings();
-            renderMain();
-          }
         }),
         state.groups.length > 1 ? h('button', {
           class: 'link-danger',
@@ -9166,7 +9144,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 155;
+const APP_VERSION = 156;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
