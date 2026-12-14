@@ -33,7 +33,7 @@
   --ink-cream: #fff9ef;
   --fill: #fff9ef;
   --soft: #000000;
-  --line: #5a868a;
+  --line: #000000;
   --danger: #ce766c;
   --salmon: #ce766c;
   --teal: #488088;
@@ -336,7 +336,7 @@ textarea {
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid #000000;
 }
 
 .draft .name, .emotion-row .name, .setting-row .name {
@@ -1937,11 +1937,10 @@ p,
 @keyframes boot-help-in { to { opacity: 1; } }
 
 .quick-chip.period-on {
-  background: rgba(214, 90, 120, 0.22);
-  color: #b0405e;
+  background: #ce766c;
+  color: #000000;
+  border-color: #000000;
 }
-
-[data-theme="dark"] .quick-chip.period-on { color: #ff9db6; }
 
 .period-card {
   margin: 8px 20px 4px;
@@ -2353,10 +2352,13 @@ p,
   padding: 6px 12px;
 }
 
-.quick-chip.period-on {
-  background: rgba(206, 118, 108, 0.45) !important;
-  border-color: var(--salmon) !important;
-  color: var(--espresso) !important;
+/* Period quick = red fill, black type, black border; same size as other quick chips */
+#logPage .quick-chip.period-chip,
+#logPage .quick-chip.period-on {
+  background: #ce766c !important;
+  background-color: #ce766c !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
 }
 
 .save-dock {
@@ -2661,8 +2663,14 @@ p,
 }
 
 #settings .opt-body {
-  border-top-color: rgba(48, 38, 31, 0.18);
+  border-top-color: #000000;
   color: var(--espresso);
+}
+
+#settings .feel-board .setting-row,
+#settings .setting-row,
+#settings .emotion-row {
+  border-top: 1px solid #000000 !important;
 }
 
 #settings .opt-body p,
@@ -3120,6 +3128,15 @@ p,
   color: #000000 !important;
 }
 
+/* Period quick: same size/shape as Mood Settings chip, red + black type + black border */
+#logPage .quick-chip.period-chip,
+#logPage .quick-chip.period-chip.period-on {
+  background: #ce766c !important;
+  background-color: #ce766c !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+}
+
 #settings .link-danger,
 #overviewPage .summary-breakdown .link-danger {
   color: #ce766c !important;
@@ -3140,6 +3157,15 @@ p,
 
 .grip {
   color: #000000 !important;
+}
+
+/* Emotion dividers: black rules in Settings + Log lists */
+#settings .feel-board .setting-row,
+#settings .setting-row,
+#settings .emotion-row,
+#logPage .setting-row,
+#logPage .emotion-row {
+  border-top-color: #000000 !important;
 }
 
 </style>
@@ -6961,7 +6987,7 @@ function renderQuickButton() {
   const chips = [];
   if (trackPeriod()) {
     chips.push(h('button', {
-      class: ongoingPeriod() ? 'quick-chip period-on' : 'quick-chip',
+      class: ongoingPeriod() ? 'quick-chip period-chip period-on' : 'quick-chip period-chip',
       type: 'button',
       text: periodChipLabel(),
       onClick: onPeriod
@@ -9369,7 +9395,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 160;
+const APP_VERSION = 161;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
