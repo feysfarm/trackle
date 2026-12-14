@@ -421,7 +421,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 6px 12px 6px;
+  padding: 2px 12px 6px;
   touch-action: pan-y;
 }
 
@@ -780,7 +780,7 @@ textarea {
 
 .overview-top {
   align-items: center;
-  padding: 6px 14px 4px;
+  padding: 2px 14px 4px;
 }
 
 .overview-top .summary {
@@ -1898,8 +1898,8 @@ p,
 #overviewPage .overview-top,
 #sleepPage .overview-top {
   color: var(--ink-cream);
-  /* Safe-area is on #app::before — headers only need content padding. */
-  padding-top: 6px;
+  /* Safe-area is on #app::before — headers only need a tight content pad. */
+  padding-top: 2px;
   position: relative;
   z-index: 2;
 }
@@ -6821,8 +6821,11 @@ function syncSafeArea() {
   const standalone = (window.navigator.standalone === true)
     || window.matchMedia('(display-mode: standalone)').matches
     || window.matchMedia('(display-mode: fullscreen)').matches;
-  // Notched iPhones report ~47–59; if standalone and env is 0, fall back so chrome clears the status bar.
-  const px = Math.max(inset, standalone ? 47 : 0);
+  // Use most of the inset, trimmed a little so the header isn’t floating in empty space.
+  // Standalone floor only if env() failed (0).
+  const floor = standalone && inset < 20 ? 36 : 0;
+  const trimmed = inset > 0 ? Math.max(28, inset - 10) : 0;
+  const px = Math.max(trimmed, floor);
   root.style.setProperty('--app-safe-top', `${px}px`);
 }
 
@@ -8675,7 +8678,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 126;
+const APP_VERSION = 127;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
