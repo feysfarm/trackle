@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#488088">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Trackle">
   <title>Trackle</title>
   <meta property="og:type" content="website">
@@ -409,7 +409,8 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: max(4px, calc(env(safe-area-inset-top, 0px) - 26px)) 12px 6px;
+  /* Opaque status bar (`black`) already clears the notch — no env() top pad (avoids a teal void). */
+  padding: 8px 12px 6px;
   touch-action: pan-y;
 }
 
@@ -768,7 +769,8 @@ textarea {
 
 .overview-top {
   align-items: center;
-  padding: max(4px, calc(env(safe-area-inset-top, 0px) - 26px)) 14px 4px;
+  /* Opaque status bar already clears the notch — tight content pad only. */
+  padding: 8px 14px 4px;
 }
 
 .header-spacer {
@@ -1960,10 +1962,7 @@ p,
   color: var(--ink-cream);
   position: relative;
   z-index: 2;
-}
-
-#sleepPage .overview-top {
-  padding-top: max(4px, calc(env(safe-area-inset-top, 0px) - 26px));
+  padding-top: 8px;
 }
 
 #overviewPage .overview-top h1,
@@ -6838,11 +6837,6 @@ function applyTheme() {
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#1e3a42' : '#488088');
 }
 
-function syncSafeArea() {
-  // Headers use a tucked env(safe-area-inset-top) pad — no extra empty #app spacer.
-  document.documentElement.style.setProperty('--app-safe-top', '0px');
-}
-
 if (window.matchMedia) {
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
   const onSystemTheme = () => { if (state && state.theme === 'auto') applyTheme(); };
@@ -8692,7 +8686,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 129;
+const APP_VERSION = 130;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -9443,9 +9437,6 @@ function bind() {
 }
 
 async function init() {
-  syncSafeArea();
-  window.addEventListener('resize', syncSafeArea);
-  window.addEventListener('orientationchange', () => setTimeout(syncSafeArea, 200));
   bind();
   for (const id of ['periodStart', 'periodEnd', 'cycleLength']) {
     $(id).addEventListener('input', saveSetupDraft);
