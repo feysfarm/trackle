@@ -42,6 +42,9 @@
   --cream: #fcf4e4;
   --mustard: #ba9648;
   --espresso: #30261f;
+  /* iPhone standalone / notch: never trust a 0 inset under black-translucent. */
+  --sat: max(50px, env(safe-area-inset-top, 0px));
+  --sab: max(12px, env(safe-area-inset-bottom, 0px));
   --serif: "Futura", "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
   color-scheme: light;
@@ -413,9 +416,9 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: calc(var(--sat) + 8px);
   padding-right: 12px;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
   padding-left: 12px;
   background: #488088;
   touch-action: pan-y;
@@ -776,9 +779,9 @@ textarea {
 
 .overview-top {
   align-items: center;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: calc(var(--sat) + 8px);
   padding-right: 14px;
-  padding-bottom: 4px;
+  padding-bottom: 8px;
   padding-left: 14px;
   background: #488088;
 }
@@ -973,8 +976,8 @@ input[type="range"].scale::-moz-range-thumb {
 @media (orientation: landscape) {
   .shell { width: 100%; }
   #overviewPage .overview-top {
-    padding-top: 4px;
-    padding-bottom: 0;
+    padding-top: calc(var(--sat) + 6px);
+    padding-bottom: 6px;
   }
   #overviewPage .overview-top h1 { font-size: 18px; }
   #overviewPage .range-tabs { padding-top: 2px; padding-bottom: 2px; }
@@ -1093,7 +1096,7 @@ input[type="range"].scale::-moz-range-thumb {
   left: 0;
   z-index: 2;
   display: block;
-  background: var(--paper);
+  background: #fcf4e4;
 }
 
 #chart, #laneNames {
@@ -1209,7 +1212,7 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   align-items: center;
   gap: 12px;
   flex: none;
-  padding: calc(14px + env(safe-area-inset-top)) 16px 8px;
+  padding: calc(var(--sat) + 10px) 16px 10px;
   background: var(--paper);
   z-index: 1;
 }
@@ -1681,17 +1684,17 @@ h2.group-title, h3.group-title {
 #overviewPage .summary-breakdown {
   flex: 1 1 0;
   min-height: 96px;
-  margin: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  margin: 8px 12px calc(8px + var(--sab));
   padding: 8px 12px 10px;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior: contain;
-  background: var(--cream);
-  border: 1.5px solid var(--espresso);
+  background: #fcf4e4 !important;
+  border: 1.5px solid #30261f !important;
   border-radius: 14px;
-  color: var(--espresso);
+  color: #30261f !important;
 }
 
 #overviewPage .summary-breakdown .zoom-detail,
@@ -1699,18 +1702,50 @@ h2.group-title, h3.group-title {
   display: block;
   padding: 0;
   margin: 0;
-  color: var(--espresso);
+  color: #30261f !important;
 }
 
 #overviewPage .summary-breakdown .also {
-  color: var(--espresso) !important;
+  color: #30261f !important;
   text-align: left;
   margin: 0 0 4px;
+}
+
+#overviewPage .summary-breakdown .breakdown-count {
+  color: #5f7878 !important;
+  text-align: left;
 }
 
 #overviewPage .summary-breakdown .breakdown-row,
 #overviewPage .summary-breakdown .moment {
   text-align: left;
+  color: #30261f !important;
+  background: #fcf4e4;
+}
+
+#overviewPage .summary-breakdown .breakdown-row .detail,
+#overviewPage .summary-breakdown .moment-open .detail {
+  color: #5f7878 !important;
+}
+
+#overviewPage .summary-breakdown .link-danger {
+  color: #ce766c !important;
+}
+
+/* Legend / factor keys: cream row on teal, never bare teal text. */
+.legend,
+.phase-key,
+.factor-key:not(:empty) {
+  background: #fcf4e4 !important;
+  border: 1.5px solid #30261f;
+  border-radius: 14px;
+  color: #30261f !important;
+  padding: 8px 12px;
+  margin: 6px 12px;
+}
+
+.legend .item {
+  color: #30261f !important;
 }
 
 /* Top buttons and text read from the center. Sliders, bars, and charts stay left to right. */
@@ -1976,13 +2011,15 @@ p,
 
 #logPage .log-bar,
 #overviewPage .overview-top,
-#sleepPage .overview-top {
+#sleepPage .overview-top,
+#settings .sheet-head {
   color: var(--ink-cream);
   position: relative;
   z-index: 2;
   background: #488088;
-  /* True safe-area only — no extra decorative band. */
-  padding-top: env(safe-area-inset-top, 0px);
+  /* Floor at 50px so chips clear the clock/notch even when inset reports 0. */
+  padding-top: calc(var(--sat) + 8px) !important;
+  padding-bottom: 8px;
 }
 
 #overviewPage .overview-top h1,
@@ -2340,10 +2377,10 @@ p,
 .marks-rail {
   margin: 4px 16px 10px;
   padding: 8px 12px 10px;
-  background: var(--cream);
-  border: 1.5px solid var(--espresso);
+  background: #fcf4e4 !important;
+  border: 1.5px solid #30261f !important;
   border-radius: 14px;
-  color: var(--espresso);
+  color: #30261f !important;
 }
 
 .marks-rail h3 {
@@ -2351,6 +2388,7 @@ p,
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: #30261f !important;
 }
 
 .marks-rail .sub { display: none; }
@@ -2364,6 +2402,13 @@ p,
   font-size: 11px;
   padding: 4px 8px;
   min-height: 0;
+  background: #fcf4e4 !important;
+  color: #30261f !important;
+  border: 1.5px solid #30261f !important;
+}
+
+.marks-rail .chip .dot {
+  opacity: 1 !important;
 }
 
 #phaseKey { display: none !important; }
@@ -8838,7 +8883,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 134;
+const APP_VERSION = 135;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -9588,7 +9633,24 @@ function bind() {
   }
 }
 
+function syncSafeArea() {
+  // Floor header inset so chips clear the status bar / notch in standalone PWA.
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(probe);
+  const top = probe.offsetPaddingTop ?? parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  const bottom = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  probe.remove();
+  const sat = Math.max(50, Math.round(top));
+  const sab = Math.max(12, Math.round(bottom));
+  document.documentElement.style.setProperty('--sat', `${sat}px`);
+  document.documentElement.style.setProperty('--sab', `${sab}px`);
+}
+
 async function init() {
+  syncSafeArea();
+  window.addEventListener('resize', syncSafeArea);
+  window.addEventListener('orientationchange', () => setTimeout(syncSafeArea, 250));
   bind();
   for (const id of ['periodStart', 'periodEnd', 'cycleLength']) {
     $(id).addEventListener('input', saveSetupDraft);
