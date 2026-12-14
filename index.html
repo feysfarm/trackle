@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="172">
+  <meta name="trackle-build" content="173">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2108,9 +2108,9 @@ p,
 
 .log-bar .log-date {
   width: auto;
-  min-width: 96px;
+  min-width: 0;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 8px;
   font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
@@ -2124,6 +2124,17 @@ p,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Summary: smaller than Settings chip; more air from day controls */
+#logPage .log-bar .overview-btn {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 30px;
+  margin-left: 12px;
 }
 
 .log-bar .cog-btn svg,
@@ -3136,10 +3147,14 @@ p,
 }
 
 #logPage .log-date,
-#logPage .overview-btn,
 #settings .home-btn,
 #settings .settings-tabs .chip {
   font-size: 15px;
+  font-weight: 700;
+}
+
+#logPage .overview-btn {
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -3616,6 +3631,26 @@ html[data-theme="dark"] .flash-bubble {
 
 html[data-theme="dark"] #settings .feel-board .group-head .grip {
   color: #a8b4b0 !important;
+}
+
+/* Home header lock: compact Today + smaller Summary with gap from day nav */
+#logPage .log-bar .log-date {
+  min-width: 0 !important;
+  padding: 0 8px !important;
+}
+
+#logPage .log-bar .overview-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 13px !important;
+  line-height: 30px !important;
+  margin-left: 12px !important;
+}
+
+#logPage .log-bar .cog-btn {
+  width: 40px !important;
+  height: 36px !important;
 }
 
 </style>
@@ -9967,7 +10002,7 @@ function renderSettings() {
   bindGroupDrag(feelBoard, onFeelBoardChange);
 }
 
-const APP_VERSION = 172;
+const APP_VERSION = 173;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
