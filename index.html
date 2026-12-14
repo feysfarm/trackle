@@ -5134,10 +5134,10 @@ function drawChart() {
   });
   markLines.forEach((line) => {
     ctx.beginPath();
-    ctx.moveTo(line.x, lanesTop);
-    ctx.lineTo(line.x, plotBottom);
-    ctx.strokeStyle = hexAlpha(line.color, 0.9);
-    ctx.lineWidth = zoom === 'year' ? 1.5 : zoom === 'day' ? 3.5 : 2.5;
+    ctx.moveTo(line.x + 0.5, lanesTop);
+    ctx.lineTo(line.x + 0.5, plotBottom);
+    ctx.strokeStyle = hexAlpha(line.color, 0.55);
+    ctx.lineWidth = 1;
     ctx.stroke();
   });
   if (!byDay) {
@@ -5370,12 +5370,13 @@ function drawChart() {
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cssW, lanesTop);
   markLines.forEach((line) => {
+    // Quiet L2 ticks: hairline + small anchor at the bottom of the plot.
     ctx.beginPath();
-    ctx.arc(line.x, lanesTop - 2, 3.5, 0, Math.PI * 2);
+    ctx.arc(line.x, plotBottom - 1.5, 2.2, 0, Math.PI * 2);
     ctx.fillStyle = line.color;
     ctx.fill();
-    ctx.strokeStyle = paper;
     ctx.lineWidth = 1;
+    ctx.strokeStyle = paper;
     ctx.stroke();
   });
 
@@ -8691,7 +8692,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 128;
+const APP_VERSION = 129;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
