@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f4fc">
+  <meta name="theme-color" content="#488088">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -26,14 +26,23 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
 :root {
-  --paper: #f7f4fc;
-  --paper-2: #fffcff;
-  --ink: #3f3860;
-  --fill: #e4d8fb;
-  --soft: #8b84a6;
-  --line: #e4dcf3;
-  --danger: #c45b6c;
-  --serif: "New York", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  /* Atomic Age L2 */
+  --paper: #488088;
+  --paper-2: #fcf4e4;
+  --ink: #2a241f;
+  --ink-cream: #fcf4e4;
+  --fill: #e8dfc8;
+  --soft: #5f7878;
+  --line: #5a868a;
+  --danger: #ce766c;
+  --salmon: #ce766c;
+  --teal: #488088;
+  --teal-deep: #2a5862;
+  --sage: #8ca88a;
+  --cream: #fcf4e4;
+  --mustard: #ba9648;
+  --espresso: #30261f;
+  --serif: "Futura", "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -88,7 +97,12 @@ img, canvas, a {
 
 body {
   margin: 0;
-  background: linear-gradient(165deg, #f4e9fb, #e7f6f1 52%, #fde8f2);
+  background-color: #488088;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 15%, rgba(252, 244, 228, 0.22), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 85% 40%, rgba(206, 118, 108, 0.14), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 30% 85%, rgba(140, 168, 138, 0.16), transparent 55%),
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(30, 50, 55, 0.04) 2px, rgba(30, 50, 55, 0.04) 3px);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
@@ -1237,17 +1251,21 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
 }
 
 html[data-theme="dark"] {
-  --paper: #1c1a24;
-  --paper-2: #262333;
-  --ink: #f4effc;
-  --fill: #3c3456;
-  --soft: #b7aecb;
-  --line: #3a3450;
+  --paper: #1e3a42;
+  --paper-2: #2a3230;
+  --ink: #f4efe6;
+  --ink-cream: #f4efe6;
+  --fill: #3a4e52;
+  --soft: #a8b8b6;
+  --line: #4a6266;
+  --salmon: #d48880;
+  --teal: #5a9aa0;
+  --sage: #9ab898;
   color-scheme: dark;
 }
 
 html[data-theme="dark"] body {
-  background: #14131a;
+  background: #163038;
 }
 
 .sheet-head h2 { margin: 0; font-size: 28px; }
@@ -1706,14 +1724,16 @@ p,
   position: absolute;
   inset: 9px;
   border-radius: 50%;
-  background: var(--paper-2);
+  background: var(--cream, var(--paper-2));
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 26px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--espresso, var(--ink));
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 0;
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
@@ -1825,6 +1845,389 @@ p,
   font-family: var(--serif);
   font-size: 18px;
   font-weight: 500;
+}
+
+
+/* ========== Atomic L2 overlays ========== */
+.shell {
+  background: transparent;
+  color: var(--ink-cream);
+}
+
+#setup, #app, .sheet-body, .settings-tabs {
+  color: var(--ink);
+}
+
+#setup, .sheet-body {
+  background: transparent;
+}
+
+#setup h1, #app h1, .sheet-head h2 {
+  color: var(--ink-cream);
+  text-shadow: 1px 1px 0 rgba(42, 88, 98, 0.35);
+}
+
+#logPage .log-bar,
+#overviewPage .overview-top {
+  color: var(--ink-cream);
+}
+
+#overviewPage .overview-top h1,
+#logPage .log-bar {
+  color: var(--ink-cream);
+}
+
+.home-btn, .settings-btn, .overview-btn, .icon-btn {
+  background: var(--cream) !important;
+  color: var(--espresso) !important;
+  border: 1.5px solid var(--espresso) !important;
+  border-radius: 14px !important;
+}
+
+.range-tabs {
+  gap: 6px;
+  padding: 8px 14px 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.range-tabs button {
+  appearance: none;
+  border: 1.5px solid var(--teal-deep);
+  background: var(--teal-deep);
+  color: var(--cream);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.range-tabs button.on,
+.range-tabs button[aria-pressed="true"] {
+  background: var(--cream);
+  color: var(--espresso);
+  border-color: var(--salmon);
+}
+
+.chart-view-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  padding: 4px 16px 10px;
+}
+
+.chart-view-tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(252, 244, 228, 0.7);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 0;
+}
+
+.chart-view-tabs button.on {
+  color: var(--cream);
+  box-shadow: inset 0 -2px 0 var(--salmon);
+}
+
+.scrub-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 16px 10px;
+}
+
+.scrub-panel[hidden] { display: none !important; }
+
+.scrub-card {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 16px;
+  padding: 10px 12px 12px 14px;
+  position: relative;
+  min-height: 78px;
+}
+
+.scrub-card::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent, var(--teal));
+}
+
+.scrub-card.neg::before { background: var(--teal); }
+.scrub-card.pos::before { background: var(--sage); }
+
+.scrub-card .lab {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--soft);
+  margin: 0 0 2px 8px;
+}
+
+.scrub-card .val {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--espresso);
+  line-height: 1.05;
+  margin: 0 0 6px 8px;
+}
+
+.scrub-card .feel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.scrub-card .feel i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  display: inline-block;
+}
+
+.scrub-selected {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--salmon);
+  padding: 0 16px 6px;
+}
+
+.mood-filter {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+
+.mood-filter[hidden] { display: none !important; }
+
+.mood-filter button {
+  appearance: none;
+  border: 1.5px solid var(--teal-deep);
+  background: var(--teal-deep);
+  color: var(--cream);
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mood-filter button.on {
+  background: var(--cream);
+  color: var(--espresso);
+  border-color: var(--salmon);
+}
+
+#overviewPage .chart-section {
+  background: transparent;
+  margin: 0 12px 10px;
+  border-radius: 18px;
+  border: 1.5px solid var(--espresso);
+  overflow: hidden;
+  background: var(--cream);
+}
+
+#overviewPage .chart-frame {
+  background: var(--cream);
+}
+
+.chart-section {
+  background: var(--cream);
+}
+
+/* Recording: cream cards on teal */
+#logPage .log-scroll {
+  color: var(--espresso);
+}
+
+.group-toggle {
+  color: var(--teal-deep) !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.dial-grid {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 18px;
+  padding: 14px 8px 16px;
+  margin: 0 0 12px;
+}
+
+.dial-name { color: var(--espresso); }
+
+.also {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cream) !important;
+  margin: 10px 0 8px;
+}
+
+.chips.chip-scroll,
+.quick-row {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.chip {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  color: var(--espresso);
+}
+
+.chip.on {
+  background: rgba(206, 118, 108, 0.35);
+  border-color: var(--salmon);
+  color: var(--espresso);
+}
+
+.quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 4px 12px 10px;
+}
+
+.quick-chip {
+  border: 1.5px solid var(--espresso) !important;
+  background: var(--cream) !important;
+  color: var(--espresso) !important;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+
+.quick-chip.period-on {
+  background: rgba(206, 118, 108, 0.45) !important;
+  border-color: var(--salmon) !important;
+  color: var(--espresso) !important;
+}
+
+.save-dock {
+  background: var(--cream);
+  border-top: 1.5px solid var(--espresso);
+}
+
+.save-dock .btn {
+  background: var(--salmon);
+  border: 1.5px solid var(--espresso);
+  color: #fff;
+}
+
+.save-dock .btn.ghost {
+  background: var(--cream);
+  color: var(--espresso);
+}
+
+.dial-hint {
+  text-align: center;
+  color: var(--cream) !important;
+}
+
+.btn {
+  background: var(--salmon);
+  border: 1.5px solid var(--espresso);
+  color: #fff;
+}
+
+.btn.ghost, .btn.secondary {
+  background: var(--cream);
+  color: var(--espresso);
+}
+
+.marks-rail {
+  margin: 8px 16px 12px;
+  padding: 12px 14px;
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 16px;
+  color: var(--espresso);
+}
+
+.marks-rail h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.marks-rail .sub {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.marks-rail .chips { justify-content: flex-start; }
+
+#phaseKey { display: none !important; }
+
+#overviewPage .phase-note {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+  margin: 8px 12px 4px;
+}
+
+.quick-label {
+  width: 100%;
+  margin: 4px 0 6px !important;
+}
+
+#logPage .day-block h1 {
+  text-align: center;
+  color: var(--cream);
+  text-shadow: 1px 1px 0 rgba(42, 88, 98, 0.35);
+}
+
+#logPage .day-block .sub,
+#logPage .backup {
+  text-align: center;
+  color: rgba(252, 244, 228, 0.85);
+}
+
+.dial-core {
+  /* optical center for Gill-like numerals */
+  padding-top: 1px;
+  letter-spacing: -0.02em;
+}
+
+#overviewPage .chart-section.overview .mood-stack {
+  display: none;
 }
 
 </style>
@@ -1988,6 +2391,28 @@ p,
           <button type="button" id="zoomYear" aria-pressed="false">Year</button>
           <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
         </div>
+        <div class="chart-view-tabs" role="group" aria-label="Chart view">
+          <button type="button" id="viewOverview" class="on" aria-pressed="true">Overview</button>
+          <button type="button" id="viewByMood" aria-pressed="false">By mood</button>
+        </div>
+        <p class="scrub-selected" id="scrubSelected" hidden></p>
+        <div class="scrub-panel" id="scrubPanel" hidden>
+          <div class="scrub-card neg">
+            <p class="lab">NEGATIVE</p>
+            <p class="val" id="scrubNegVal">—</p>
+            <div class="feel"><i id="scrubNegDot"></i><span id="scrubNegFeel">—</span></div>
+          </div>
+          <div class="scrub-card pos">
+            <p class="lab">POSITIVE</p>
+            <p class="val" id="scrubPosVal">—</p>
+            <div class="feel"><i id="scrubPosDot"></i><span id="scrubPosFeel">—</span></div>
+          </div>
+        </div>
+        <div class="mood-filter" id="moodFilter" hidden>
+          <button type="button" data-mood="sad" class="on">Sad</button>
+          <button type="button" data-mood="happy">Happy</button>
+          <button type="button" data-mood="body">Physical</button>
+        </div>
         <section class="chart-section" aria-label="Emotion chart">
           <div class="phase-key" id="phaseKey">
             <span id="periodKey"><i class="period"></i>Period</span>
@@ -2016,6 +2441,11 @@ p,
           <p id="lineDetail" class="line-detail" hidden></p>
           <div id="zoomDetail" class="zoom-detail" hidden></div>
         </section>
+        <div class="marks-rail" id="marksRail" hidden>
+          <h3 id="marksRailTitle">This range's marks</h3>
+          <p class="sub">Ticks on chart · names here</p>
+          <div class="chips" id="marksRailChips"></div>
+        </div>
       </section>
 
       <section id="sleepPage" class="page" hidden>
@@ -2084,9 +2514,9 @@ const DRAFT_KEY = trying ? 'moodCycle.setup.try' : 'moodCycle.setup';
 const CLOUD = 'https://jsonstorage.com';
 const PALETTE = ['#c4514a', '#d4a054', '#4f7d6b', '#3d6f8f', '#8d6aa8', '#b56b4a', '#6e7f4e', '#a33d55'];
 const BASIC_FEELINGS = [
-  ['Depressed', '#3e4c6e', 'negative'],
-  ['Happy', '#d4a054', 'positive'],
-  ['Tired', '#b56b4a', 'physical']
+  ['Depressed', '#344e6c', 'negative'],
+  ['Happy', '#849e58', 'positive'],
+  ['Tired', '#6c6050', 'physical']
 ];
 const BASIC_FACTORS = [
   ['Pain', '#c4514a'],
@@ -2109,6 +2539,10 @@ let colorByHand = false;
 let viewDate = todayISO();
 let armTimer = 0;
 let zoom = 'day';
+let chartView = 'overview';
+let moodFilter = 'sad';
+let scrubIndex = null;
+let chartColumns = [];
 let dayBlockFor = '';
 let screen = 'log';
 let settingsPane = 'track';
@@ -3978,7 +4412,7 @@ function drawAxisStrip() {
   prepareCanvas(strip, width, info.height, dpr);
   const ctx = strip.getContext('2d');
   const rootStyle = getComputedStyle(document.documentElement);
-  const paper = rootStyle.getPropertyValue('--paper').trim() || '#f7f4fc';
+  const paper = rootStyle.getPropertyValue('--cream').trim() || rootStyle.getPropertyValue('--paper-2').trim() || '#fcf4e4';
   const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
   const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
   const left = scroll.scrollLeft;
@@ -4069,10 +4503,169 @@ function drawAxisStrip() {
   ctx.globalAlpha = 1;
 }
 
+
+function isPhysicalGroup(groupId) {
+  const g = (state.groups || []).find((item) => item.id === groupId);
+  if (!g) return groupId === 'body' || groupId === 'physical';
+  const name = String(g.name || '').toLowerCase();
+  return g.id === 'body' || g.id === 'physical' || name.includes('physical');
+}
+
+function emotionGroupId(emotion) {
+  try { return emotionGroup(emotion); } catch { /* fall through */ }
+  return emotion.group || emotion.groupId || 'sad';
+}
+
+function overviewEmotions(tone) {
+  return state.emotions.filter((emotion) => {
+    const gid = emotionGroupId(emotion);
+    if (isPhysicalGroup(gid)) return false;
+    const group = (state.groups || []).find((item) => item.id === gid);
+    const gTone = group ? group.tone : (emotion.tone || 'heavy');
+    return tone === 'heavy' ? gTone !== 'light' : gTone === 'light';
+  });
+}
+
+function valenceAverage(day, entry, tone) {
+  const emotions = overviewEmotions(tone);
+  const values = [];
+  for (const emotion of emotions) {
+    const n = zoom === 'day'
+      ? ratedValue(entry && entry.ratings, emotion.id)
+      : seriesTarget(emotion.id, entry, day);
+    if (n == null) continue;
+    values.push({ n, emotion });
+  }
+  if (!values.length) return null;
+  const avg = values.reduce((sum, item) => sum + item.n, 0) / values.length;
+  values.sort((a, b) => b.n - a.n);
+  const top = values[0];
+  return { value: Math.round(avg * 10) / 10, color: cleanColor(top.emotion.color), name: top.emotion.name };
+}
+
+function strokeGradient(ctx, pts, colors) {
+  if (pts.length < 2) return;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (a.value == null || b.value == null) continue;
+    const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    grad.addColorStop(0, colors[i] || colors[0]);
+    grad.addColorStop(1, colors[i + 1] || colors[i] || colors[0]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = grad;
+    ctx.stroke();
+  }
+}
+
+function updateScrubUI(column, neg, pos) {
+  const panel = $('scrubPanel');
+  const selected = $('scrubSelected');
+  if (!panel) return;
+  const show = chartView === 'overview';
+  panel.hidden = !show;
+  if (selected) {
+    selected.hidden = !show;
+    if (show && column) {
+      if (zoom === 'day' && column.minutes != null) {
+        const h = Math.floor(column.minutes / 60);
+        const m = column.minutes % 60;
+        const am = h < 12;
+        const hh = ((h + 11) % 12) + 1;
+        selected.textContent = `SELECTED · ${hh}:${String(m).padStart(2, '0')} ${am ? 'AM' : 'PM'}`;
+      } else if (column.day) {
+        const d = parseISO(column.day);
+        selected.textContent = `SELECTED · ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }).toUpperCase()}`;
+      }
+    }
+  }
+  const nv = $('scrubNegVal');
+  const pv = $('scrubPosVal');
+  const nf = $('scrubNegFeel');
+  const pf = $('scrubPosFeel');
+  const nd = $('scrubNegDot');
+  const pd = $('scrubPosDot');
+  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : '—';
+  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : '—';
+  if (nf) nf.textContent = neg && neg.name ? neg.name : '—';
+  if (pf) pf.textContent = pos && pos.name ? pos.name : '—';
+  if (nd) nd.style.background = neg && neg.color ? neg.color : 'var(--teal)';
+  if (pd) {
+    pd.style.background = pos && pos.color ? pos.color : 'var(--sage)';
+  }
+}
+
+function renderChartViewTabs() {
+  const ov = $('viewOverview');
+  const bm = $('viewByMood');
+  if (ov) {
+    ov.classList.toggle('on', chartView === 'overview');
+    ov.setAttribute('aria-pressed', chartView === 'overview' ? 'true' : 'false');
+  }
+  if (bm) {
+    bm.classList.toggle('on', chartView === 'bymood');
+    bm.setAttribute('aria-pressed', chartView === 'bymood' ? 'true' : 'false');
+  }
+  const filter = $('moodFilter');
+  if (filter) {
+    filter.hidden = chartView !== 'bymood';
+    for (const btn of filter.querySelectorAll('button[data-mood]')) {
+      btn.classList.toggle('on', btn.getAttribute('data-mood') === moodFilter);
+    }
+  }
+  const panel = $('scrubPanel');
+  if (panel) panel.hidden = chartView !== 'overview';
+  const selected = $('scrubSelected');
+  if (selected) selected.hidden = chartView !== 'overview';
+}
+
+function renderMarksRail(markLines) {
+  const rail = $('marksRail');
+  const chips = $('marksRailChips');
+  const title = $('marksRailTitle');
+  if (!rail || !chips) return;
+  const seen = new Map();
+  (markLines || []).forEach((line) => {
+    const key = line.name || line.color;
+    if (!seen.has(key)) seen.set(key, line);
+  });
+  const items = [...seen.values()];
+  rail.hidden = !items.length;
+  if (title) {
+    title.textContent = zoom === 'day' ? "Today's marks" : zoom === 'week' ? "This week's marks" : "This range's marks";
+  }
+  chips.replaceChildren(...items.map((item) => h('button', {
+    class: 'chip',
+    type: 'button',
+    style: `border-color:${item.color};`,
+    text: item.name || 'Mark'
+  }, [
+    // chip text only
+  ].filter(Boolean))));
+  // rebuild with colored dots via text prefix
+  chips.replaceChildren(...items.map((item) => {
+    const btn = h('button', { class: 'chip', type: 'button', style: `border-color:${item.color};color:var(--espresso)` });
+    btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${item.name || 'Mark'}`));
+    return btn;
+  }));
+}
+
+function setChartView(next) {
+  chartView = next === 'bymood' ? 'bymood' : 'overview';
+  scrubIndex = null;
+  renderChartViewTabs();
+  kickChart();
+}
+
 function drawChart() {
   if ($('app').hidden) return;
   const section = document.querySelector('#overviewPage .chart-section');
-  if (section) section.classList.remove('moods');
+  if (section) {
+    section.classList.toggle('moods', chartView === 'bymood');
+    section.classList.toggle('overview', chartView === 'overview');
+  }
   const scroll = $('chartScroll');
   const canvas = $('chart');
   const names = $('laneNames');
@@ -4109,7 +4702,8 @@ function drawChart() {
     });
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
-  const nameW = landscape ? 96 : 112;
+  const overviewModeEarly = chartView === 'overview';
+  const nameW = overviewModeEarly ? (landscape ? 52 : 56) : (landscape ? 96 : 112);
   const padB = 8;
   const axisH = zoom === 'week' || zoom === 'month' ? 50 : zoom === 'year' ? 40 : 30;
   const frameEl = scroll.parentElement;
@@ -4132,34 +4726,91 @@ function drawChart() {
     dayW = (viewW - 8) / count;
     cssW = viewW;
   }
-  const feelings = [];
   columns.forEach((column, index) => {
     column.x = byDay ? (index + 0.5) * dayW : (column.minutes / 1440) * cssW;
   });
+  chartColumns = columns;
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
-  const rangeHasData = state.emotions.some((emotion) => columns.some((column) => (
-    !column.future && (byDay || column.entry) && seriesRated(emotion.id, column.entry, column.day)
-  )));
-  // Every view shows every feeling, so a quiet or coming stretch looks like the current one.
-  for (const emotion of state.emotions) {
-    const points = [];
-    columns.forEach((column) => {
-      if (column.future) return;
-      if (!byDay && !column.entry) return;
-      const target = seriesTarget(emotion.id, column.entry, column.day);
-      points.push({
-        x: column.x,
-        value: target == null ? 0 : target,
-        rated: seriesRated(emotion.id, column.entry, column.day),
-        day: column.day
+  const overviewMode = chartView === 'overview';
+  const feelings = [];
+  if (overviewMode) {
+    const makeValence = (tone, label, fallback) => {
+      const points = [];
+      const colors = [];
+      columns.forEach((column) => {
+        if (column.future) return;
+        if (!byDay && !column.entry) return;
+        const v = valenceAverage(column.day, column.entry, tone);
+        if (!v) return; // gaps: skip empty / unrated
+        points.push({
+          x: column.x,
+          value: v.value,
+          rated: true,
+          day: column.day,
+          meta: v,
+          column
+        });
+        colors.push(v.color || fallback);
       });
+      return {
+        id: `valence-${tone}`,
+        name: label,
+        color: fallback,
+        points,
+        colors,
+        valence: true,
+        tone
+      };
+    };
+    feelings.push(
+      makeValence('heavy', 'Negative', '#344e6c'),
+      makeValence('light', 'Positive', '#849e58')
+    );
+  } else {
+    const groupId = moodFilter === 'happy' ? 'happy' : moodFilter === 'body' ? 'body' : 'sad';
+    let list = state.emotions.filter((emotion) => {
+      const gid = emotionGroupId(emotion);
+      if (groupId === 'body') return isPhysicalGroup(gid);
+      if (isPhysicalGroup(gid)) return false;
+      return gid === groupId;
     });
-    if (!byDay) {
-      if (!points.length || points[0].x > 1) points.unshift({ x: 0, value: 0, rated: false, day: viewDate });
-      if (points[points.length - 1].x < dayEndX - 1) points.push({ x: dayEndX, value: 0, rated: false, day: viewDate });
+    if (!list.length && groupId === 'sad') {
+      list = state.emotions.filter((emotion) => {
+        const gid = emotionGroupId(emotion);
+        if (isPhysicalGroup(gid) || gid === 'happy') return false;
+        const group = (state.groups || []).find((item) => item.id === gid);
+        const tone = group ? group.tone : (emotion.tone || 'heavy');
+        return tone !== 'light';
+      });
     }
-    feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
+    if (!list.length && groupId === 'happy') {
+      list = state.emotions.filter((emotion) => {
+        const gid = emotionGroupId(emotion);
+        if (isPhysicalGroup(gid)) return false;
+        const group = (state.groups || []).find((item) => item.id === gid);
+        const tone = group ? group.tone : (emotion.tone || 'heavy');
+        return tone === 'light' || gid === 'happy';
+      });
+    }
+    for (const emotion of list) {
+      const points = [];
+      columns.forEach((column) => {
+        if (column.future) return;
+        if (!byDay && !column.entry) return;
+        if (!seriesRated(emotion.id, column.entry, column.day)) return;
+        const target = seriesTarget(emotion.id, column.entry, column.day);
+        if (target == null) return;
+        points.push({
+          x: column.x,
+          value: target,
+          rated: true,
+          day: column.day,
+          column
+        });
+      });
+      feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
+    }
   }
   const shadeRects = [];
   const markLines = [];
@@ -4174,25 +4825,35 @@ function drawChart() {
       if (span.end < start || span.start > end) continue;
       const i0 = diffDays(start, span.start < start ? start : span.start);
       const i1 = diffDays(start, span.end > end ? end : span.end);
-      shadeRects.push({ x: i0 * dayW, w: (i1 - i0 + 1) * dayW, color: span.color });
-      addCue(span.label, i0 * dayW, span.ink);
+      const phase = span.label === 'Period' || span.label === 'Ovulation';
+      shadeRects.push({
+        x: i0 * dayW,
+        w: (i1 - i0 + 1) * dayW,
+        color: span.color,
+        phase,
+        label: span.label,
+        startDay: span.start,
+        endDay: span.end
+      });
+      if (!overviewMode || !phase) addCue(span.label, i0 * dayW, span.ink);
     }
     if (zoom !== 'day') {
       cleanQuickLogs(state.quickLogs).forEach((mark) => {
         if (!markVisible(mark, zoom) || mark.day < start || mark.day > end) return;
         const x = (diffDays(start, mark.day) + markMinutes(mark) / 1440) * dayW;
-        markLines.push({ x, color: mark.color || '#3f3860' });
+        markLines.push({ x, color: mark.color || '#3f3860', name: mark.name || 'Mark' });
         addCue(mark.name, x, mark.color || '#3f3860');
       });
     }
   } else if (!byDay) {
     for (const span of shadeList(viewDate, viewDate)) {
-      shadeRects.push({ x: 0, w: cssW, color: span.color });
-      addCue(span.label, 0, span.ink);
+      const phase = span.label === 'Period' || span.label === 'Ovulation';
+      shadeRects.push({ x: 0, w: cssW, color: span.color, phase, label: span.label, startDay: span.start, endDay: span.end });
+      if (!overviewMode || !phase) addCue(span.label, 0, span.ink);
     }
     columns.forEach((column) => {
       if (!column.mark) return;
-      markLines.push({ x: column.x, color: column.mark.color || '#3f3860' });
+      markLines.push({ x: column.x, color: column.mark.color || '#3f3860', name: column.mark.name || 'Mark' });
       addCue(column.mark.name, Math.max(0, column.x - 8), column.mark.color || '#3f3860');
     });
   }
@@ -4243,12 +4904,16 @@ function drawChart() {
   const lanesTop = header;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
   const gap = 6;
+  const stripH = overviewMode ? 18 : 0;
+  const laneCount = overviewMode ? 1 : Math.max(feelings.length, 1);
   const laneH = !feelings.length
     ? 48
-    : landscape
-      ? Math.max(room / feelings.length, 10)
-      : Math.min(feelings.length <= 3 ? 90 : 48, Math.max(32, room / feelings.length));
-  const contentH = lanesTop + Math.max(feelings.length, 1) * laneH + padB;
+    : overviewMode
+      ? Math.max(120, room - stripH)
+      : landscape
+        ? Math.max(room / feelings.length, 10)
+        : Math.min(feelings.length <= 3 ? 90 : 48, Math.max(32, room / feelings.length));
+  const contentH = lanesTop + laneCount * laneH + stripH + padB;
   const cssH = landscape ? Math.max(contentH, scroll.clientHeight || contentH) : Math.max(scroll.clientHeight || contentH, contentH);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   prepareCanvas(canvas, Math.max(cssW, 40), cssH, dpr);
@@ -4256,13 +4921,18 @@ function drawChart() {
   const ctx = canvas.getContext('2d');
   const nx = names.getContext('2d');
   const rootStyle = getComputedStyle(document.documentElement);
-  const paper = rootStyle.getPropertyValue('--paper').trim() || '#f7f4fc';
-  const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
-  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
-  const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(63, 56, 96, 0.12)';
-  const accent = resolvedTheme() === 'dark' ? '#c4a8ff' : '#7a4fd8';
+  const paper = rootStyle.getPropertyValue('--cream').trim()
+    || rootStyle.getPropertyValue('--paper-2').trim()
+    || '#fcf4e4';
+  const inkColor = rootStyle.getPropertyValue('--espresso').trim()
+    || rootStyle.getPropertyValue('--ink').trim()
+    || '#30261f';
+  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#5f7878';
+  const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(42, 88, 98, 0.18)';
+  const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
+  const tealInk = rootStyle.getPropertyValue('--teal-deep').trim() || '#2a5862';
   const yInLane = (lane, value) => {
-    const top = lanesTop + lane * laneH + gap;
+    const top = lanesTop + (overviewMode ? 0 : lane) * laneH + gap;
     const inner = Math.max(8, laneH - gap * 2);
     return top + ((10 - value) / 10) * inner;
   };
@@ -4275,8 +4945,10 @@ function drawChart() {
   ctx.fillRect(0, 0, cssW, cssH);
   nx.fillStyle = paper;
   nx.fillRect(0, 0, nameW, cssH);
-  const plotBottom = lanesTop + Math.max(feelings.length, 1) * laneH;
+  const plotBottom = lanesTop + laneCount * laneH;
+  // Overview keeps period/fertile in the bottom strip; by-mood keeps band shading.
   shadeRects.forEach((rect) => {
+    if (overviewMode && rect.phase) return;
     ctx.fillStyle = rect.color;
     ctx.fillRect(rect.x, lanesTop, rect.w, Math.max(0, plotBottom - lanesTop));
   });
@@ -4344,7 +5016,8 @@ function drawChart() {
     });
     ctx.globalAlpha = 1;
   }
-  for (let lane = 0; lane < feelings.length; lane += 1) {
+  const dividerCount = overviewMode ? 1 : feelings.length;
+  for (let lane = 0; lane < dividerCount; lane += 1) {
     const y = lanesTop + (lane + 1) * laneH - 0.5;
     [[ctx, cssW], [nx, nameW]].forEach(([target, width]) => {
       target.beginPath();
@@ -4357,16 +5030,29 @@ function drawChart() {
       target.globalAlpha = 1;
     });
   }
-  // A baseline for each feeling marks zero, and a closing line marks the end of the data.
-  for (let lane = 0; lane < feelings.length; lane += 1) {
-    const y = Math.round(yInLane(lane, 0)) + 0.5;
+  if (!overviewMode) {
+    for (let lane = 0; lane < feelings.length; lane += 1) {
+      const y = Math.round(yInLane(lane, 0)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cssW, y);
+      ctx.strokeStyle = softColor;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    const mid = Math.round(yInLane(0, 5)) + 0.5;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(cssW, y);
+    ctx.moveTo(0, mid);
+    ctx.lineTo(cssW, mid);
     ctx.strokeStyle = softColor;
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.2;
     ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.globalAlpha = 1;
   }
   {
@@ -4385,19 +5071,47 @@ function drawChart() {
     const pts = feeling.points;
     if (!pts.length) return;
     ctx.save();
-    ctx.lineJoin = 'miter';
-    ctx.miterLimit = 3;
-    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = strokeW;
     if (pts.length > 1) {
-      sharpPath(ctx, pts);
-      ctx.strokeStyle = feeling.color;
-      ctx.lineWidth = strokeW;
-      ctx.stroke();
+      // Break the stroke across empty days (gaps); day check-ins stay connected.
+      const segments = [];
+      let seg = [{ point: pts[0], color: (feeling.colors && feeling.colors[0]) || feeling.color }];
+      for (let i = 1; i < pts.length; i += 1) {
+        const prev = pts[i - 1];
+        const cur = pts[i];
+        const pi = prev.column ? columns.indexOf(prev.column) : -1;
+        const ci = cur.column ? columns.indexOf(cur.column) : -1;
+        const gap = byDay && pi >= 0 && ci >= 0 && (ci - pi) > 1;
+        if (gap) {
+          if (seg.length) segments.push(seg);
+          seg = [{ point: cur, color: (feeling.colors && feeling.colors[i]) || feeling.color }];
+        } else {
+          seg.push({ point: cur, color: (feeling.colors && feeling.colors[i]) || feeling.color });
+        }
+      }
+      if (seg.length) segments.push(seg);
+      segments.forEach((piece) => {
+        if (piece.length < 2) return;
+        if (feeling.valence) {
+          strokeGradient(
+            ctx,
+            piece.map((row) => row.point),
+            piece.map((row) => row.color)
+          );
+        } else {
+          sharpPath(ctx, piece.map((row) => row.point));
+          ctx.strokeStyle = feeling.color;
+          ctx.stroke();
+        }
+      });
     }
-    pts.filter((point) => point.rated).forEach((point) => {
+    pts.filter((point) => point.rated).forEach((point, idx) => {
+      const color = (feeling.colors && feeling.colors[idx]) || feeling.color;
       ctx.beginPath();
       ctx.arc(point.x, point.y, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = feeling.color;
+      ctx.fillStyle = color;
       ctx.fill();
       ctx.lineWidth = zoom === 'year' ? 1 : 2;
       ctx.strokeStyle = paper;
@@ -4405,14 +5119,87 @@ function drawChart() {
     });
     ctx.restore();
   });
+
+  if (overviewMode && stripH > 0) {
+    const sy = plotBottom + 4;
+    const sh = Math.max(10, stripH - 6);
+    ctx.fillStyle = tealInk;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(4, sy, cssW - 8, sh, 6);
+    else ctx.rect(4, sy, cssW - 8, sh);
+    ctx.fill();
+    shadeRects.filter((rect) => rect.phase).forEach((rect) => {
+      const isPeriod = rect.label === 'Period';
+      ctx.fillStyle = isPeriod ? '#ce766c' : '#8ca88a';
+      const x = Math.max(4, rect.x);
+      const w = Math.min(cssW - 8 - (x - 4), Math.max(0, rect.w));
+      if (w <= 1) return;
+      ctx.fillRect(x, sy, w, sh);
+      if (w > 40) {
+        ctx.fillStyle = '#fcf4e4';
+        ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isPeriod ? 'PERIOD' : 'FERTILE', x + w / 2, sy + sh / 2);
+      }
+    });
+  }
+
+  if (overviewMode) {
+    let scrubPool = columns.filter((column) => {
+      if (column.future) return false;
+      if (!byDay) return !!column.entry;
+      return true;
+    });
+    if (!byDay) {
+      const rated = scrubPool.filter((column) => (
+        valenceAverage(column.day, column.entry, 'heavy')
+        || valenceAverage(column.day, column.entry, 'light')
+      ));
+      if (rated.length) scrubPool = rated;
+    }
+    if (scrubIndex == null || scrubIndex < 0 || scrubIndex >= scrubPool.length) {
+      scrubIndex = scrubPool.length ? scrubPool.length - 1 : null;
+    }
+    const scrubCol = scrubIndex != null ? scrubPool[scrubIndex] : null;
+    if (scrubCol) {
+      ctx.beginPath();
+      ctx.moveTo(scrubCol.x, lanesTop);
+      ctx.lineTo(scrubCol.x, plotBottom);
+      ctx.strokeStyle = '#30261f';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(scrubCol.x, plotBottom);
+      ctx.lineTo(scrubCol.x - 6, plotBottom - 8);
+      ctx.lineTo(scrubCol.x + 6, plotBottom - 8);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+      updateScrubUI(
+        scrubCol,
+        valenceAverage(scrubCol.day, scrubCol.entry, 'heavy'),
+        valenceAverage(scrubCol.day, scrubCol.entry, 'light')
+      );
+    } else {
+      updateScrubUI(null, null, null);
+    }
+  } else {
+    updateScrubUI(null, null, null);
+  }
+
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cssW, lanesTop);
   markLines.forEach((line) => {
     ctx.beginPath();
-    ctx.arc(line.x, lanesTop - 2, 3, 0, Math.PI * 2);
+    ctx.arc(line.x, lanesTop - 2, 3.5, 0, Math.PI * 2);
     ctx.fillStyle = line.color;
     ctx.fill();
+    ctx.strokeStyle = paper;
+    ctx.lineWidth = 1;
+    ctx.stroke();
   });
+
   ctx.font = `${landscape ? 11 : 12}px "Avenir Next", "Segoe UI", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -4503,9 +5290,16 @@ function drawChart() {
   nx.font = `600 ${namePx}px "Avenir Next", "Segoe UI", sans-serif`;
   nx.textAlign = 'left';
   nx.textBaseline = 'middle';
-  // Names are never cut off. A long one wraps onto two lines, and shrinks a little if the row is short.
   const nameFont = (px) => `600 ${px}px "Avenir Next", "Segoe UI", sans-serif`;
-  feelings.forEach((feeling, lane) => {
+  if (overviewMode) {
+    nx.fillStyle = softColor;
+    nx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
+    nx.textAlign = 'center';
+    nx.fillText('HIGH', nameW / 2, lanesTop + 14);
+    nx.fillText('LOW', nameW / 2, plotBottom - 10);
+  }
+  const nameFeelings = overviewMode ? [] : feelings;
+  nameFeelings.forEach((feeling, lane) => {
     const midY = lanesTop + lane * laneH + laneH / 2;
     let px = namePx;
     let lines = [feeling.name];
@@ -4548,7 +5342,22 @@ function drawChart() {
   nx.lineTo(nameW - 0.5, cssH);
   nx.stroke();
   chartHits = feelings.map((feeling) => ({ id: feeling.id, points: feeling.points }));
-  chartGeom = { zoom, padL: 0, dayW, start: byDay ? start : viewDate, count: columns.length };
+  chartGeom = {
+    zoom,
+    padL: 0,
+    dayW,
+    start: byDay ? start : viewDate,
+    count: columns.length,
+    cssW,
+    overview: overviewMode,
+    byDay
+  };
+  renderMarksRail(markLines);
+  renderChartViewTabs();
+  if (overviewMode) {
+    const note = $('phaseNote');
+    if (note) note.textContent = 'Tap / drag · cards follow. Lines skip days you left blank.';
+  }
   if (zoom === 'week' && weekScrollPad) {
     ignoreScrollUntil = performance.now() + 200;
     scroll.scrollLeft = Math.max(0, scroll.scrollLeft + weekScrollPad);
@@ -4840,6 +5649,15 @@ function renderZoom() {
 function renderChartNote() {
   const note = $('phaseNote');
   if (!note) return;
+  if (chartView === 'overview') {
+    note.textContent = 'Tap / drag · cards follow. Lines skip days you left blank.';
+    return;
+  }
+  if (chartView === 'bymood') {
+    const label = moodFilter === 'happy' ? 'Happy' : moodFilter === 'body' ? 'Physical' : 'Sad';
+    note.textContent = `${label} feelings only. Empty days leave gaps.`;
+    return;
+  }
   if (zoom === 'moods') {
     const span = moodMonth();
     note.textContent = `Each feeling across ${pretty(span.start)} to ${pretty(span.end)}.`;
@@ -4854,15 +5672,6 @@ function renderChartNote() {
     const anchor = viewDate || todayISO();
     const start = addDays(anchor, -parseISO(anchor).getDay());
     note.textContent = `${pretty(start)} to ${pretty(addDays(start, 7))}. Scroll for other weeks.`;
-    return;
-  }
-  const emotion = state.emotions.find((item) => item.id === focus);
-  if (emotion) {
-    note.textContent = `${emotion.name}. Tap a line to see its numbers.`;
-    return;
-  }
-  if (focus === 'weight') {
-    note.textContent = 'Higher days were heavier. Tap a line to see its numbers.';
     return;
   }
   note.textContent = 'Tap a line to see its numbers.';
@@ -5025,8 +5834,8 @@ function renderDayScore() {
   if (value == null) {
     const marked = dayEntries(viewDate).some((entry) => (entry.factors || []).length);
     line.textContent = marked
-      ? 'Something was going on. Feelings without a number stay at zero on the chart.'
-      : 'Feelings you skip stay at zero. The line rises when you give one a number.';
+      ? 'Something was going on. Unrated feelings are skipped on the chart.'
+      : 'Only rated feelings are averaged. Empty days leave gaps.';
     return;
   }
   const n = Math.round(value * 10) / 10;
@@ -5220,13 +6029,13 @@ function builtInQuicks() {
   const buttons = [];
   if (sectionOn('sleep')) {
     buttons.push(
-      { id: 'sleep-asleep', name: 'Fell asleep', color: '#3d6f8f', kind: 'asleep', views: ['day', 'week', 'month', 'year'] },
-      { id: 'sleep-wake', name: 'Woke up', color: '#d4a054', kind: 'wake', views: ['day', 'week', 'month', 'year'] },
-      { id: 'sleep-crash', name: 'Crash', color: '#c4514a', kind: 'crash', views: ['day', 'week', 'month', 'year'] }
+      { id: 'sleep-asleep', name: 'Fell asleep', color: '#3a848e', kind: 'asleep', views: ['day', 'week'] },
+      { id: 'sleep-wake', name: 'Woke up', color: '#a88e48', kind: 'wake', views: ['day', 'week'] },
+      { id: 'sleep-crash', name: 'Crash', color: '#ce766c', kind: 'crash', views: ['day', 'week'] }
     );
   }
-  if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#3f7d62', kind: 'activity', views: ['day', 'week', 'month', 'year'] });
-  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#b0893e', kind: 'ate', views: ['day', 'week', 'month', 'year'] });
+  if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#849e58', kind: 'activity', views: ['day', 'week'] });
+  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#ba9648', kind: 'ate', views: ['day', 'week'] });
   return buttons;
 }
 
@@ -5282,7 +6091,10 @@ function renderQuickButton() {
       onClick: () => pressQuick(button)
     }));
   }
-  host.replaceChildren(...chips);
+  host.replaceChildren(
+    h('p', { class: 'also quick-label', text: 'Quick Actions' }),
+    h('div', { class: 'quick-row chips' }, chips)
+  );
 }
 
 let flashTimer = 0;
@@ -7098,7 +7910,7 @@ function renderSettings() {
       value: group === 'sleep' ? '#3d6f8f' : group === 'activity' ? '#3f7d62' : group === 'ate' ? '#b0893e' : '#6e3b4a',
       'aria-label': 'Button color'
     });
-    const picks = { day: true, week: true, month: true, year: true };
+    const picks = { day: true, week: true, month: false, year: false };
     const groupOf = (button) => (button.kind === 'asleep' || button.kind === 'wake' || button.kind === 'crash') ? 'sleep' : button.kind === 'activity' ? 'activity' : button.kind === 'ate' ? 'ate' : '';
     const nodes = [];
     if (group) {
@@ -7692,7 +8504,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 122;
+const APP_VERSION = 123;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -7933,6 +8745,9 @@ function extendWeekScroll() {
 }
 
 function openSummary() {
+  chartView = 'overview';
+  scrubIndex = null;
+  renderChartViewTabs();
   setZoom('day');
   showScreen('chart');
 }
@@ -7998,6 +8813,7 @@ function nearestSeries(x, y) {
 
 function onChartClick(event) {
   if (!chartGeom || chartGeom.zoom === 'day') return;
+  if (chartView === 'overview') return; // scrub handles overview taps
   const rect = event.currentTarget.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const index = Math.floor((x - chartGeom.padL) / chartGeom.dayW);
@@ -8266,6 +9082,62 @@ function bind() {
   $('monthNext').addEventListener('click', () => shiftMonth(1));
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
   $('zoomDay').addEventListener('click', () => setZoom('day'));
+  const viewOverview = $('viewOverview');
+  const viewByMood = $('viewByMood');
+  if (viewOverview) viewOverview.addEventListener('click', () => setChartView('overview'));
+  if (viewByMood) viewByMood.addEventListener('click', () => setChartView('bymood'));
+  const moodFilterEl = $('moodFilter');
+  if (moodFilterEl) {
+    moodFilterEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-mood]');
+      if (!btn) return;
+      moodFilter = btn.getAttribute('data-mood') || 'sad';
+      renderChartViewTabs();
+      kickChart();
+    });
+  }
+  const scrubFromEvent = (event) => {
+    if (chartView !== 'overview' || !chartGeom) return;
+    const canvas = $('chart');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (chartGeom.cssW / Math.max(rect.width, 1));
+    const pool = (chartColumns || []).filter((column) => {
+      if (column.future) return false;
+      if (!chartGeom.byDay) return !!column.entry;
+      return true;
+    });
+    if (!pool.length) return;
+    let best = 0;
+    let bestDist = Infinity;
+    pool.forEach((column, index) => {
+      const dist = Math.abs(column.x - x);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = index;
+      }
+    });
+    if (scrubIndex !== best) {
+      scrubIndex = best;
+      kickChart();
+    }
+  };
+  const chartEl = $('chart');
+  if (chartEl) {
+    let scrubbing = false;
+    chartEl.addEventListener('pointerdown', (event) => {
+      if (chartView !== 'overview') return;
+      scrubbing = true;
+      try { chartEl.setPointerCapture(event.pointerId); } catch { /* ok */ }
+      scrubFromEvent(event);
+    });
+    chartEl.addEventListener('pointermove', (event) => {
+      if (!scrubbing || chartView !== 'overview') return;
+      scrubFromEvent(event);
+    });
+    chartEl.addEventListener('pointerup', () => { scrubbing = false; });
+    chartEl.addEventListener('pointercancel', () => { scrubbing = false; });
+  }
   $('openOverview').addEventListener('click', openSummary);
   const zoomSleep = $('zoomSleep');
   if (zoomSleep) zoomSleep.addEventListener('click', () => showScreen('sleep'));
