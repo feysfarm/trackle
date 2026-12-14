@@ -1261,6 +1261,8 @@ html[data-theme="dark"] {
   --salmon: #d48880;
   --teal: #5a9aa0;
   --sage: #9ab898;
+  --cream: #2a3230;
+  --espresso: #f4efe6;
   color-scheme: dark;
 }
 
@@ -1938,8 +1940,8 @@ p,
 .scrub-panel {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 0 16px 10px;
+  gap: 8px;
+  padding: 0 16px 6px;
 }
 
 .scrub-panel[hidden] { display: none !important; }
@@ -1947,19 +1949,19 @@ p,
 .scrub-card {
   background: var(--cream);
   border: 1.5px solid var(--espresso);
-  border-radius: 16px;
-  padding: 10px 12px 12px 14px;
+  border-radius: 12px;
+  padding: 6px 10px 8px 12px;
   position: relative;
-  min-height: 78px;
+  min-height: 0;
 }
 
 .scrub-card::before {
   content: "";
   position: absolute;
-  left: 8px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
+  left: 7px;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
   border-radius: 2px;
   background: var(--accent, var(--teal));
 }
@@ -1968,29 +1970,29 @@ p,
 .scrub-card.pos::before { background: var(--sage); }
 
 .scrub-card .lab {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--soft);
-  margin: 0 0 2px 8px;
+  margin: 0 0 0 6px;
 }
 
 .scrub-card .val {
   font-family: var(--serif);
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 600;
   color: var(--espresso);
   line-height: 1.05;
-  margin: 0 0 6px 8px;
+  margin: 0 0 2px 6px;
 }
 
 .scrub-card .feel {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  font-size: 13px;
-  color: var(--soft);
+  gap: 5px;
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--espresso);
 }
 
 .scrub-card .feel i {
@@ -2003,11 +2005,11 @@ p,
 
 .scrub-selected {
   text-align: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--salmon);
-  padding: 0 16px 6px;
+  padding: 0 16px 4px;
 }
 
 .mood-filter {
@@ -2168,39 +2170,60 @@ p,
 }
 
 .marks-rail {
-  margin: 8px 16px 12px;
-  padding: 12px 14px;
+  margin: 4px 16px 10px;
+  padding: 8px 12px 10px;
   background: var(--cream);
   border: 1.5px solid var(--espresso);
-  border-radius: 16px;
+  border-radius: 14px;
   color: var(--espresso);
 }
 
 .marks-rail h3 {
-  margin: 0 0 4px;
-  font-size: 12px;
+  margin: 0 0 6px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.marks-rail .sub {
-  margin: 0 0 10px;
-  font-size: 11px;
-  color: var(--soft);
+.marks-rail .sub { display: none; }
+
+.marks-rail .chips {
+  justify-content: flex-start;
+  gap: 6px;
 }
 
-.marks-rail .chips { justify-content: flex-start; }
+.marks-rail .chip {
+  font-size: 11px;
+  padding: 4px 8px;
+  min-height: 0;
+}
 
 #phaseKey { display: none !important; }
 
 #overviewPage .phase-note {
-  text-align: center;
-  font-size: 11px;
+  text-align: left;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--soft);
-  margin: 8px 12px 4px;
+  color: var(--espresso);
+  margin: 6px 14px 2px;
+  opacity: 0.7;
+}
+
+#overviewPage .line-detail,
+#overviewPage .zoom-detail {
+  color: var(--espresso);
+  font-size: 12px;
+  padding: 4px 14px 8px;
+}
+
+#overviewPage .zoom-detail .also {
+  color: var(--espresso);
+}
+
+#chartAxis {
+  color: var(--espresso);
 }
 
 .quick-label {
@@ -2443,7 +2466,6 @@ p,
         </section>
         <div class="marks-rail" id="marksRail" hidden>
           <h3 id="marksRailTitle">This range's marks</h3>
-          <p class="sub">Ticks on chart · names here</p>
           <div class="chips" id="marksRailChips"></div>
         </div>
       </section>
@@ -4413,10 +4435,10 @@ function drawAxisStrip() {
   const ctx = strip.getContext('2d');
   const rootStyle = getComputedStyle(document.documentElement);
   const paper = rootStyle.getPropertyValue('--cream').trim() || rootStyle.getPropertyValue('--paper-2').trim() || '#fcf4e4';
-  const inkColor = rootStyle.getPropertyValue('--ink').trim() || '#3f3860';
-  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#8b84a6';
+  const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
+  const softColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
   const left = scroll.scrollLeft;
-  const rowYs = { day: [18], year: [16, 31], week: [14, 28, 42], month: [14, 26, 42] };
+  const rowYs = { day: [18], year: [16, 31], week: [16], month: [14, 28] };
   ctx.clearRect(0, 0, width, info.height);
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, width, info.height);
@@ -4636,15 +4658,8 @@ function renderMarksRail(markLines) {
   if (title) {
     title.textContent = zoom === 'day' ? "Today's marks" : zoom === 'week' ? "This week's marks" : "This range's marks";
   }
-  chips.replaceChildren(...items.map((item) => h('button', {
-    class: 'chip',
-    type: 'button',
-    style: `border-color:${item.color};`,
-    text: item.name || 'Mark'
-  }, [
-    // chip text only
-  ].filter(Boolean))));
-  // rebuild with colored dots via text prefix
+  const sub = rail.querySelector('.sub');
+  if (sub) sub.hidden = true;
   chips.replaceChildren(...items.map((item) => {
     const btn = h('button', { class: 'chip', type: 'button', style: `border-color:${item.color};color:var(--espresso)` });
     btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${item.name || 'Mark'}`));
@@ -4705,7 +4720,7 @@ function drawChart() {
   const overviewModeEarly = chartView === 'overview';
   const nameW = overviewModeEarly ? (landscape ? 52 : 56) : (landscape ? 96 : 112);
   const padB = 8;
-  const axisH = zoom === 'week' || zoom === 'month' ? 50 : zoom === 'year' ? 40 : 30;
+  const axisH = zoom === 'week' ? 28 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -4738,21 +4753,43 @@ function drawChart() {
     const makeValence = (tone, label, fallback) => {
       const points = [];
       const colors = [];
+      let carry = null;
       columns.forEach((column) => {
         if (column.future) return;
+        if (!byDay && !column.entry && !column.mark) {
+          // Day timeline: only advance on check-ins; marks alone don't change valence.
+          return;
+        }
         if (!byDay && !column.entry) return;
         const v = valenceAverage(column.day, column.entry, tone);
-        if (!v) return; // gaps: skip empty / unrated
+        if (v) carry = v;
+        if (!carry) return;
+        const fresh = !!v;
         points.push({
           x: column.x,
-          value: v.value,
-          rated: true,
+          value: carry.value,
+          // Week/month/year: a point every day once the line has started (carry-forward).
+          // Day: dots only on real check-ins.
+          rated: byDay ? true : fresh,
           day: column.day,
-          meta: v,
+          meta: carry,
           column
         });
-        colors.push(v.color || fallback);
+        colors.push(carry.color || fallback);
       });
+      // Day view: hold the last reading through the rest of the visible day.
+      if (!byDay && points.length && points[points.length - 1].x < dayEndX - 1) {
+        const last = points[points.length - 1];
+        points.push({
+          x: dayEndX,
+          value: last.value,
+          rated: false,
+          day: viewDate,
+          meta: last.meta,
+          column: null
+        });
+        colors.push(colors[colors.length - 1] || fallback);
+      }
       return {
         id: `valence-${tone}`,
         name: label,
@@ -4815,11 +4852,7 @@ function drawChart() {
   const shadeRects = [];
   const markLines = [];
   const cues = [];
-  const addCue = (text, x, color) => {
-    const label = String(text || '').trim();
-    if (!label) return;
-    cues.push({ text: label.length > 22 ? `${label.slice(0, 21)}…` : label, x, color });
-  };
+  // Tick/event names live in the marks rail — no text labels eating chart header space.
   if (byDay && columns.length) {
     for (const span of shadeList(start, end)) {
       if (span.end < start || span.start > end) continue;
@@ -4835,26 +4868,22 @@ function drawChart() {
         startDay: span.start,
         endDay: span.end
       });
-      if (!overviewMode || !phase) addCue(span.label, i0 * dayW, span.ink);
     }
     if (zoom !== 'day') {
       cleanQuickLogs(state.quickLogs).forEach((mark) => {
         if (!markVisible(mark, zoom) || mark.day < start || mark.day > end) return;
         const x = (diffDays(start, mark.day) + markMinutes(mark) / 1440) * dayW;
         markLines.push({ x, color: mark.color || '#3f3860', name: mark.name || 'Mark' });
-        addCue(mark.name, x, mark.color || '#3f3860');
       });
     }
   } else if (!byDay) {
     for (const span of shadeList(viewDate, viewDate)) {
       const phase = span.label === 'Period' || span.label === 'Ovulation';
       shadeRects.push({ x: 0, w: cssW, color: span.color, phase, label: span.label, startDay: span.start, endDay: span.end });
-      if (!overviewMode || !phase) addCue(span.label, 0, span.ink);
     }
     columns.forEach((column) => {
       if (!column.mark) return;
       markLines.push({ x: column.x, color: column.mark.color || '#3f3860', name: column.mark.name || 'Mark' });
-      addCue(column.mark.name, Math.max(0, column.x - 8), column.mark.color || '#3f3860');
     });
   }
   const factorSpans = [];
@@ -4865,7 +4894,6 @@ function drawChart() {
       column.factors.forEach((factor) => {
         const color = cleanColor(factor.color);
         shadeRects.push({ x: column.x, w: Math.max(6, right - column.x), color: hexAlpha(color, 0.22) });
-        addCue(factor.name, column.x, color);
       });
     });
   }
@@ -4882,26 +4910,9 @@ function drawChart() {
       w: (span.end - span.start + 1) * dayW,
       color: hexAlpha(span.color, 0.22)
     });
-    addCue(span.name, span.start * dayW, span.color);
-  });
-  cues.sort((a, b) => a.x - b.x || a.text.localeCompare(b.text));
-  const measure = canvas.getContext('2d');
-  measure.font = `${landscape ? 11 : 12}px "Avenir Next", "Segoe UI", sans-serif`;
-  const rowRight = [];
-  cues.forEach((cue) => {
-    const textW = measure.measureText(cue.text).width;
-    let row = 0;
-    while (rowRight[row] != null && cue.x + 3 < rowRight[row] + 10) row += 1;
-    cue.row = row;
-    cue.drawX = cue.x + 3;
-    if (cue.drawX + textW > cssW - 6) cue.drawX = Math.max(4, cssW - textW - 6);
-    rowRight[row] = cue.drawX + textW;
   });
   const labelRowH = landscape ? 18 : 20;
-  const labelRows = rowRight.length;
-  const axisTop = 0;
-  const header = (labelRows ? labelRows * labelRowH + 6 : 6) + axisTop;
-  const lanesTop = header;
+  const lanesTop = overviewMode ? 10 : 6;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
   const gap = 6;
   const stripH = overviewMode ? 18 : 0;
@@ -5075,37 +5086,32 @@ function drawChart() {
     ctx.lineCap = 'round';
     ctx.lineWidth = strokeW;
     if (pts.length > 1) {
-      // Break the stroke across empty days (gaps); day check-ins stay connected.
-      const segments = [];
-      let seg = [{ point: pts[0], color: (feeling.colors && feeling.colors[0]) || feeling.color }];
-      for (let i = 1; i < pts.length; i += 1) {
-        const prev = pts[i - 1];
-        const cur = pts[i];
-        const pi = prev.column ? columns.indexOf(prev.column) : -1;
-        const ci = cur.column ? columns.indexOf(cur.column) : -1;
-        const gap = byDay && pi >= 0 && ci >= 0 && (ci - pi) > 1;
-        if (gap) {
-          if (seg.length) segments.push(seg);
-          seg = [{ point: cur, color: (feeling.colors && feeling.colors[i]) || feeling.color }];
-        } else {
-          seg.push({ point: cur, color: (feeling.colors && feeling.colors[i]) || feeling.color });
+      if (feeling.valence) {
+        strokeGradient(ctx, pts, feeling.colors || []);
+      } else {
+        // By mood: break across empty days; day check-ins stay connected.
+        const segments = [];
+        let seg = [pts[0]];
+        for (let i = 1; i < pts.length; i += 1) {
+          const prev = pts[i - 1];
+          const cur = pts[i];
+          const pi = prev.column ? columns.indexOf(prev.column) : -1;
+          const ci = cur.column ? columns.indexOf(cur.column) : -1;
+          const gap = byDay && pi >= 0 && ci >= 0 && (ci - pi) > 1;
+          if (gap) {
+            if (seg.length > 1) segments.push(seg);
+            seg = [cur];
+          } else {
+            seg.push(cur);
+          }
         }
-      }
-      if (seg.length) segments.push(seg);
-      segments.forEach((piece) => {
-        if (piece.length < 2) return;
-        if (feeling.valence) {
-          strokeGradient(
-            ctx,
-            piece.map((row) => row.point),
-            piece.map((row) => row.color)
-          );
-        } else {
-          sharpPath(ctx, piece.map((row) => row.point));
+        if (seg.length > 1) segments.push(seg);
+        segments.forEach((piece) => {
+          sharpPath(ctx, piece);
           ctx.strokeStyle = feeling.color;
           ctx.stroke();
-        }
-      });
+        });
+      }
     }
     pts.filter((point) => point.rated).forEach((point, idx) => {
       const color = (feeling.colors && feeling.colors[idx]) || feeling.color;
@@ -5176,10 +5182,14 @@ function drawChart() {
       ctx.closePath();
       ctx.fillStyle = accent;
       ctx.fill();
+      const negPt = feelings.find((f) => f.tone === 'heavy');
+      const posPt = feelings.find((f) => f.tone === 'light');
+      const negAt = negPt && negPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
+      const posAt = posPt && posPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
       updateScrubUI(
         scrubCol,
-        valenceAverage(scrubCol.day, scrubCol.entry, 'heavy'),
-        valenceAverage(scrubCol.day, scrubCol.entry, 'light')
+        negAt && negAt.meta ? negAt.meta : valenceAverage(scrubCol.day, scrubCol.entry, 'heavy'),
+        posAt && posAt.meta ? posAt.meta : valenceAverage(scrubCol.day, scrubCol.entry, 'light')
       );
     } else {
       updateScrubUI(null, null, null);
@@ -5200,52 +5210,45 @@ function drawChart() {
     ctx.stroke();
   });
 
-  ctx.font = `${landscape ? 11 : 12}px "Avenir Next", "Segoe UI", sans-serif`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  cues.forEach((cue) => {
-    const y = 3 + cue.row * labelRowH + labelRowH / 2;
-    const textW = ctx.measureText(cue.text).width;
-    ctx.fillStyle = paper;
-    ctx.fillRect(cue.drawX - 3, y - labelRowH / 2 + 2, textW + 6, labelRowH - 4);
-    ctx.fillStyle = cue.color;
-    ctx.fillText(cue.text, cue.drawX, y);
-  });
+  if (overviewMode) {
+    ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = softColor;
+    ctx.globalAlpha = 0.75;
+    ctx.fillText('TAP / DRAG · CARDS FOLLOW', 8, 8);
+    ctx.globalAlpha = 1;
+  }
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
   const axisItems = [];
   if (zoom === 'month') {
-    columns.forEach((column, index) => {
+    columns.forEach((column) => {
       const date = parseISO(column.day);
       const first = date.getDate() === 1;
       const sunday = date.getDay() === 0;
+      const show = first || sunday || column.day === today || date.getDate() % 2 === 1;
+      if (!show) return;
       axisItems.push({
         x: column.x,
-        tick: first || sunday ? 'major' : 'minor',
+        tick: first || sunday || column.day === today ? 'major' : 'minor',
         today: column.day === today,
-        rows: [
-          { text: String(date.getDate()), row: index % 2 },
-          first ? { text: date.toLocaleDateString(undefined, { month: 'short' }) + (date.getMonth() === 0 ? ` ${date.getFullYear()}` : ''), row: 2, align: 'left' } : null
-        ].filter(Boolean)
+        strong: first || column.day === today,
+        rows: [{ text: String(date.getDate()), row: 0 }]
       });
     });
   } else if (zoom === 'week') {
     columns.forEach((column) => {
       const date = parseISO(column.day);
-      const sunday = date.getDay() === 0;
-      const first = date.getDate() === 1;
+      const letter = date.toLocaleDateString(undefined, { weekday: 'narrow' });
       axisItems.push({
         x: column.x,
-        tick: sunday || first ? 'major' : 'minor',
+        tick: column.day === today ? 'major' : 'minor',
         today: column.day === today,
-        rows: [
-          { text: date.toLocaleDateString(undefined, { weekday: 'short' }), row: 0 },
-          { text: String(date.getDate()), row: 1 },
-          sunday || first ? { text: date.toLocaleDateString(undefined, { month: 'short' }) + (date.getMonth() === 0 && date.getDate() <= 7 ? ` ${date.getFullYear()}` : ''), row: 2, align: 'left' } : null
-        ].filter(Boolean)
+        strong: true,
+        rows: [{ text: letter, row: 0 }]
       });
     });
   } else if (zoom === 'year') {
@@ -5356,7 +5359,7 @@ function drawChart() {
   renderChartViewTabs();
   if (overviewMode) {
     const note = $('phaseNote');
-    if (note) note.textContent = 'Tap / drag · cards follow. Lines skip days you left blank.';
+    if (note) note.textContent = 'Tap / drag · cards follow';
   }
   if (zoom === 'week' && weekScrollPad) {
     ignoreScrollUntil = performance.now() + 200;
@@ -5650,7 +5653,7 @@ function renderChartNote() {
   const note = $('phaseNote');
   if (!note) return;
   if (chartView === 'overview') {
-    note.textContent = 'Tap / drag · cards follow. Lines skip days you left blank.';
+    note.textContent = 'Tap / drag · cards follow';
     return;
   }
   if (chartView === 'bymood') {
@@ -8504,7 +8507,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 123;
+const APP_VERSION = 124;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
