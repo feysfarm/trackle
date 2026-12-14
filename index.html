@@ -2454,6 +2454,101 @@ p,
   gap: 6px;
 }
 
+/* ========== Settings: cream L2 cards on teal sheet ========== */
+#settings {
+  background: #488088;
+  color: var(--espresso);
+}
+
+#settings .sheet-head {
+  background: #488088;
+}
+
+#settings .sheet-head h2 {
+  color: var(--cream) !important;
+}
+
+#settings .sheet-body {
+  background: transparent;
+  color: var(--espresso);
+}
+
+#settings .settings-tabs {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 16px;
+  padding: 8px;
+  margin: 0 0 12px;
+}
+
+#settings .opt-card {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 16px;
+  color: var(--espresso);
+}
+
+#settings .opt-card .opt-card {
+  background: #f3ecda;
+  border: 1.5px solid var(--espresso);
+}
+
+#settings .opt-head,
+#settings .opt-title,
+#settings .opt-chev {
+  color: var(--espresso);
+}
+
+#settings .opt-body {
+  border-top-color: rgba(48, 38, 31, 0.18);
+  color: var(--espresso);
+}
+
+#settings .opt-body p,
+#settings .sheet-body > p,
+#settings .also,
+#settings .setting-row .name,
+#settings .error {
+  color: var(--espresso) !important;
+}
+
+#settings .sheet-body > .also,
+#settings .sheet-body > p.error,
+#settings .sheet-body > p:not(.also) {
+  background: var(--cream);
+  border: 1.5px solid var(--espresso);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+}
+
+#settings .setting-row {
+  color: var(--espresso);
+}
+
+#settings .chip {
+  background: #f3ecda;
+  color: var(--espresso);
+  border-color: var(--espresso);
+}
+
+#settings .chip.on {
+  background: rgba(206, 118, 108, 0.35);
+  color: var(--espresso);
+}
+
+#settings input,
+#settings select,
+#settings textarea {
+  background: #fffdf6;
+  color: var(--espresso);
+  border: 1.5px solid var(--espresso);
+}
+
+#settings .btn.sheet-home {
+  width: 100%;
+}
+
 </style>
 </head>
 <body>
@@ -8689,7 +8784,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 132;
+const APP_VERSION = 133;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
