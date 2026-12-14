@@ -360,12 +360,24 @@ textarea {
   flex-direction: column;
 }
 
+/* Hard clear of the iOS status bar / notch. Headers must not sit under the translucent overlay. */
+#app::before {
+  content: "";
+  flex: none;
+  display: block;
+  width: 100%;
+  height: var(--app-safe-top, env(safe-area-inset-top, 0px));
+  min-height: var(--app-safe-top, env(safe-area-inset-top, 0px));
+  pointer-events: none;
+  background: transparent;
+}
+
 .top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px;
+  padding: 8px 16px 4px;
 }
 
 .kicker {
@@ -409,7 +421,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 8px 12px;
+  padding: 6px 12px 6px;
   touch-action: pan-y;
 }
 
@@ -768,10 +780,7 @@ textarea {
 
 .overview-top {
   align-items: center;
-  padding-top: calc(14px + env(safe-area-inset-top, 0px));
-  padding-left: 16px;
-  padding-right: 16px;
-  padding-bottom: 6px;
+  padding: 6px 14px 4px;
 }
 
 .overview-top .summary {
@@ -940,15 +949,27 @@ input[type="range"].scale::-moz-range-thumb {
 #overviewPage .phase-note,
 #overviewPage #lineDetail,
 #overviewPage #zoomDetail,
-#overviewPage #dayScore,
 #overviewPage #axis {
   display: none !important;
+}
+
+#overviewPage #dayScore {
+  display: block !important;
+  margin: 2px 0 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(252, 244, 228, 0.92);
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (orientation: landscape) {
   .shell { width: 100%; }
   #overviewPage .overview-top {
-    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-top: 4px;
     padding-bottom: 0;
   }
   #overviewPage .overview-top h1 { font-size: 18px; }
@@ -1870,15 +1891,17 @@ p,
 
 #setup h1, #app h1, .sheet-head h2 {
   color: var(--ink-cream);
-  text-shadow: 1px 1px 0 rgba(42, 88, 98, 0.35);
+  text-shadow: none;
 }
 
 #logPage .log-bar,
 #overviewPage .overview-top,
 #sleepPage .overview-top {
   color: var(--ink-cream);
-  /* Keep headers below the notch / status bar (never collapse safe-area). */
-  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  /* Safe-area is on #app::before — headers only need content padding. */
+  padding-top: 6px;
+  position: relative;
+  z-index: 2;
 }
 
 #overviewPage .overview-top h1,
@@ -1892,6 +1915,9 @@ p,
   color: var(--espresso) !important;
   border: 1.5px solid var(--espresso) !important;
   border-radius: 14px !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: none;
 }
 
 .range-tabs {
@@ -2259,6 +2285,113 @@ p,
 
 #overviewPage .chart-section.overview .mood-stack {
   display: none;
+}
+
+/* ========== Density: less scroll on Home + Summary ========== */
+#logPage .day-block {
+  padding: 0 12px;
+}
+
+#logPage .day-block h1 {
+  margin: 2px 0 0;
+  font-size: 28px;
+}
+
+#logPage .day-block .sub,
+#logPage .backup {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+#logPage .log-scroll {
+  padding: 0 12px 4px;
+}
+
+#logPage .dial-grid {
+  padding: 8px 4px 10px;
+  margin: 0 0 8px;
+  border-radius: 14px;
+}
+
+#logPage .dial {
+  width: 70px;
+  height: 70px;
+}
+
+#logPage .dial-core {
+  inset: 8px;
+  font-size: 22px;
+}
+
+#logPage .dial-name {
+  min-height: 22px;
+  font-size: 12px;
+}
+
+#logPage .group-toggle {
+  margin: 4px 0 2px;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+#logPage .also,
+#logPage .quick-label {
+  margin: 4px 0 4px !important;
+  font-size: 11px;
+}
+
+#logPage .quick-row {
+  padding: 2px 8px 6px;
+  gap: 6px;
+}
+
+#logPage .dial-hint {
+  margin: 0 0 4px;
+  font-size: 11px;
+}
+
+#logPage .save-dock {
+  padding: 6px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+#overviewPage .range-tabs {
+  padding: 4px 12px 4px;
+  gap: 4px;
+}
+
+#overviewPage .range-tabs button {
+  padding: 7px 8px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+
+#overviewPage .chart-view-tabs {
+  gap: 20px;
+  padding: 2px 12px 4px;
+}
+
+#overviewPage .scrub-selected {
+  padding: 0 12px 2px;
+}
+
+#overviewPage .scrub-panel {
+  gap: 6px;
+  padding: 0 12px 4px;
+}
+
+#overviewPage .chart-section {
+  margin: 0 10px 6px;
+  border-radius: 14px;
+}
+
+#overviewPage .marks-rail {
+  margin: 2px 12px 8px;
+  padding: 6px 10px 8px;
+}
+
+#overviewPage .mood-filter {
+  padding: 0 12px 4px;
+  gap: 6px;
 }
 
 </style>
@@ -5841,6 +5974,14 @@ function renderFactorKey() {
 function renderDayScore() {
   const line = $('dayScore');
   if (!line) return;
+  // Summary header: short date line (L2), not the long chart blurb.
+  if (screen === 'chart' || !$('overviewPage')?.hidden) {
+    const date = parseISO(viewDate || todayISO());
+    const label = viewDate === todayISO() ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' });
+    const rest = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    line.textContent = `${label} · ${rest}`;
+    return;
+  }
   const value = dayWeight(viewDate);
   if (value == null) {
     const marked = dayEntries(viewDate).some((entry) => (entry.factors || []).length);
@@ -6663,7 +6804,26 @@ function applyTheme() {
   const theme = resolvedTheme();
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c1a24' : '#f7f4fc');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1e3a42' : '#488088');
+}
+
+function syncSafeArea() {
+  // Guarantee a notch-clearing band even if env(safe-area-inset-top) is late/0 in the PWA shell.
+  const root = document.documentElement;
+  let inset = 0;
+  try {
+    const div = document.createElement('div');
+    div.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:constant(safe-area-inset-top);padding-top:env(safe-area-inset-top, 0px)';
+    document.body.appendChild(div);
+    inset = parseFloat(getComputedStyle(div).paddingTop) || 0;
+    div.remove();
+  } catch { inset = 0; }
+  const standalone = (window.navigator.standalone === true)
+    || window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: fullscreen)').matches;
+  // Notched iPhones report ~47–59; if standalone and env is 0, fall back so chrome clears the status bar.
+  const px = Math.max(inset, standalone ? 47 : 0);
+  root.style.setProperty('--app-safe-top', `${px}px`);
 }
 
 if (window.matchMedia) {
@@ -8515,7 +8675,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 125;
+const APP_VERSION = 126;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -8554,28 +8714,35 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
   let startY = 0;
   let lastX = 0;
   let lastY = 0;
+  let startT = 0;
   let tracking = false;
+  let axis = '';
   let suppressClick = false;
-  const blocked = (target) => target.closest('input, textarea, select, .dial');
-  const inEdge = (x, y) => {
+  const edgeL = options.left ?? 64;
+  const edgeR = options.right ?? 64;
+  const blocked = (target) => target.closest('input, textarea, select, .dial, #chart, #chartScroll, .scrub-panel, .scrub-card');
+  const inZone = (x, y) => {
     if (options.anywhere) return true;
     const rect = el.getBoundingClientRect();
-    if (x <= rect.left + (options.left || 44) || x >= rect.right - (options.right || 44)) return true;
-    let topEnd = rect.top + 64;
-    el.querySelectorAll('.log-bar, .overview-top, .sheet-head, .range-tabs, .settings-tabs').forEach((node) => {
+    if (x <= rect.left + edgeL || x >= rect.right - edgeR) return true;
+    let topEnd = rect.top + 88;
+    el.querySelectorAll('.log-bar, .overview-top, .sheet-head, .range-tabs, .chart-view-tabs, .settings-tabs').forEach((node) => {
       const box = node.getBoundingClientRect();
-      if (box.bottom > rect.top && box.top < rect.top + 180) topEnd = Math.max(topEnd, box.bottom + 6);
+      if (box.bottom > rect.top && box.top < rect.top + 220) topEnd = Math.max(topEnd, box.bottom + 8);
     });
     return y >= rect.top - 4 && y <= topEnd;
   };
   const begin = (target, x, y) => {
-    if (blocked(target) || !inEdge(x, y)) {
+    if (blocked(target) || !inZone(x, y)) {
       tracking = false;
+      axis = '';
       return;
     }
     startX = lastX = x;
     startY = lastY = y;
+    startT = performance.now();
     tracking = true;
+    axis = '';
   };
   const move = (x, y) => {
     if (!tracking) return false;
@@ -8583,20 +8750,35 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
     lastY = y;
     const dx = x - startX;
     const dy = y - startY;
-    return Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy);
+    if (!axis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return false;
+      axis = Math.abs(dx) >= Math.abs(dy) * 1.15 ? 'x' : 'y';
+      if (axis === 'y') {
+        tracking = false;
+        return false;
+      }
+    }
+    return axis === 'x';
   };
   const finish = (x, y) => {
     if (!tracking) return false;
     tracking = false;
+    const wasX = axis === 'x';
+    axis = '';
+    if (!wasX) return false;
     const dx = x - startX;
     const dy = y - startY;
-    if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return false;
+    const dt = Math.max(16, performance.now() - startT);
+    const speed = Math.abs(dx) / dt;
+    const far = Math.abs(dx) >= 40;
+    const flick = Math.abs(dx) >= 22 && speed >= 0.45;
+    if ((!far && !flick) || Math.abs(dx) < Math.abs(dy)) return false;
     suppressClick = true;
-    swipeBlockUntil = Date.now() + 600;
+    swipeBlockUntil = Date.now() + 350;
     haptic();
     if (dx < 0) onLeft();
     else onRight();
-    setTimeout(() => { suppressClick = false; }, 400);
+    setTimeout(() => { suppressClick = false; }, 280);
     return true;
   };
   el.addEventListener('touchstart', (event) => {
@@ -8614,7 +8796,7 @@ function bindSwipe(el, onLeft, onRight, options = {}) {
     const swiped = finish(touch ? touch.clientX : lastX, touch ? touch.clientY : lastY);
     if (swiped && event.cancelable) event.preventDefault();
   });
-  el.addEventListener('touchcancel', () => finish(lastX, lastY));
+  el.addEventListener('touchcancel', () => { tracking = false; axis = ''; });
   el.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'touch') return;
     begin(event.target, event.clientX, event.clientY);
@@ -9157,9 +9339,9 @@ function bind() {
   if (sleepHome) sleepHome.addEventListener('click', goHome);
   if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('options'));
   const settingsOrder = ['track', 'options'];
-  bindSwipe($('logPage'), openSummary, () => openSettings());
-  bindSwipe($('overviewPage'), () => {}, goHome);
-  bindSwipe($('sleepPage'), () => {}, goHome);
+  bindSwipe($('logPage'), openSummary, () => openSettings(), { left: 72, right: 72 });
+  bindSwipe($('overviewPage'), () => {}, goHome, { left: 80, right: 64 });
+  bindSwipe($('sleepPage'), () => {}, goHome, { left: 72, right: 64 });
   document.querySelectorAll('#sleepPage .range-tabs button[data-page]').forEach((button) => {
     button.addEventListener('click', () => {
       showScreen('chart');
@@ -9245,6 +9427,9 @@ function bind() {
 }
 
 async function init() {
+  syncSafeArea();
+  window.addEventListener('resize', syncSafeArea);
+  window.addEventListener('orientationchange', () => setTimeout(syncSafeArea, 200));
   bind();
   for (const id of ['periodStart', 'periodEnd', 'cycleLength']) {
     $(id).addEventListener('input', saveSetupDraft);
