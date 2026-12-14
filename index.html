@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="164">
+  <meta name="trackle-build" content="165">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1521,7 +1521,16 @@ h2.group-title, h3.group-title {
   padding: 8px 0;
 }
 
-.link-danger { color: var(--danger); }
+/* Default Delete: cream chip + black type (readable on teal) */
+.link-danger {
+  color: #000000;
+  background: #fff9ef;
+  background-color: #fff9ef;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-weight: 700;
+}
 .link-quiet { color: var(--soft); }
 .link-quiet:disabled, .link-danger:disabled { opacity: 0.35; }
 
@@ -1737,8 +1746,13 @@ h2.group-title, h3.group-title {
   color: #000000 !important;
 }
 
+/* Breakdown sits on cream: black Delete type, no second chip */
 #overviewPage .summary-breakdown .link-danger {
-  color: #ce766c !important;
+  color: #000000 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 8px 6px;
 }
 
 /* Legend / factor keys: cream row on teal, never bare teal text. */
@@ -1942,7 +1956,7 @@ p,
 @keyframes boot-help-in { to { opacity: 1; } }
 
 .quick-chip.period-on {
-  background: #fff9ef;
+  background: #ce766c;
   color: #000000;
   border-color: #000000;
 }
@@ -2357,11 +2371,11 @@ p,
   padding: 6px 12px;
 }
 
-/* Period quick = same cream as Settings Mood chip; black type + black border; same size */
+/* Period quick = Mood chip swatch (#ce766c); black type + black border; same size */
 #logPage .quick-chip.period-chip,
 #logPage .quick-chip.period-on {
-  background: #fff9ef !important;
-  background-color: #fff9ef !important;
+  background: #ce766c !important;
+  background-color: #ce766c !important;
   color: #000000 !important;
   border: 1.5px solid #000000 !important;
 }
@@ -2922,8 +2936,34 @@ p,
   color: #fff !important;
 }
 
+/* Settings Delete: cream chip + black (teal sheet / bare controls) */
 #settings .link-danger {
-  color: #ce766c !important;
+  color: #000000 !important;
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-weight: 700;
+}
+
+/* Already on cream opt-card: black type only */
+#settings .opt-card .link-danger {
+  color: #000000 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 8px 6px;
+}
+
+/* Feel-board rows sit on teal: cream type like Up/Down */
+#settings .feel-board .link-danger {
+  color: #fff9ef !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 8px 6px;
+  font-weight: 700;
 }
 
 /* Shared scale */
@@ -3051,7 +3091,7 @@ p,
 #overviewPage .marks-rail *,
 #overviewPage .chart-section,
 #settings .opt-card,
-#settings .opt-card *:not(.link-danger):not(input[type="color"]),
+#settings .opt-card *:not(input[type="color"]),
 #settings .chip,
 #settings .btn.secondary,
 #settings .btn.ghost,
@@ -3133,20 +3173,53 @@ p,
   color: #000000 !important;
 }
 
-/* Period quick: same cream as Settings Mood chip + black type + black border */
+/* Period quick: Mood swatch #ce766c + black type + black border (same size as other quick chips) */
 #logPage .quick-chip.period-chip,
 #logPage .quick-chip.period-chip.period-on {
-  background: #fff9ef !important;
-  background-color: #fff9ef !important;
+  background: #ce766c !important;
+  background-color: #ce766c !important;
   color: #000000 !important;
   border: 1.5px solid #000000 !important;
 }
 
+/* Mood tab selected = same swatch as Period */
+#settings .chip.on,
+#settings .settings-tabs .chip.on {
+  background: #ce766c !important;
+  background-color: #ce766c !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+}
+
+/* Final Delete lock: readable type — cream chip on teal, black on cream, cream type on feel-board teal */
 #settings .link-danger,
+#overviewPage .summary-breakdown .link-danger,
+#logPage .link-danger {
+  color: #000000 !important;
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-weight: 700;
+}
+
+#settings .opt-card .link-danger,
 #overviewPage .summary-breakdown .link-danger {
-  color: #ce766c !important;
+  color: #000000 !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: 0 !important;
+  padding: 8px 6px;
+}
+
+#settings .feel-board .link-danger {
+  color: #fff9ef !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 8px 6px;
+  font-weight: 700;
 }
 
 #logPage .save-dock .btn:not(.ghost),
@@ -9415,7 +9488,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 164;
+const APP_VERSION = 165;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
