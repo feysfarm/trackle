@@ -32,7 +32,7 @@
   --ink: #000000;
   --ink-cream: #fff9ef;
   --fill: #fff9ef;
-  --soft: #5f7878;
+  --soft: #000000;
   --line: #5a868a;
   --danger: #ce766c;
   --salmon: #ce766c;
@@ -1717,7 +1717,7 @@ h2.group-title, h3.group-title {
 }
 
 #overviewPage .summary-breakdown .breakdown-count {
-  color: #5f7878 !important;
+  color: #000000 !important;
   text-align: left;
 }
 
@@ -1730,7 +1730,7 @@ h2.group-title, h3.group-title {
 
 #overviewPage .summary-breakdown .breakdown-row .detail,
 #overviewPage .summary-breakdown .moment-open .detail {
-  color: #5f7878 !important;
+  color: #000000 !important;
 }
 
 #overviewPage .summary-breakdown .link-danger {
@@ -1848,8 +1848,8 @@ p,
   --p: 0%;
   --track: var(--line);
   position: relative;
-  width: 78px;
-  height: 78px;
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
   background: conic-gradient(from 0deg, var(--t) 0%, var(--c) var(--p), var(--track) var(--p) 100%);
   touch-action: pan-y;
@@ -1869,7 +1869,7 @@ p,
 
 .dial-core {
   position: absolute;
-  inset: 9px;
+  inset: 6px;
   border-radius: 50%;
   background: #fff9ef;
   display: flex;
@@ -1887,7 +1887,7 @@ p,
 
 /* Rated: thicker color ring + clearer number */
 .dial.dial-on .dial-core {
-  inset: 6px;
+  inset: 4px;
   font-size: 28px;
   font-weight: 800;
   color: #000000;
@@ -2116,21 +2116,22 @@ p,
 
 .range-tabs button {
   appearance: none;
-  border: 1.5px solid var(--teal-deep);
-  background: var(--teal-deep);
-  color: var(--cream);
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
   border-radius: 14px;
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 700;
   min-width: 0;
   flex: 1 1 0;
+  font-family: var(--sans);
 }
 
 .range-tabs button.on,
 .range-tabs button[aria-pressed="true"] {
-  background: var(--cream);
-  color: var(--espresso);
+  background: #fff9ef;
+  color: #000000;
   border-color: var(--salmon);
 }
 
@@ -2245,18 +2246,19 @@ p,
 
 .mood-filter button {
   appearance: none;
-  border: 1.5px solid var(--teal-deep);
-  background: var(--teal-deep);
-  color: var(--cream);
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
   border-radius: 14px;
   padding: 8px 14px;
   font-size: 12px;
   font-weight: 700;
+  font-family: var(--sans);
 }
 
 .mood-filter button.on {
-  background: var(--cream);
-  color: var(--espresso);
+  background: #fff9ef;
+  color: #000000;
   border-color: var(--salmon);
 }
 
@@ -2490,17 +2492,17 @@ p,
 }
 
 #logPage .dial {
-  width: 70px;
-  height: 70px;
+  width: 78px;
+  height: 78px;
 }
 
 #logPage .dial-core {
-  inset: 8px;
+  inset: 5px;
   font-size: 22px;
 }
 
 #logPage .dial.dial-on .dial-core {
-  inset: 5px;
+  inset: 3px;
   font-size: 24px;
   font-weight: 800;
   color: #000000;
@@ -2993,6 +2995,152 @@ p,
   font-family: var(--sans) !important;
 }
 
+/* ========== L2 continuity lock: Log + Settings + Overview ========== */
+#logPage,
+#overviewPage,
+#sleepPage,
+#settings,
+#logPage *,
+#overviewPage *,
+#sleepPage *,
+#settings * {
+  font-family: "Avenir Next", "Segoe UI", sans-serif !important;
+}
+
+/* Kill soft/purple leftovers on these surfaces */
+#logPage .sub,
+#logPage .backup,
+#logPage .period-note,
+#logPage .dial-hint,
+#overviewPage .summary-breakdown .breakdown-count,
+#overviewPage .summary-breakdown .detail,
+#overviewPage .scrub-card .lab,
+#overviewPage .scrub-card .val,
+#overviewPage .scrub-card .feel,
+#overviewPage .month-label,
+#settings .sheet-body p,
+#settings .opt-body p,
+#settings .period-dates label,
+#settings .opt-chev,
+#settings .link-quiet,
+#settings .feel-empty,
+.grip {
+  color: inherit;
+}
+
+#overviewPage .scrub-card .lab,
+#overviewPage .scrub-card .val,
+#overviewPage .scrub-card .feel,
+#overviewPage .summary-breakdown,
+#overviewPage .summary-breakdown *,
+#overviewPage .marks-rail,
+#overviewPage .marks-rail *,
+#overviewPage .chart-section,
+#settings .opt-card,
+#settings .opt-card *:not(.link-danger):not(input[type="color"]),
+#settings .chip,
+#settings .btn.secondary,
+#settings .btn.ghost,
+#logPage .dial-grid,
+#logPage .dial-grid *,
+#logPage .quick-chip,
+#logPage .chip,
+#logPage .save-dock,
+#logPage .save-dock .btn.ghost {
+  color: #000000 !important;
+}
+
+#logPage .day-block h1,
+#logPage .day-block .sub,
+#logPage .day-block .backup,
+#logPage .also,
+#logPage .quick-label,
+#logPage .group-toggle,
+#logPage .dial-hint,
+#overviewPage .overview-top h1,
+#overviewPage #dayScore,
+#overviewPage .summary,
+#overviewPage .chart-view-tabs button,
+#sleepPage .overview-top h1,
+#settings .sheet-head h2 {
+  color: #fff9ef !important;
+}
+
+/* Teal-surface emotion names in Settings stay cream + bold */
+#settings .feel-board .setting-row .name,
+#settings .feel-board .setting-row[data-feel] .name,
+#settings .feel-board .text-btn {
+  color: #fff9ef !important;
+  font-weight: 700 !important;
+}
+
+#settings .feel-board .group-name,
+#settings .feel-board .btn.secondary,
+#settings .feel-board .add-row input {
+  color: #000000 !important;
+  background: #fff9ef !important;
+  border: 1.5px solid #000000 !important;
+}
+
+/* Unified cream fills */
+#logPage .dial-grid,
+#logPage .quick-chip,
+#logPage .chip,
+#logPage .save-dock,
+#overviewPage .scrub-card,
+#overviewPage .summary-breakdown,
+#overviewPage .summary-chart-block .chart-section,
+#overviewPage .marks-rail,
+#overviewPage .marks-rail .chip,
+#overviewPage .range-tabs button,
+#overviewPage .mood-filter button,
+#settings .opt-card,
+#settings .chip,
+#settings .settings-tabs,
+#settings .btn.secondary,
+#settings .btn.ghost,
+#settings input:not([type="color"]),
+#settings select,
+#settings textarea {
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+}
+
+#settings .chip,
+#settings .settings-tabs .chip,
+#settings .btn.secondary,
+#settings .btn.ghost,
+#overviewPage .range-tabs button,
+#overviewPage .mood-filter button,
+#overviewPage .marks-rail .chip,
+#logPage .quick-chip,
+#logPage .chip {
+  border: 1.5px solid #000000 !important;
+  color: #000000 !important;
+}
+
+#settings .link-danger,
+#overviewPage .summary-breakdown .link-danger {
+  color: #ce766c !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+#logPage .save-dock .btn:not(.ghost),
+#settings .btn:not(.ghost):not(.secondary) {
+  color: #fff !important;
+  background: var(--salmon) !important;
+}
+
+#settings input[readonly],
+#settings textarea {
+  font-family: "Avenir Next", "Segoe UI", sans-serif !important;
+}
+
+.grip {
+  color: #000000 !important;
+}
+
 </style>
 </head>
 <body>
@@ -3281,21 +3429,22 @@ const DRAFT_KEY = trying ? 'moodCycle.setup.try' : 'moodCycle.setup';
 const CLOUD = 'https://jsonstorage.com';
 const PALETTE = ['#ce766c', '#ba9648', '#8ca88a', '#488088', '#7a6a88', '#b07a58', '#6a8e78', '#8a5a68'];
 // Atomic Age L2: distinct per-emotion hues with enough chroma for dials + Settings swatches.
+// Halfway between muted L2 and the punchier v151 palette.
 const BASIC_FEELINGS = [
-  ['Depressed', '#2f6f9c', 'sad'],
-  ['Lonely', '#3a8bb0', 'sad'],
-  ['Emotionally unsafe', '#7a56a8', 'sad'],
-  ['Sad', '#1f9aa6', 'sad'],
-  ['Anxious', '#8a5a9a', 'sad'],
-  ['Dread', '#b04060', 'sad'],
-  ['Anticipatory', '#3f7fa0', 'sad'],
-  ['Productive', '#d4a020', 'happy'],
-  ['Motivated', '#e07028', 'happy'],
-  ['Accomplished', '#d06038', 'happy'],
-  ['Excited', '#e24a48', 'happy'],
-  ['Happy', '#5cb86a', 'happy'],
-  ['Exhausted', '#9a7040', 'body'],
-  ['Digestive issues', '#a89830', 'body']
+  ['Depressed', '#366588', 'sad'],
+  ['Lonely', '#447f9e', 'sad'],
+  ['Emotionally unsafe', '#745c98', 'sad'],
+  ['Sad', '#2f919b', 'sad'],
+  ['Anxious', '#82658d', 'sad'],
+  ['Dread', '#9d4c64', 'sad'],
+  ['Anticipatory', '#4d7790', 'sad'],
+  ['Productive', '#c79b34', 'happy'],
+  ['Motivated', '#d27a40', 'happy'],
+  ['Accomplished', '#c06a48', 'happy'],
+  ['Excited', '#d8605a', 'happy'],
+  ['Happy', '#74b07a', 'happy'],
+  ['Exhausted', '#8a6f4e', 'body'],
+  ['Digestive issues', '#998e48', 'body']
 ];
 const BASIC_FACTORS = [
   ['Pain', '#ce766c'],
@@ -6821,7 +6970,7 @@ function renderQuickButton() {
     chips.push(h('button', {
       class: 'quick-chip',
       type: 'button',
-      style: `background:${hexAlpha(button.color, 0.28)};color:${button.color}`,
+      style: 'background:#fff9ef;color:#000000;border-color:#000000',
       text: button.name,
       onClick: () => pressQuick(button)
     }));
@@ -9219,7 +9368,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 158;
+const APP_VERSION = 159;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
