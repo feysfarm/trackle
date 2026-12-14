@@ -29,9 +29,9 @@
   /* Atomic Age L2 */
   --paper: #488088;
   --paper-2: #fff9ef;
-  --ink: #2a241f;
+  --ink: #000000;
   --ink-cream: #fff9ef;
-  --fill: #f4ecdc;
+  --fill: #fff9ef;
   --soft: #5f7878;
   --line: #5a868a;
   --danger: #ce766c;
@@ -41,7 +41,7 @@
   --sage: #8ca88a;
   --cream: #fff9ef;
   --mustard: #ba9648;
-  --espresso: #30261f;
+  --espresso: #000000;
   /* Exact dialable header pad — not max()'d with env(safe-area) (~47px on iPhone). */
   --sat: 25px;
   --sab: max(12px, env(safe-area-inset-bottom, 0px));
@@ -429,7 +429,7 @@ textarea {
 .log-bar > :last-child { justify-self: end; }
 
 .cog-btn {
-  color: #30261f;
+  color: #000000;
 }
 
 .cog-btn svg {
@@ -1693,9 +1693,9 @@ h2.group-title, h3.group-title {
   touch-action: pan-y;
   overscroll-behavior: contain;
   background: #fff9ef !important;
-  border: 1.5px solid #30261f !important;
+  border: 1.5px solid #000000 !important;
   border-radius: 14px;
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 #overviewPage .summary-breakdown .zoom-detail,
@@ -1703,11 +1703,11 @@ h2.group-title, h3.group-title {
   display: block;
   padding: 0;
   margin: 0;
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 #overviewPage .summary-breakdown .also {
-  color: #30261f !important;
+  color: #000000 !important;
   text-align: left;
   margin: 0 0 4px;
 }
@@ -1720,7 +1720,7 @@ h2.group-title, h3.group-title {
 #overviewPage .summary-breakdown .breakdown-row,
 #overviewPage .summary-breakdown .moment {
   text-align: left;
-  color: #30261f !important;
+  color: #000000 !important;
   background: #fff9ef;
 }
 
@@ -1738,15 +1738,15 @@ h2.group-title, h3.group-title {
 .phase-key,
 .factor-key:not(:empty) {
   background: #fff9ef !important;
-  border: 1.5px solid #30261f;
+  border: 1.5px solid #000000;
   border-radius: 14px;
-  color: #30261f !important;
+  color: #000000 !important;
   padding: 8px 12px;
   margin: 6px 12px;
 }
 
 .legend .item {
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 /* Top buttons and text read from the center. Sliders, bars, and charts stay left to right. */
@@ -2033,8 +2033,8 @@ p,
 .log-bar .log-date, .log-bar .cog-btn {
   background: #fff9ef !important;
   background-color: #fff9ef !important;
-  color: #30261f !important;
-  border: 1.5px solid #30261f !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
   border-radius: 14px !important;
   opacity: 1 !important;
   filter: none !important;
@@ -2066,8 +2066,8 @@ p,
 
 .log-bar .cog-btn svg,
 .log-bar .cog-btn path {
-  fill: #30261f !important;
-  color: #30261f !important;
+  fill: #000000 !important;
+  color: #000000 !important;
   opacity: 1 !important;
 }
 
@@ -2090,7 +2090,7 @@ p,
 #sleepPage .overview-top .settings-btn,
 #sleepPage .overview-top .icon-btn,
 #settings .sheet-head .home-btn {
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 .range-tabs {
@@ -2379,9 +2379,9 @@ p,
   margin: 4px 16px 10px;
   padding: 8px 12px 10px;
   background: #fff9ef !important;
-  border: 1.5px solid #30261f !important;
+  border: 1.5px solid #000000 !important;
   border-radius: 14px;
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 .marks-rail h3 {
@@ -2389,7 +2389,7 @@ p,
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #30261f !important;
+  color: #000000 !important;
 }
 
 .marks-rail .sub { display: none; }
@@ -2404,8 +2404,8 @@ p,
   padding: 4px 8px;
   min-height: 0;
   background: #fff9ef !important;
-  color: #30261f !important;
-  border: 1.5px solid #30261f !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
 }
 
 .marks-rail .chip .dot {
@@ -2626,8 +2626,8 @@ p,
 }
 
 #settings .opt-card .opt-card {
-  background: #fff3e3;
-  border: 1.5px solid var(--espresso);
+  background: #fff9ef;
+  border: 1.5px solid #000000;
 }
 
 #settings .opt-head,
@@ -2664,22 +2664,22 @@ p,
 }
 
 #settings .chip {
-  background: #fff3e3;
-  color: var(--espresso);
-  border-color: var(--espresso);
+  background: #fff9ef !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
 }
 
 #settings .chip.on {
-  background: rgba(206, 118, 108, 0.35);
-  color: var(--espresso);
+  background: rgba(206, 118, 108, 0.35) !important;
+  color: #000000 !important;
 }
 
 #settings input,
 #settings select,
 #settings textarea {
-  background: #fffcf7;
-  color: var(--espresso);
-  border: 1.5px solid var(--espresso);
+  background: #fff9ef;
+  color: #000000;
+  border: 1.5px solid #000000;
 }
 
 #settings .btn.sheet-home {
@@ -2713,13 +2713,16 @@ p,
   color: #fff9ef !important;
 }
 
-/* Espresso on cream (no soft teal-gray) */
+/* Black on cream (no soft / brown / mismatched ink) */
 #logPage .dial-grid,
 #logPage .dial-grid .dial-name,
 #logPage .dial-core,
 #logPage .save-dock,
 #logPage .quick-chip,
 #logPage .chip,
+#logPage .home-btn,
+#logPage .overview-btn,
+#logPage .log-date,
 #settings .sheet-body,
 #settings .opt-card,
 #settings .opt-head,
@@ -2735,16 +2738,51 @@ p,
 #settings .chip,
 #settings .btn.ghost,
 #settings .btn.secondary,
+#settings .btn.secondary *,
 #settings .link-quiet,
 #settings .opt-card input,
 #settings .opt-card select,
 #settings .opt-card textarea,
-#settings .error {
-  color: #30261f !important;
+#settings .error,
+#settings .group-name,
+#settings .feel-board .btn.secondary,
+#settings .feel-board .add-row input,
+#overviewPage .summary-breakdown,
+#overviewPage .summary-breakdown .also,
+.marks-rail,
+.marks-rail h3,
+.marks-rail .chip {
+  color: #000000 !important;
+}
+
+/* Cream surfaces unified to chip cream */
+#logPage .dial-grid,
+#logPage .quick-chip,
+#logPage .chip,
+#logPage .save-dock,
+#logPage .home-btn,
+#logPage .overview-btn,
+#logPage .log-date,
+#settings .opt-card,
+#settings .opt-card .opt-card,
+#settings .chip,
+#settings .settings-tabs,
+#settings .btn.ghost,
+#settings .btn.secondary,
+#settings .group-name,
+#settings .feel-board .btn.secondary,
+#settings .feel-board .add-row input,
+#settings .sheet-body > .also,
+#settings .sheet-body > p:not(.also),
+#overviewPage .summary-breakdown,
+.marks-rail,
+.marks-rail .chip {
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
 }
 
 /*
-  Settings emotion labels live on TEAL (feel-board is not wrapped in opt-card).
+  Settings emotion NAMES still sit on teal (feel-board row, not a cream chip).
   Actual nodes: #settings .feel-board .setting-row[data-feel] > span.name
 */
 #settings .feel-board .setting-row .name,
@@ -2754,19 +2792,22 @@ p,
   font-size: 15px !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+  background: transparent !important;
 }
 
 #settings .feel-board .feel-empty,
-#settings .feel-board .group-name,
-#settings .feel-board .text-btn,
-#settings .feel-board .group-head {
+#settings .feel-board .text-btn {
   color: #fff9ef !important;
 }
 
+/* Group name + sample/tone chip next to it: cream chip, black text */
 #settings .feel-board .group-name {
+  color: #000000 !important;
   font-weight: 700 !important;
-  background: transparent;
-  border-color: rgba(255, 249, 239, 0.45);
+  background: #fff9ef !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 14px;
+  padding: 8px 12px;
 }
 
 #settings .btn:not(.ghost):not(.secondary) {
@@ -2856,7 +2897,7 @@ p,
 #overviewPage .summary-breakdown,
 #overviewPage .summary-breakdown .also,
 .marks-rail {
-  color: #30261f !important;
+  color: #000000 !important;
   font-family: var(--sans) !important;
 }
 
@@ -5041,8 +5082,8 @@ function drawAxisStrip() {
   const ctx = strip.getContext('2d');
   const rootStyle = getComputedStyle(document.documentElement);
   const paper = rootStyle.getPropertyValue('--cream').trim() || rootStyle.getPropertyValue('--paper-2').trim() || '#fff9ef';
-  const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
-  const softColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
+  const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#000000';
+  const softColor = rootStyle.getPropertyValue('--espresso').trim() || '#000000';
   const left = scroll.scrollLeft;
   const rowYs = { day: [18], year: [16, 31], week: [16], month: [14, 28] };
   ctx.clearRect(0, 0, width, info.height);
@@ -5248,7 +5289,7 @@ function renderMarksRail(markLines) {
   const sub = rail.querySelector('.sub');
   if (sub) sub.hidden = true;
   chips.replaceChildren(...items.map((item) => {
-    const btn = h('button', { class: 'chip', type: 'button', style: `border-color:${item.color};color:var(--espresso)` });
+    const btn = h('button', { class: 'chip', type: 'button', style: `border-color:${item.color};color:#000000` });
     btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${item.name || 'Mark'}`));
     return btn;
   }));
@@ -5525,7 +5566,7 @@ function drawChart() {
     || '#fff9ef';
   const inkColor = rootStyle.getPropertyValue('--espresso').trim()
     || rootStyle.getPropertyValue('--ink').trim()
-    || '#30261f';
+    || '#000000';
   const softColor = rootStyle.getPropertyValue('--soft').trim() || '#5f7878';
   const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(42, 88, 98, 0.18)';
   const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
@@ -5760,7 +5801,7 @@ function drawChart() {
       ctx.beginPath();
       ctx.moveTo(scrubCol.x, lanesTop);
       ctx.lineTo(scrubCol.x, plotBottom);
-      ctx.strokeStyle = '#30261f';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.beginPath();
@@ -9107,7 +9148,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 151;
+const APP_VERSION = 152;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
