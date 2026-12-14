@@ -3149,9 +3149,20 @@ const CLOUD = 'https://jsonstorage.com';
 const PALETTE = ['#ce766c', '#ba9648', '#8ca88a', '#488088', '#7a6a88', '#b07a58', '#6a8e78', '#8a5a68'];
 // Atomic Age L2: distinct per-emotion hues with enough chroma for dials + Settings swatches.
 const BASIC_FEELINGS = [
-  ['Depressed', '#3d5c74', 'negative'],
-  ['Happy', '#8ca88a', 'positive'],
-  ['Tired', '#7a6e5c', 'physical']
+  ['Depressed', '#2f6f9c', 'sad'],
+  ['Lonely', '#3a8bb0', 'sad'],
+  ['Emotionally unsafe', '#7a56a8', 'sad'],
+  ['Sad', '#1f9aa6', 'sad'],
+  ['Anxious', '#8a5a9a', 'sad'],
+  ['Dread', '#b04060', 'sad'],
+  ['Anticipatory', '#3f7fa0', 'sad'],
+  ['Productive', '#d4a020', 'happy'],
+  ['Motivated', '#e07028', 'happy'],
+  ['Accomplished', '#d06038', 'happy'],
+  ['Excited', '#e24a48', 'happy'],
+  ['Happy', '#5cb86a', 'happy'],
+  ['Exhausted', '#9a7040', 'body'],
+  ['Digestive issues', '#a89830', 'body']
 ];
 const BASIC_FACTORS = [
   ['Pain', '#ce766c'],
@@ -9096,7 +9107,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 150;
+const APP_VERSION = 151;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
