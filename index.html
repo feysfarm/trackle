@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="177">
+  <meta name="trackle-build" content="178">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1721,9 +1721,9 @@ h2.group-title, h3.group-title {
   touch-action: pan-x;
 }
 
-#overviewPage > .marks-rail {
+#overviewPage .summary-chart-block .marks-rail {
   flex: none;
-  margin: 0 12px 6px;
+  margin: 0 auto 4px;
 }
 
 #overviewPage .summary-breakdown {
@@ -2486,26 +2486,32 @@ p,
 }
 
 .marks-rail {
-  margin: 4px 16px 10px;
-  padding: 4px 8px;
+  margin: 4px auto 4px;
+  padding: 4px 10px;
   background: #fff9ef !important;
   border: 1.5px solid #000000 !important;
-  border-radius: 14px;
+  border-radius: 999px;
   color: #000000 !important;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
+  max-width: calc(100% - 24px);
 }
 
-.marks-rail h3 {
-  margin: 0;
+.marks-rail h3,
+.marks-key {
+  margin: 0 auto 6px;
   flex: none;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #000000 !important;
+  text-align: center;
+  color: #fff9ef !important;
   white-space: nowrap;
+  background: transparent !important;
+  border: 0 !important;
 }
 
 .marks-rail .sub { display: none; }
@@ -2763,14 +2769,19 @@ p,
   border-radius: 14px;
 }
 
-#overviewPage > .marks-rail {
-  margin: 0 12px 6px;
-  padding: 4px 8px;
+#overviewPage .summary-chart-block .marks-rail {
+  margin: 0 auto 4px;
+  padding: 4px 10px;
 }
 
-#overviewPage .marks-rail h3 {
+#overviewPage .marks-rail h3,
+#overviewPage .marks-key {
   font-size: 10px;
-  margin: 0;
+  margin: 0 auto 6px;
+  text-align: center;
+  color: #fff9ef !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 
 #overviewPage .marks-rail .chips {
@@ -3451,32 +3462,62 @@ p,
   border-top-color: #000000 !important;
 }
 
-/* Marks rail: above Day/Week/Month buttons, compact one line (final lock) */
-#overviewPage > .marks-rail {
-  order: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  flex-wrap: nowrap !important;
-  margin: 0 12px 6px !important;
-  padding: 4px 8px !important;
-  min-height: 0 !important;
-}
-
+/* Marks: below Day/Week/Month; centered chip; sits above mark key */
 #overviewPage .summary-chart-block {
   display: flex !important;
   flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+#overviewPage .summary-chart-block .marks-rail {
+  order: 0 !important;
+  align-self: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  width: auto !important;
+  max-width: calc(100% - 24px) !important;
+  margin: 0 auto 4px !important;
+  padding: 4px 10px !important;
+  min-height: 0 !important;
+  background: #fff9ef !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 999px !important;
+}
+
+#overviewPage .marks-key {
+  order: 1 !important;
+  display: block !important;
+  margin: 0 auto 6px !important;
+  padding: 0 !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: #fff9ef !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+#overviewPage .marks-key[hidden] {
+  display: none !important;
 }
 
 #overviewPage .summary-chart-block .chart-section {
-  order: 1 !important;
+  order: 2 !important;
 }
 
 #overviewPage .marks-rail .chips {
   display: flex !important;
   flex-wrap: nowrap !important;
+  justify-content: center !important;
   overflow-x: auto !important;
   margin: 0 !important;
   gap: 4px !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 
 #overviewPage .marks-rail .chip {
@@ -3970,10 +4011,6 @@ html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
           </div>
           <span class="header-spacer" aria-hidden="true"></span>
         </header>
-        <div class="marks-rail" id="marksRail" hidden>
-          <h3 id="marksRailTitle">This range's marks</h3>
-          <div class="chips" id="marksRailChips"></div>
-        </div>
         <div class="range-tabs" role="group" aria-label="Trend range">
           <button type="button" id="zoomDay" aria-pressed="true">Day</button>
           <button type="button" id="zoomWeek" aria-pressed="false">Week</button>
@@ -4004,6 +4041,10 @@ html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
         </div>
         <div class="summary-body">
           <div class="summary-chart-block">
+            <div class="marks-rail" id="marksRail" hidden>
+              <div class="chips" id="marksRailChips"></div>
+            </div>
+            <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
             <section class="chart-section" aria-label="Emotion chart">
               <div class="phase-key" id="phaseKey">
                 <span id="periodKey"><i class="period"></i>Period</span>
@@ -6276,6 +6317,7 @@ function renderMarksRail(markLines) {
   const items = [...seen.values()];
   rail.hidden = !items.length;
   if (title) {
+    title.hidden = !items.length;
     title.textContent = zoom === 'day' ? "Today's marks" : zoom === 'week' ? "This week's marks" : "This range's marks";
   }
   const sub = rail.querySelector('.sub');
@@ -10172,7 +10214,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 177;
+const APP_VERSION = 178;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
