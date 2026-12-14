@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="175">
+  <meta name="trackle-build" content="176">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1721,9 +1721,8 @@ h2.group-title, h3.group-title {
   touch-action: pan-x;
 }
 
-#overviewPage .summary-chart-block .marks-rail {
+#overviewPage > .marks-rail {
   flex: none;
-  order: -1;
   margin: 0 12px 6px;
 }
 
@@ -2764,8 +2763,7 @@ p,
   border-radius: 14px;
 }
 
-#overviewPage .summary-chart-block .marks-rail {
-  order: -1;
+#overviewPage > .marks-rail {
   margin: 0 12px 6px;
   padding: 4px 8px;
 }
@@ -3453,20 +3451,20 @@ p,
   border-top-color: #000000 !important;
 }
 
-/* Marks rail: always above graph, compact one line (final lock) */
-#overviewPage .summary-chart-block {
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-#overviewPage .summary-chart-block .marks-rail {
-  order: -1 !important;
+/* Marks rail: above Day/Week/Month buttons, compact one line (final lock) */
+#overviewPage > .marks-rail {
+  order: 0 !important;
   display: flex !important;
   align-items: center !important;
   flex-wrap: nowrap !important;
   margin: 0 12px 6px !important;
   padding: 4px 8px !important;
   min-height: 0 !important;
+}
+
+#overviewPage .summary-chart-block {
+  display: flex !important;
+  flex-direction: column !important;
 }
 
 #overviewPage .summary-chart-block .chart-section {
@@ -3913,6 +3911,10 @@ html[data-theme="dark"] #settings .feel-board .group-move {
           </div>
           <span class="header-spacer" aria-hidden="true"></span>
         </header>
+        <div class="marks-rail" id="marksRail" hidden>
+          <h3 id="marksRailTitle">This range's marks</h3>
+          <div class="chips" id="marksRailChips"></div>
+        </div>
         <div class="range-tabs" role="group" aria-label="Trend range">
           <button type="button" id="zoomDay" aria-pressed="true">Day</button>
           <button type="button" id="zoomWeek" aria-pressed="false">Week</button>
@@ -3943,10 +3945,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
         </div>
         <div class="summary-body">
           <div class="summary-chart-block">
-            <div class="marks-rail" id="marksRail" hidden>
-              <h3 id="marksRailTitle">This range's marks</h3>
-              <div class="chips" id="marksRailChips"></div>
-            </div>
             <section class="chart-section" aria-label="Emotion chart">
               <div class="phase-key" id="phaseKey">
                 <span id="periodKey"><i class="period"></i>Period</span>
@@ -10114,7 +10112,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 175;
+const APP_VERSION = 176;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
