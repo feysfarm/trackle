@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="168">
+  <meta name="trackle-build" content="169">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -960,7 +960,6 @@ input[type="range"].scale::-moz-range-thumb {
   border-top: 0;
 }
 
-#overviewPage .phase-note,
 #overviewPage #axis {
   display: none !important;
 }
@@ -2505,7 +2504,53 @@ p,
 
 #phaseKey { display: none !important; }
 
-#overviewPage .phase-note {
+#overviewPage .chart-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  background: #fff9ef;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  color: #000000;
+}
+
+#overviewPage .chart-hint[hidden] {
+  display: none !important;
+}
+
+#overviewPage .chart-hint .phase-note {
+  display: block !important;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #000000 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+#overviewPage .chart-hint-close {
+  appearance: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #000000;
+  border-radius: 999px;
+  background: #fff9ef;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Hide color line/tick beside feeling names (Settings + setup) */
+.swatch-line {
   display: none !important;
 }
 
@@ -3317,6 +3362,45 @@ p,
   border-top-color: #000000 !important;
 }
 
+/* Marks rail: always above graph, compact one line (final lock) */
+#overviewPage .summary-chart-block {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#overviewPage .summary-chart-block .marks-rail {
+  order: -1 !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  margin: 0 12px 6px !important;
+  padding: 4px 8px !important;
+  min-height: 0 !important;
+}
+
+#overviewPage .summary-chart-block .chart-section {
+  order: 1 !important;
+}
+
+#overviewPage .marks-rail .chips {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  margin: 0 !important;
+  gap: 4px !important;
+}
+
+#overviewPage .marks-rail .chip {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  min-height: 0 !important;
+  white-space: nowrap !important;
+}
+
+.swatch-line {
+  display: none !important;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -3527,7 +3611,10 @@ p,
                 <span id="bandKey" class="factor-key"></span>
                 <span id="factorKey" class="factor-key"></span>
               </div>
-              <p class="phase-note" id="phaseNote">Every feeling stays on the chart. Shaded bands mark period and ovulation behind the lines.</p>
+              <div class="chart-hint" id="chartHint" hidden>
+                <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
+                <button type="button" class="chart-hint-close" id="chartHintClose" aria-label="Dismiss hint">×</button>
+              </div>
               <div class="month-nav" id="monthNav" hidden>
                 <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
                 <span class="month-label" id="monthLabel"></span>
@@ -6272,15 +6359,7 @@ function drawChart() {
     ctx.stroke();
   });
 
-  if (overviewMode) {
-    ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = softColor;
-    ctx.globalAlpha = 0.75;
-    ctx.fillText('TAP / DRAG · CARDS FOLLOW', 8, 8);
-    ctx.globalAlpha = 1;
-  }
+  // Chart instruction is a dismissible DOM banner (chartHint), not painted on canvas.
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -6413,10 +6492,7 @@ function drawChart() {
   };
   renderMarksRail(markLines);
   renderChartViewTabs();
-  if (overviewMode) {
-    const note = $('phaseNote');
-    if (note) note.textContent = 'Tap / drag · cards follow';
-  }
+  if (overviewMode) renderChartNote();
   if (zoom === 'week' && weekScrollPad) {
     ignoreScrollUntil = performance.now() + 200;
     scroll.scrollLeft = Math.max(0, scroll.scrollLeft + weekScrollPad);
@@ -6705,35 +6781,35 @@ function renderZoom() {
   renderMonthNav();
 }
 
+function chartHintDismissed() {
+  try { return localStorage.getItem('trackle.chartHint') === '1'; } catch { return false; }
+}
+
 function renderChartNote() {
   const note = $('phaseNote');
+  const host = $('chartHint');
   if (!note) return;
+  let text = '';
   if (chartView === 'overview') {
-    note.textContent = 'Tap / drag · cards follow';
-    return;
-  }
-  if (chartView === 'bymood') {
+    text = 'Tap / drag · cards follow';
+  } else if (chartView === 'bymood') {
     const label = moodFilter === 'happy' ? 'Happy' : moodFilter === 'body' ? 'Physical' : 'Sad';
-    note.textContent = `${label} feelings only. Empty days leave gaps.`;
-    return;
-  }
-  if (zoom === 'moods') {
+    text = `${label} feelings only. Empty days leave gaps.`;
+  } else if (zoom === 'moods') {
     const span = moodMonth();
-    note.textContent = `Each feeling across ${pretty(span.start)} to ${pretty(span.end)}.`;
-    return;
-  }
-  if (zoom === 'day') {
+    text = `Each feeling across ${pretty(span.start)} to ${pretty(span.end)}.`;
+  } else if (zoom === 'day') {
     const when = viewDate === todayISO() ? 'Today' : pretty(viewDate);
-    note.textContent = `${when}. Each screen is 6 hours. Scroll sideways for the rest of the day.`;
-    return;
-  }
-  if (zoom === 'week') {
+    text = `${when}. Each screen is 6 hours. Scroll sideways for the rest of the day.`;
+  } else if (zoom === 'week') {
     const anchor = viewDate || todayISO();
     const start = addDays(anchor, -parseISO(anchor).getDay());
-    note.textContent = `${pretty(start)} to ${pretty(addDays(start, 7))}. Scroll for other weeks.`;
-    return;
+    text = `${pretty(start)} to ${pretty(addDays(start, 7))}. Scroll for other weeks.`;
+  } else {
+    text = 'Tap a line to see its numbers.';
   }
-  note.textContent = 'Tap a line to see its numbers.';
+  note.textContent = text;
+  if (host) host.hidden = !text || chartHintDismissed();
 }
 
 function savedDays() {
@@ -9566,7 +9642,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 168;
+const APP_VERSION = 169;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10170,6 +10246,14 @@ function bind() {
   const viewByMood = $('viewByMood');
   if (viewOverview) viewOverview.addEventListener('click', () => setChartView('overview'));
   if (viewByMood) viewByMood.addEventListener('click', () => setChartView('bymood'));
+  const chartHintClose = $('chartHintClose');
+  if (chartHintClose) {
+    chartHintClose.addEventListener('click', () => {
+      try { localStorage.setItem('trackle.chartHint', '1'); } catch { /* hides for this visit */ }
+      const host = $('chartHint');
+      if (host) host.hidden = true;
+    });
+  }
   const moodFilterEl = $('moodFilter');
   if (moodFilterEl) {
     moodFilterEl.addEventListener('click', (event) => {
