@@ -1,4 +1,4 @@
-const CACHE = 'mood-cycle-v161';
+const CACHE = 'mood-cycle-v162';
 const FILES = [
   './',
   './index.html',

@@ -1869,7 +1869,8 @@ p,
 
 .dial-core {
   position: absolute;
-  inset: 6px;
+  /* Larger inset = thicker color ring toward the center (outer diameter unchanged). */
+  inset: 12px;
   border-radius: 50%;
   background: #fff9ef;
   display: flex;
@@ -1885,9 +1886,9 @@ p,
   transition: inset 0.12s ease, font-size 0.12s ease;
 }
 
-/* Rated: thicker color ring + clearer number */
+/* Rated: even thicker color ring + clearer number */
 .dial.dial-on .dial-core {
-  inset: 4px;
+  inset: 14px;
   font-size: 28px;
   font-weight: 800;
   color: #000000;
@@ -2500,13 +2501,13 @@ p,
 }
 
 #logPage .dial-core {
-  inset: 3px;
-  font-size: 24px;
+  inset: 11px;
+  font-size: 22px;
 }
 
 #logPage .dial.dial-on .dial-core {
-  inset: 2px;
-  font-size: 26px;
+  inset: 13px;
+  font-size: 24px;
   font-weight: 800;
   color: #000000;
 }
@@ -9395,7 +9396,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 161;
+const APP_VERSION = 162;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
