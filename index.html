@@ -425,7 +425,7 @@ textarea {
 .log-bar > :last-child { justify-self: end; }
 
 .cog-btn {
-  color: #b7aed0;
+  color: #30261f;
 }
 
 .cog-btn svg {
@@ -1991,14 +1991,68 @@ p,
   color: var(--ink-cream);
 }
 
-.home-btn, .settings-btn, .overview-btn, .icon-btn {
-  background: var(--cream) !important;
-  color: var(--espresso) !important;
-  border: 1.5px solid var(--espresso) !important;
+.home-btn, .settings-btn, .overview-btn, .icon-btn,
+.log-bar .log-date, .log-bar .cog-btn {
+  background: #fcf4e4 !important;
+  background-color: #fcf4e4 !important;
+  color: #30261f !important;
+  border: 1.5px solid #30261f !important;
   border-radius: 14px !important;
   opacity: 1 !important;
   filter: none !important;
-  box-shadow: none;
+  mix-blend-mode: normal !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.log-bar .log-date {
+  width: auto;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 14px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+.log-bar .cog-btn,
+.log-bar .icon-btn {
+  width: 40px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.log-bar .cog-btn svg,
+.log-bar .cog-btn path {
+  fill: #30261f !important;
+  color: #30261f !important;
+  opacity: 1 !important;
+}
+
+/* Don’t inherit washed cream text onto header chips from the teal bar. */
+#logPage .log-bar > *,
+#overviewPage .overview-top > *,
+#sleepPage .overview-top > * {
+  color: inherit;
+}
+
+#logPage .log-bar .home-btn,
+#logPage .log-bar .settings-btn,
+#logPage .log-bar .overview-btn,
+#logPage .log-bar .icon-btn,
+#logPage .log-bar .log-date,
+#overviewPage .overview-top .home-btn,
+#overviewPage .overview-top .settings-btn,
+#overviewPage .overview-top .icon-btn,
+#sleepPage .overview-top .home-btn,
+#sleepPage .overview-top .settings-btn,
+#sleepPage .overview-top .icon-btn,
+#settings .sheet-head .home-btn {
+  color: #30261f !important;
 }
 
 .range-tabs {
@@ -8784,7 +8838,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 133;
+const APP_VERSION = 134;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
