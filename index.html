@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="173">
+  <meta name="trackle-build" content="174">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2918,8 +2918,26 @@ p,
   margin-left: auto;
 }
 
+#settings .home-btn.sheet-home,
 #settings .btn.sheet-home {
   width: 100%;
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+
+#settings .sheet-head .home-btn {
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
 }
 
 /* ========== Home + Settings: one type system ========== */
@@ -3359,7 +3377,7 @@ p,
 }
 
 #logPage .save-dock .btn:not(.ghost),
-#settings .btn:not(.ghost):not(.secondary) {
+#settings .btn:not(.ghost):not(.secondary):not(.sheet-home):not(.home-btn) {
   color: #fff !important;
   background: var(--salmon) !important;
 }
@@ -3589,10 +3607,15 @@ html[data-theme="dark"] #logPage .log-date,
 html[data-theme="dark"] #overviewPage .home-btn,
 html[data-theme="dark"] #sleepPage .home-btn,
 html[data-theme="dark"] #settings .home-btn,
-html[data-theme="dark"] #settings .btn.sheet-home {
+html[data-theme="dark"] #settings .home-btn.sheet-home,
+html[data-theme="dark"] #settings .btn.sheet-home,
+html[data-theme="dark"] #settings .sheet-head .home-btn {
   background: #1c2e34 !important;
+  background-color: #1c2e34 !important;
   color: #e8e2d6 !important;
-  border-color: #3d555c !important;
+  border: 1.5px solid #e8e2d6 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 html[data-theme="dark"] #settings .chip.on,
@@ -3606,7 +3629,7 @@ html[data-theme="dark"] #logPage .quick-chip.period-chip.period-on {
 }
 
 html[data-theme="dark"] #logPage .save-dock .btn:not(.ghost),
-html[data-theme="dark"] #settings .btn:not(.ghost):not(.secondary) {
+html[data-theme="dark"] #settings .btn:not(.ghost):not(.secondary):not(.sheet-home):not(.home-btn) {
   background: #d48880 !important;
   color: #121f24 !important;
   border-color: #e8e2d6 !important;
@@ -3651,6 +3674,22 @@ html[data-theme="dark"] #settings .feel-board .group-head .grip {
 #logPage .log-bar .cog-btn {
   width: 40px !important;
   height: 36px !important;
+}
+
+/* Settings Home: one black outline only (no double ring / primary btn stack) */
+#settings .sheet-head .home-btn,
+#settings .home-btn.sheet-home,
+#settings .btn.sheet-home {
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  border-radius: 14px !important;
 }
 
 </style>
@@ -9986,7 +10025,7 @@ function renderSettings() {
     message,
     ...pane.filter(Boolean),
     h('button', {
-      class: 'btn sheet-home',
+      class: 'home-btn sheet-home',
       type: 'button',
       text: 'Home',
       onClick: goHome
@@ -10002,7 +10041,7 @@ function renderSettings() {
   bindGroupDrag(feelBoard, onFeelBoardChange);
 }
 
-const APP_VERSION = 173;
+const APP_VERSION = 174;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
