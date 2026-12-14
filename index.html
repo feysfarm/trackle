@@ -45,7 +45,8 @@
   /* Exact dialable header pad — not max()'d with env(safe-area) (~47px on iPhone). */
   --sat: 25px;
   --sab: max(12px, env(safe-area-inset-bottom, 0px));
-  --serif: "Futura", "Avenir Next", "Segoe UI", sans-serif;
+  /* One family everywhere — display + UI share the same stack. */
+  --serif: "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -2679,14 +2680,21 @@ p,
   width: 100%;
 }
 
-/* On-teal copy matches chip cream exactly (no washed rgba / soft teal). */
-#booting,
-#setup .steps,
-#setup .lede,
-#setup .hint,
-#setup label.field,
-#tour .steps,
-#tour .lede,
+/* ========== Home + Settings: one type system ========== */
+#logPage,
+#logPage button,
+#logPage input,
+#logPage select,
+#logPage textarea,
+#settings,
+#settings button,
+#settings input,
+#settings select,
+#settings textarea {
+  font-family: var(--sans) !important;
+}
+
+/* Cream on teal */
 #logPage .day-block h1,
 #logPage .day-block .sub,
 #logPage .day-block .backup,
@@ -2695,31 +2703,129 @@ p,
 #logPage .group-toggle,
 #logPage .dial-hint,
 #logPage .period-note,
+#settings .sheet-head h2 {
+  color: #fff9ef !important;
+}
+
+/* Espresso on cream (no soft teal-gray) */
+#logPage .dial-grid,
+#logPage .dial-grid .dial-name,
+#logPage .dial-core,
+#logPage .save-dock,
+#logPage .quick-chip,
+#logPage .chip,
+#settings .sheet-body,
+#settings .opt-card,
+#settings .opt-head,
+#settings .opt-title,
+#settings .opt-chev,
+#settings .opt-body,
+#settings .opt-body p,
+#settings .also,
+#settings .setting-row,
+#settings .setting-row .name,
+#settings .emotion-row,
+#settings .emotion-row .name,
+#settings .chip,
+#settings .btn.ghost,
+#settings .btn.secondary,
+#settings .link-quiet,
+#settings input,
+#settings select,
+#settings textarea,
+#settings .error {
+  color: #30261f !important;
+}
+
+#settings .btn:not(.ghost):not(.secondary) {
+  color: #fff !important;
+}
+
+#settings .link-danger {
+  color: #ce766c !important;
+}
+
+/* Shared scale */
+#logPage .day-block h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+#settings .sheet-head h2 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+#logPage .day-block .sub,
+#logPage .day-block .backup,
+#logPage .dial-hint,
+#settings .opt-body p,
+#settings .sheet-body > p,
+#settings .setting-row .name,
+#settings .emotion-row .name {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#logPage .also,
+#logPage .quick-label,
+#logPage .group-toggle,
+#settings .also,
+#settings .opt-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#logPage .dial-name,
+#logPage .quick-chip,
+#settings .chip {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#logPage .log-date,
+#logPage .overview-btn,
+#settings .home-btn,
+#settings .settings-tabs .chip {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#logPage .dial-core {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* Keep Summary on-teal cream too (same ink). */
 #overviewPage .overview-top h1,
 #overviewPage #dayScore,
 #overviewPage .summary,
 #overviewPage .chart-view-tabs button,
 #overviewPage .month-label,
-#overviewPage .phase-note,
 #sleepPage .overview-top h1,
-#settings .sheet-head h2,
+#booting,
+#setup .steps,
+#setup .lede,
 .shell > .lede {
   color: #fff9ef !important;
+  font-family: var(--sans) !important;
 }
 
-/* Cream surfaces keep espresso — not the on-teal cream ink. */
-#overviewPage .summary-breakdown .also,
 #overviewPage .summary-breakdown,
-#settings .also,
-#settings .opt-card,
-#settings .sheet-body,
-.marks-rail,
-.dial-grid .dial-name {
+#overviewPage .summary-breakdown .also,
+.marks-rail {
   color: #30261f !important;
-}
-
-#settings .also {
-  color: #30261f !important;
+  font-family: var(--sans) !important;
 }
 
 </style>
@@ -8957,7 +9063,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 147;
+const APP_VERSION = 148;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
