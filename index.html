@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="174">
+  <meta name="trackle-build" content="175">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1416,19 +1416,42 @@ html[data-theme="dark"] #sleepPage .overview-top {
 
 .group-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   align-items: center;
+  justify-content: center;
   margin: 16px 0 6px;
 }
 
 .group-name {
-  flex: 1;
-  min-width: 140px;
+  flex: 1 1 auto;
+  min-width: 0;
   width: auto;
   height: 40px;
   font-family: var(--serif);
   font-size: 18px;
+}
+
+.group-move {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  background: #fff9ef;
+  color: #000000;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.group-move:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .sheet-body h3, h2.group-title {
@@ -3072,14 +3095,44 @@ p,
   color: #fff9ef !important;
 }
 
-/* Group name + sample/tone chip next to it: cream chip, black text */
+/* Group name bubble: centered, fully visible, no truncation */
+#settings .feel-board .group-head {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
 #settings .feel-board .group-name {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 8ch !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 40px !important;
   color: #000000 !important;
   font-weight: 700 !important;
+  font-size: 15px !important;
+  text-align: center !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  field-sizing: content;
   background: #fff9ef !important;
   border: 1.5px solid #000000 !important;
-  border-radius: 14px;
-  padding: 8px 12px;
+  border-radius: 999px !important;
+  padding: 8px 16px !important;
+}
+
+#settings .feel-board .group-move {
+  background: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+}
+
+#settings .feel-board .group-head .grip {
+  display: none !important;
 }
 
 #settings .btn:not(.ghost):not(.secondary) {
@@ -3648,12 +3701,11 @@ html[data-theme="dark"] .flash-bubble {
   color: #121f24 !important;
 }
 
-#settings .feel-board .group-head .grip {
-  color: #d4e0dc;
-}
-
-html[data-theme="dark"] #settings .feel-board .group-head .grip {
-  color: #a8b4b0 !important;
+html[data-theme="dark"] #settings .feel-board .group-name,
+html[data-theme="dark"] #settings .feel-board .group-move {
+  background: #1c2e34 !important;
+  color: #e8e2d6 !important;
+  border-color: #3d555c !important;
 }
 
 /* Home header lock: compact Today + smaller Summary with gap from day nav */
@@ -9250,7 +9302,7 @@ function renderSettings() {
   const appearance = [];
   track.push(
     h('h3', { text: 'Groups and feelings' }),
-    dismissibleGuide('groups', 'Rename a group, add one, or delete it. Drag a group or feeling by the handle to reorder. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'),
+    dismissibleGuide('groups', 'Rename a group, add one, or delete it. Use the arrows beside a group name to reorder categories. Drag a feeling by the handle to move it. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'),
     h('div', { class: 'add-row' }, [
       groupNameInput,
       h('button', {
@@ -9286,24 +9338,46 @@ function renderSettings() {
       type: 'text',
       maxlength: '32',
       value: group.name,
+      size: String(Math.max(8, (group.name || '').length + 2)),
       'aria-label': `Name for ${group.name}`
     });
+    const syncGroupSize = () => {
+      groupLabel.size = Math.max(8, (groupLabel.value || '').length + 2);
+    };
+    groupLabel.addEventListener('input', syncGroupSize);
     groupLabel.addEventListener('change', () => {
       const name = groupLabel.value.trim().replace(/\s+/g, ' ').slice(0, 32);
       if (!name || state.groups.some((item) => item.id !== group.id && item.name.toLowerCase() === name.toLowerCase())) {
         groupLabel.value = group.name;
+        syncGroupSize();
         if (name) message.textContent = `${name} is already a group.`;
         return;
       }
       group.name = name;
+      syncGroupSize();
       message.textContent = '';
       persist();
       renderMain();
     });
     const section = h('section', { class: 'feel-group', 'data-group': group.id }, [
       h('div', { class: 'group-head' }, [
-        h('button', { class: 'grip', type: 'button', 'aria-label': `Drag group ${group.name}` }),
+        h('button', {
+          class: 'group-move group-move-down',
+          type: 'button',
+          text: '↓',
+          'aria-label': `Move ${group.name} down`,
+          disabled: state.groups.length < 2,
+          onClick: () => moveGroup(group.id, 1)
+        }),
         groupLabel,
+        h('button', {
+          class: 'group-move group-move-up',
+          type: 'button',
+          text: '↑',
+          'aria-label': `Move ${group.name} up`,
+          disabled: state.groups.length < 2,
+          onClick: () => moveGroup(group.id, -1)
+        }),
         state.groups.length > 1 ? h('button', {
           class: 'link-danger',
           type: 'button',
@@ -10038,10 +10112,9 @@ function renderSettings() {
     renderMain();
   };
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
-  bindGroupDrag(feelBoard, onFeelBoardChange);
 }
 
-const APP_VERSION = 174;
+const APP_VERSION = 175;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
