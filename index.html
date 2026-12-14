@@ -28,10 +28,10 @@
 :root {
   /* Atomic Age L2 */
   --paper: #488088;
-  --paper-2: #fcf4e4;
+  --paper-2: #fff9ef;
   --ink: #2a241f;
-  --ink-cream: #fcf4e4;
-  --fill: #e8dfc8;
+  --ink-cream: #fff9ef;
+  --fill: #f4ecdc;
   --soft: #5f7878;
   --line: #5a868a;
   --danger: #ce766c;
@@ -39,7 +39,7 @@
   --teal: #488088;
   --teal-deep: #2a5862;
   --sage: #8ca88a;
-  --cream: #fcf4e4;
+  --cream: #fff9ef;
   --mustard: #ba9648;
   --espresso: #30261f;
   /* iPhone standalone / notch: never trust a 0 inset under black-translucent. */
@@ -1096,7 +1096,7 @@ input[type="range"].scale::-moz-range-thumb {
   left: 0;
   z-index: 2;
   display: block;
-  background: #fcf4e4;
+  background: #fff9ef;
 }
 
 #chart, #laneNames {
@@ -1691,7 +1691,7 @@ h2.group-title, h3.group-title {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior: contain;
-  background: #fcf4e4 !important;
+  background: #fff9ef !important;
   border: 1.5px solid #30261f !important;
   border-radius: 14px;
   color: #30261f !important;
@@ -1720,7 +1720,7 @@ h2.group-title, h3.group-title {
 #overviewPage .summary-breakdown .moment {
   text-align: left;
   color: #30261f !important;
-  background: #fcf4e4;
+  background: #fff9ef;
 }
 
 #overviewPage .summary-breakdown .breakdown-row .detail,
@@ -1736,7 +1736,7 @@ h2.group-title, h3.group-title {
 .legend,
 .phase-key,
 .factor-key:not(:empty) {
-  background: #fcf4e4 !important;
+  background: #fff9ef !important;
   border: 1.5px solid #30261f;
   border-radius: 14px;
   color: #30261f !important;
@@ -2030,8 +2030,8 @@ p,
 
 .home-btn, .settings-btn, .overview-btn, .icon-btn,
 .log-bar .log-date, .log-bar .cog-btn {
-  background: #fcf4e4 !important;
-  background-color: #fcf4e4 !important;
+  background: #fff9ef !important;
+  background-color: #fff9ef !important;
   color: #30261f !important;
   border: 1.5px solid #30261f !important;
   border-radius: 14px !important;
@@ -2377,7 +2377,7 @@ p,
 .marks-rail {
   margin: 4px 16px 10px;
   padding: 8px 12px 10px;
-  background: #fcf4e4 !important;
+  background: #fff9ef !important;
   border: 1.5px solid #30261f !important;
   border-radius: 14px;
   color: #30261f !important;
@@ -2402,7 +2402,7 @@ p,
   font-size: 11px;
   padding: 4px 8px;
   min-height: 0;
-  background: #fcf4e4 !important;
+  background: #fff9ef !important;
   color: #30261f !important;
   border: 1.5px solid #30261f !important;
 }
@@ -2588,7 +2588,7 @@ p,
 }
 
 #settings .opt-card .opt-card {
-  background: #f3ecda;
+  background: #fff3e3;
   border: 1.5px solid var(--espresso);
 }
 
@@ -2626,7 +2626,7 @@ p,
 }
 
 #settings .chip {
-  background: #f3ecda;
+  background: #fff3e3;
   color: var(--espresso);
   border-color: var(--espresso);
 }
@@ -2639,7 +2639,7 @@ p,
 #settings input,
 #settings select,
 #settings textarea {
-  background: #fffdf6;
+  background: #fffcf7;
   color: var(--espresso);
   border: 1.5px solid var(--espresso);
 }
@@ -4817,7 +4817,7 @@ function drawAxisStrip() {
   prepareCanvas(strip, width, info.height, dpr);
   const ctx = strip.getContext('2d');
   const rootStyle = getComputedStyle(document.documentElement);
-  const paper = rootStyle.getPropertyValue('--cream').trim() || rootStyle.getPropertyValue('--paper-2').trim() || '#fcf4e4';
+  const paper = rootStyle.getPropertyValue('--cream').trim() || rootStyle.getPropertyValue('--paper-2').trim() || '#fff9ef';
   const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
   const softColor = rootStyle.getPropertyValue('--espresso').trim() || '#30261f';
   const left = scroll.scrollLeft;
@@ -5299,7 +5299,7 @@ function drawChart() {
   const rootStyle = getComputedStyle(document.documentElement);
   const paper = rootStyle.getPropertyValue('--cream').trim()
     || rootStyle.getPropertyValue('--paper-2').trim()
-    || '#fcf4e4';
+    || '#fff9ef';
   const inkColor = rootStyle.getPropertyValue('--espresso').trim()
     || rootStyle.getPropertyValue('--ink').trim()
     || '#30261f';
@@ -5507,7 +5507,7 @@ function drawChart() {
       if (w <= 1) return;
       ctx.fillRect(x, sy, w, sh);
       if (w > 40) {
-        ctx.fillStyle = '#fcf4e4';
+        ctx.fillStyle = '#fff9ef';
         ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -8883,7 +8883,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 135;
+const APP_VERSION = 136;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
