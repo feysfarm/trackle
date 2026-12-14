@@ -8,6 +8,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackle">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
   <title>Trackle</title>
   <meta property="og:type" content="website">
   <meta property="og:title" content="Trackle">
@@ -21,6 +23,8 @@
   <meta name="twitter:title" content="Trackle">
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta name="trackle-build" content="163">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3170,6 +3174,21 @@ p,
 }
 
 </style>
+  <script>
+    // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.addEventListener('message', function (event) {
+        if (!event.data || event.data.type !== 'TRACKLE_RELOAD') return;
+        var key = 'trackle.reload.' + event.data.build;
+        try { if (sessionStorage.getItem(key) === '1') return; sessionStorage.setItem(key, '1'); } catch (e) {}
+        location.reload();
+      });
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (reg) { reg.update(); });
+      });
+    })();
+  </script>
 </head>
 <body>
   <div class="shell">
@@ -9396,7 +9415,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 162;
+const APP_VERSION = 163;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10200,25 +10219,30 @@ async function init() {
     showStep(setupStep);
   }
   if ('serviceWorker' in navigator) {
-    // Drop ancient cache-first workers, then install the current network-first SW.
-    caches.keys().then((keys) => Promise.all(keys.map((key) => {
-      if (key === `mood-cycle-v${APP_VERSION}`) return null;
-      return caches.delete(key);
-    }))).catch(() => {});
-    navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`)
-      .then((reg) => reg.update())
-      .catch(() => {});
-  }
-  checkForUpdate();
-  if ('serviceWorker' in navigator) {
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const reloadOnce = () => {
       if (reloaded) return;
       reloaded = true;
+      const key = `trackle.reload.${APP_VERSION}`;
+      try {
+        if (sessionStorage.getItem(key) === '1') return;
+        sessionStorage.setItem(key, '1');
+      } catch { /* still reload */ }
       location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'TRACKLE_RELOAD') reloadOnce();
     });
-    navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
+    // Wipe every old cache, then register both plain and versioned SW URLs so stuck PWAs update.
+    caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))).catch(() => {});
+    navigator.serviceWorker.getRegistrations().then(async (regs) => {
+      await Promise.all(regs.map((reg) => reg.update().catch(() => {})));
+      await navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`).then((reg) => reg.update()).catch(() => {});
+      await navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
+    }).catch(() => {});
   }
+  checkForUpdate();
   prepareBlankShare().catch(() => {});
   loadPublicSample().catch(() => {});
   loadAwayLink().catch(() => {});

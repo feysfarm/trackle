@@ -1,42 +1,51 @@
-const CACHE = 'mood-cycle-v162';
-const FILES = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
-  './version.txt'
-];
+const CACHE = 'mood-cycle-v163';
+const BUILD = 163;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.map((key) => (key === CACHE ? null : caches.delete(key)))))
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((clients) => {
+        clients.forEach((client) => client.postMessage({ type: 'TRACKLE_RELOAD', build: BUILD }));
+      })
   );
 });
 
-// Network-first so GitHub Pages updates are not trapped behind an old cache.
+// Network-only for navigations / HTML so phones never stick on a cached shell.
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
   if (url.pathname === '/sync' || url.pathname === '/private-url' || url.pathname === '/share-url') return;
+
+  const accept = event.request.headers.get('accept') || '';
+  const isNav = event.request.mode === 'navigate'
+    || accept.includes('text/html')
+    || /\/(index\.html)?$/.test(url.pathname)
+    || url.pathname.endsWith('/version.txt')
+    || url.pathname.endsWith('/sw.js');
+
+  if (isNav) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok) {
+        if (response.ok && event.request.url.startsWith(self.location.origin)) {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html') || caches.match('./')))
+      .catch(() => caches.match(event.request))
   );
 });
