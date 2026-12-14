@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="167">
+  <meta name="trackle-build" content="168">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1922,9 +1922,34 @@ p,
 .dial:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .dial-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 2px 0 6px;
   font-size: 12px;
   color: var(--soft);
+}
+
+.dial-hint-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dial-hint-close {
+  appearance: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #000000;
+  border-radius: 999px;
+  background: #fff9ef;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .theme-choice { display: flex; gap: 6px; }
@@ -2402,6 +2427,16 @@ p,
   color: #fff9ef !important;
 }
 
+#logPage .dial-hint-text {
+  color: #fff9ef !important;
+}
+
+#logPage .dial-hint-close {
+  background: #fff9ef !important;
+  color: #000000 !important;
+  border: 1.5px solid #000000 !important;
+}
+
 .btn {
   background: var(--salmon);
   border: 1.5px solid var(--espresso);
@@ -2609,7 +2644,7 @@ p,
 }
 
 #logPage .dial-hint {
-  margin: 0 0 4px;
+  margin: 0 12px 4px;
   font-size: 11px;
 }
 
@@ -7402,7 +7437,20 @@ function renderLog() {
   const nodes = [];
   if (!hintSeen) {
     dialHintShown = true;
-    nodes.push(h('p', { class: 'dial-hint', text: 'Hold a circle, then pull down to raise it.' }));
+    nodes.push(h('div', { class: 'dial-hint' }, [
+      h('span', { class: 'dial-hint-text', text: 'Hold a circle, then pull down to raise it.' }),
+      h('button', {
+        class: 'dial-hint-close',
+        type: 'button',
+        text: '×',
+        'aria-label': 'Dismiss hint',
+        onClick: () => {
+          try { localStorage.setItem('trackle.dialHint', '1'); } catch { /* hides for this visit */ }
+          dialHintShown = false;
+          renderLog();
+        }
+      })
+    ]));
   }
   for (const group of activeGroups()) {
     const items = state.emotions.filter((emotion) => emotionGroup(emotion) === group.id);
@@ -9518,7 +9566,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 167;
+const APP_VERSION = 168;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
