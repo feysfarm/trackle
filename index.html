@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="170">
+  <meta name="trackle-build" content="171">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3610,6 +3610,14 @@ html[data-theme="dark"] .flash-bubble {
   color: #121f24 !important;
 }
 
+#settings .feel-board .group-head .grip {
+  color: #d4e0dc;
+}
+
+html[data-theme="dark"] #settings .feel-board .group-head .grip {
+  color: #a8b4b0 !important;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -4307,12 +4315,85 @@ function moveFeeling(list, id, group, beforeId) {
   list.splice(0, list.length, ...rest);
 }
 
+function reorderGroups(fromId, beforeId) {
+  const from = state.groups.findIndex((group) => group.id === fromId);
+  if (from < 0) return;
+  const [group] = state.groups.splice(from, 1);
+  let to = beforeId ? state.groups.findIndex((item) => item.id === beforeId) : state.groups.length;
+  if (to < 0) to = state.groups.length;
+  state.groups.splice(to, 0, group);
+  sortByGroup(state.emotions);
+}
+
+function bindGroupDrag(board, commit) {
+  board.querySelectorAll('.group-head .grip').forEach((grip) => {
+    grip.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      event.preventDefault();
+      const section = grip.closest('[data-group]');
+      if (!section || !board.contains(section)) return;
+      const rect = section.getBoundingClientRect();
+      const ghost = section.cloneNode(true);
+      ghost.classList.add('feel-ghost');
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      const host = board.closest('dialog') || document.body;
+      host.append(ghost);
+      section.classList.add('feel-source');
+      const scroller = board.closest('.sheet-body');
+      let spot = null;
+      const place = (x, y) => {
+        const hit = document.elementFromPoint(x, y);
+        const over = hit && hit.closest('[data-group]');
+        if (!over || !board.contains(over) || over.dataset.group === section.dataset.group) return null;
+        const box = over.getBoundingClientRect();
+        const before = y < box.top + box.height / 2;
+        const peers = [...board.querySelectorAll('[data-group]')].filter((item) => item.dataset.group !== section.dataset.group);
+        const index = peers.indexOf(over);
+        const beforeId = before ? over.dataset.group : (peers[index + 1] ? peers[index + 1].dataset.group : null);
+        return { beforeId, mark: over };
+      };
+      const clearMarks = () => board.querySelectorAll('.feel-drop').forEach((node) => node.classList.remove('feel-drop'));
+      const move = (ev) => {
+        if (ev.pointerId !== event.pointerId) return;
+        ev.preventDefault();
+        ghost.style.top = `${ev.clientY - (event.clientY - rect.top)}px`;
+        if (scroller) {
+          const bounds = scroller.getBoundingClientRect();
+          if (ev.clientY < bounds.top + 40) scroller.scrollTop -= 14;
+          else if (ev.clientY > bounds.bottom - 40) scroller.scrollTop += 14;
+        }
+        clearMarks();
+        spot = place(ev.clientX, ev.clientY);
+        if (spot && spot.mark) spot.mark.classList.add('feel-drop');
+      };
+      const finish = (ev) => {
+        if (ev.pointerId !== event.pointerId) return;
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', finish);
+        document.removeEventListener('pointercancel', finish);
+        ghost.remove();
+        section.classList.remove('feel-source');
+        clearMarks();
+        if (!spot) return;
+        reorderGroups(section.dataset.group, spot.beforeId);
+        commit();
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', finish);
+      document.addEventListener('pointercancel', finish);
+    });
+  });
+}
+
 function bindFeelDrag(board, list, commit) {
-  board.querySelectorAll('.grip').forEach((grip) => {
+  board.querySelectorAll('[data-feel] .grip').forEach((grip) => {
     grip.addEventListener('pointerdown', (event) => {
       if (event.button) return;
       event.preventDefault();
       const row = grip.closest('[data-feel]');
+      if (!row) return;
       const rect = row.getBoundingClientRect();
       const ghost = row.cloneNode(true);
       ghost.classList.add('feel-ghost');
@@ -9056,7 +9137,7 @@ function renderSettings() {
     groupsHintSeen ? null : h('div', { class: 'dismiss-hint groups-hint' }, [
       h('span', {
         class: 'dismiss-hint-text',
-        text: 'Rename a group, add one, or delete it. Drag a feeling by the handle to move it. Up and Down move the whole category. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'
+        text: 'Rename a group, add one, or delete it. Drag a group or feeling by the handle to reorder. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'
       }),
       h('button', {
         class: 'dismiss-hint-close',
@@ -9120,19 +9201,8 @@ function renderSettings() {
     });
     const section = h('section', { class: 'feel-group', 'data-group': group.id }, [
       h('div', { class: 'group-head' }, [
+        h('button', { class: 'grip', type: 'button', 'aria-label': `Drag group ${group.name}` }),
         groupLabel,
-        h('button', {
-          class: 'text-btn',
-          type: 'button',
-          text: 'Up',
-          onClick: () => moveGroup(group.id, -1)
-        }),
-        h('button', {
-          class: 'text-btn',
-          type: 'button',
-          text: 'Down',
-          onClick: () => moveGroup(group.id, 1)
-        }),
         state.groups.length > 1 ? h('button', {
           class: 'link-danger',
           type: 'button',
@@ -9221,7 +9291,7 @@ function renderSettings() {
       }
     }))));
   }
-  track.push(h('p', { text: 'Add a feeling at the bottom of its category. Up and Down move the whole category.' }));
+  track.push(h('p', { text: 'Add a feeling at the bottom of its category. Drag a group by its handle to reorder categories.' }));
 
   meds.push(h('p', { text: 'Add each medicine you are taking, and the dose. This list stays here in Settings.' }));
   for (const medication of state.medications) {
@@ -9863,14 +9933,16 @@ function renderSettings() {
     })
   );
   if (settingsPane === 'options' && editingBand && settingsOpen.has('events')) bandName.scrollIntoView({ block: 'center' });
-  bindFeelDrag(feelBoard, state.emotions, () => {
+  const onFeelBoardChange = () => {
     persist();
     renderSettings();
     renderMain();
-  });
+  };
+  bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
+  bindGroupDrag(feelBoard, onFeelBoardChange);
 }
 
-const APP_VERSION = 170;
+const APP_VERSION = 171;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
