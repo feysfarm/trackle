@@ -2502,7 +2502,7 @@ p,
   font-size: 11px;
 }
 
-/* Quick Actions label→chips: margin-bottom 1 + host gap 6 + chips padding-top 2 = 9px */
+/* Quick Actions label→chips tuned below for #quickTop */
 #logPage .also.quick-label {
   margin: 4px 0 1px !important;
 }
@@ -2530,12 +2530,18 @@ p,
   padding-bottom: 0 !important;
 }
 
+/* Before: Today→QA 10px. After: 20px. */
 #logPage:has(#quickTop:not(:empty)) #quickTop {
-  margin-top: 10px;
+  margin-top: 20px;
 }
 
 #logPage #quickTop .also.quick-label {
   margin-top: 0 !important;
+}
+
+/* Before: QA→chips 9px (mb1+gap6+pt2). After: 14px (mb6+gap6+pt2). */
+#logPage #quickTop .also.quick-label {
+  margin-bottom: 6px !important;
 }
 
 #logPage .dial-hint {
@@ -2730,11 +2736,37 @@ p,
 #settings .btn.ghost,
 #settings .btn.secondary,
 #settings .link-quiet,
-#settings input,
-#settings select,
-#settings textarea,
+#settings .opt-card input,
+#settings .opt-card select,
+#settings .opt-card textarea,
 #settings .error {
   color: #30261f !important;
+}
+
+/*
+  Settings emotion labels live on TEAL (feel-board is not wrapped in opt-card).
+  Actual nodes: #settings .feel-board .setting-row[data-feel] > span.name
+*/
+#settings .feel-board .setting-row .name,
+#settings .feel-board .setting-row[data-feel] .name {
+  color: #fff9ef !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#settings .feel-board .feel-empty,
+#settings .feel-board .group-name,
+#settings .feel-board .text-btn,
+#settings .feel-board .group-head {
+  color: #fff9ef !important;
+}
+
+#settings .feel-board .group-name {
+  font-weight: 700 !important;
+  background: transparent;
+  border-color: rgba(255, 249, 239, 0.45);
 }
 
 #settings .btn:not(.ghost):not(.secondary) {
@@ -9063,7 +9095,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 148;
+const APP_VERSION = 149;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -9866,9 +9898,18 @@ async function init() {
     $('app').hidden = true;
     showStep(setupStep);
   }
-  
+  if ('serviceWorker' in navigator) {
+    // Drop ancient cache-first workers, then install the current network-first SW.
+    caches.keys().then((keys) => Promise.all(keys.map((key) => {
+      if (key === `mood-cycle-v${APP_VERSION}`) return null;
+      return caches.delete(key);
+    }))).catch(() => {});
+    navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`)
+      .then((reg) => reg.update())
+      .catch(() => {});
+  }
   checkForUpdate();
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+  if ('serviceWorker' in navigator) {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloaded) return;
