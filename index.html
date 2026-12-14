@@ -43,7 +43,7 @@
   --mustard: #ba9648;
   --espresso: #30261f;
   /* iPhone standalone / notch: never trust a 0 inset under black-translucent. */
-  --sat: max(50px, env(safe-area-inset-top, 0px));
+  --sat: max(20px, env(safe-area-inset-top, 0px));
   --sab: max(12px, env(safe-area-inset-bottom, 0px));
   --serif: "Futura", "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
@@ -416,7 +416,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding-top: calc(var(--sat) + 8px);
+  padding-top: var(--sat);
   padding-right: 12px;
   padding-bottom: 8px;
   padding-left: 12px;
@@ -779,7 +779,7 @@ textarea {
 
 .overview-top {
   align-items: center;
-  padding-top: calc(var(--sat) + 8px);
+  padding-top: var(--sat);
   padding-right: 14px;
   padding-bottom: 8px;
   padding-left: 14px;
@@ -976,7 +976,7 @@ input[type="range"].scale::-moz-range-thumb {
 @media (orientation: landscape) {
   .shell { width: 100%; }
   #overviewPage .overview-top {
-    padding-top: calc(var(--sat) + 6px);
+    padding-top: var(--sat);
     padding-bottom: 6px;
   }
   #overviewPage .overview-top h1 { font-size: 18px; }
@@ -1212,7 +1212,7 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   align-items: center;
   gap: 12px;
   flex: none;
-  padding: calc(var(--sat) + 10px) 16px 10px;
+  padding: var(--sat) 16px 10px;
   background: var(--paper);
   z-index: 1;
 }
@@ -2017,8 +2017,8 @@ p,
   position: relative;
   z-index: 2;
   background: #488088;
-  /* Floor at 50px so chips clear the clock/notch even when inset reports 0. */
-  padding-top: calc(var(--sat) + 8px) !important;
+  /* 20px floor; real safe-area when larger. */
+  padding-top: var(--sat) !important;
   padding-bottom: 8px;
 }
 
@@ -8883,7 +8883,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 136;
+const APP_VERSION = 137;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -9642,7 +9642,7 @@ function syncSafeArea() {
   const top = parseFloat(style.paddingTop) || 0;
   const bottom = parseFloat(style.paddingBottom) || 0;
   probe.remove();
-  const sat = Math.max(50, Math.round(top));
+  const sat = Math.max(20, Math.round(top));
   const sab = Math.max(12, Math.round(bottom));
   document.documentElement.style.setProperty('--sat', `${sat}px`);
   document.documentElement.style.setProperty('--sab', `${sab}px`);
