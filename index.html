@@ -43,7 +43,7 @@
   --mustard: #ba9648;
   --espresso: #30261f;
   /* iPhone standalone / notch: never trust a 0 inset under black-translucent. */
-  --sat: max(10px, env(safe-area-inset-top, 0px));
+  --sat: max(12px, env(safe-area-inset-top, 0px));
   --sab: max(12px, env(safe-area-inset-bottom, 0px));
   --serif: "Futura", "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
@@ -2017,7 +2017,7 @@ p,
   position: relative;
   z-index: 2;
   background: #488088;
-  /* 10px floor; real safe-area when larger. */
+  /* 12px floor; real safe-area when larger. */
   padding-top: var(--sat) !important;
   padding-bottom: 8px;
 }
@@ -8883,7 +8883,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 138;
+const APP_VERSION = 139;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -9642,7 +9642,7 @@ function syncSafeArea() {
   const top = parseFloat(style.paddingTop) || 0;
   const bottom = parseFloat(style.paddingBottom) || 0;
   probe.remove();
-  const sat = Math.max(10, Math.round(top));
+  const sat = Math.max(12, Math.round(top));
   const sab = Math.max(12, Math.round(bottom));
   document.documentElement.style.setProperty('--sat', `${sat}px`);
   document.documentElement.style.setProperty('--sab', `${sab}px`);
