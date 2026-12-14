@@ -1,4 +1,4 @@
-const CACHE = 'mood-cycle-v149';
+const CACHE = 'mood-cycle-v150';
 const FILES = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.map((key) => (key === CACHE ? null : caches.delete(key)))))
       .then(() => self.clients.claim())
   );
 });

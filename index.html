@@ -3147,7 +3147,7 @@ const STORAGE_KEY = trying ? 'moodCycle.try' : 'moodCycle.v1';
 const DRAFT_KEY = trying ? 'moodCycle.setup.try' : 'moodCycle.setup';
 const CLOUD = 'https://jsonstorage.com';
 const PALETTE = ['#ce766c', '#ba9648', '#8ca88a', '#488088', '#7a6a88', '#b07a58', '#6a8e78', '#8a5a68'];
-// Atomic Age L2: richer chroma, muted (not neon). Home dials + Summary lines share these.
+// Atomic Age L2: distinct per-emotion hues with enough chroma for dials + Settings swatches.
 const BASIC_FEELINGS = [
   ['Depressed', '#3d5c74', 'negative'],
   ['Happy', '#8ca88a', 'positive'],
@@ -3325,7 +3325,7 @@ function hexAlpha(value, alpha) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-// Dial rings use the same hex as Summary lines (L2 palette already tuned).
+// Dial rings use the same solid hex as Settings swatches (no alpha wash).
 function punchColor(value) {
   return cleanColor(value);
 }
@@ -6983,6 +6983,7 @@ function renderLog() {
       const current = composer.ratings[emotion.id];
       let value = current == null || current === '' ? 0 : Number(current);
       if (!Number.isFinite(value)) value = 0;
+      // Same solid hex Settings shows in the swatch — opaque ring, light unused track.
       const color = punchColor(emotion.color);
       const core = h('span', { class: 'dial-core' });
       const dial = h('div', {
@@ -6994,8 +6995,8 @@ function renderLog() {
         'aria-valuemax': '10'
       }, [core]);
       dial.style.setProperty('--c', color);
-      dial.style.setProperty('--t', hexAlpha(color, 0.65));
-      dial.style.setProperty('--track', hexAlpha(color, 0.3));
+      dial.style.setProperty('--t', color);
+      dial.style.setProperty('--track', hexAlpha(color, 0.22));
       const paint = (n) => {
         dial.style.setProperty('--p', `${n * 10}%`);
         dial.setAttribute('aria-valuenow', String(n));
@@ -9095,7 +9096,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 149;
+const APP_VERSION = 150;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
