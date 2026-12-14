@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="171">
+  <meta name="trackle-build" content="172">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -7071,8 +7071,54 @@ function renderZoom() {
   renderMonthNav();
 }
 
+function guideDismissed(id) {
+  try {
+    if (localStorage.getItem(`trackle.guide.${id}`) === '1') return true;
+    const legacy = {
+      groups: 'trackle.groupsHint',
+      dial: 'trackle.dialHint',
+      chart: 'trackle.chartHint',
+      install: 'trackle.installHint'
+    }[id];
+    return !!(legacy && localStorage.getItem(legacy) === '1');
+  } catch {
+    return false;
+  }
+}
+
+function dismissGuide(id) {
+  try {
+    localStorage.setItem(`trackle.guide.${id}`, '1');
+    const legacy = {
+      groups: 'trackle.groupsHint',
+      dial: 'trackle.dialHint',
+      chart: 'trackle.chartHint',
+      install: 'trackle.installHint'
+    }[id];
+    if (legacy) localStorage.setItem(legacy, '1');
+  } catch { /* stays dismissed for this visit */ }
+}
+
+function dismissibleGuide(id, text) {
+  if (!text || guideDismissed(id)) return null;
+  return h('div', { class: 'dismiss-hint', 'data-guide': id }, [
+    h('span', { class: 'dismiss-hint-text', text }),
+    h('button', {
+      class: 'dismiss-hint-close',
+      type: 'button',
+      text: '×',
+      'aria-label': 'Dismiss hint',
+      onClick: () => {
+        dismissGuide(id);
+        if ($('settings') && $('settings').open) renderSettings();
+        else renderMain();
+      }
+    })
+  ]);
+}
+
 function chartHintDismissed() {
-  try { return localStorage.getItem('trackle.chartHint') === '1'; } catch { return false; }
+  return guideDismissed('chart');
 }
 
 function renderChartNote() {
@@ -7352,7 +7398,7 @@ function renderInstallHint() {
   const old = host.querySelector('.install-hint');
   const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   let dismissed = false;
-  try { dismissed = localStorage.getItem('trackle.installHint') === '1'; } catch { /* hint stays visible */ }
+  try { dismissed = guideDismissed('install'); } catch { /* hint stays visible */ }
   const phone = window.matchMedia('(pointer: coarse)').matches;
   if (installed || dismissed || !phone || location.protocol === 'file:') {
     if (old) old.remove();
@@ -7369,7 +7415,7 @@ function renderInstallHint() {
       type: 'button',
       text: 'Got it',
       onClick: () => {
-        try { localStorage.setItem('trackle.installHint', '1'); } catch { /* it hides for this visit */ }
+        dismissGuide('install');
         hint.remove();
       }
     })
@@ -7797,20 +7843,18 @@ function renderLog() {
       }
     });
   });
-  let hintSeen = false;
-  try { hintSeen = localStorage.getItem('trackle.dialHint') === '1'; } catch { /* the hint shows */ }
   const nodes = [];
-  if (!hintSeen) {
+  if (!guideDismissed('dial')) {
     dialHintShown = true;
-    nodes.push(h('div', { class: 'dial-hint' }, [
-      h('span', { class: 'dial-hint-text', text: 'Hold a circle, then pull down to raise it.' }),
+    nodes.push(h('div', { class: 'dial-hint dismiss-hint' }, [
+      h('span', { class: 'dial-hint-text dismiss-hint-text', text: 'Hold a circle, then pull down to raise it.' }),
       h('button', {
-        class: 'dial-hint-close',
+        class: 'dial-hint-close dismiss-hint-close',
         type: 'button',
         text: '×',
         'aria-label': 'Dismiss hint',
         onClick: () => {
-          try { localStorage.setItem('trackle.dialHint', '1'); } catch { /* hides for this visit */ }
+          dismissGuide('dial');
           dialHintShown = false;
           renderLog();
         }
@@ -8055,18 +8099,18 @@ function renderSleep() {
   if (!host) return;
   const rows = sleepRows();
   const nodes = [
-    h('p', { class: 'lede', text: sectionOn('sleep')
+    dismissibleGuide('sleepPageIntro', sectionOn('sleep')
       ? 'Fell asleep and Woke up mark the night. Crash marks the slump after waking.'
-      : 'Turn on Sleep in Settings, under Options. Then Fell asleep, Woke up, and Crash show on the log.' })
-  ];
+      : 'Turn on Sleep in Settings, under Options. Then Fell asleep, Woke up, and Crash show on the log.')
+  ].filter(Boolean);
   const events = cleanQuickLogs(state.quickLogs)
     .filter((item) => item.kind === 'asleep' || item.kind === 'wake' || item.kind === 'crash')
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 30);
   if (!rows.length) {
-    nodes.push(h('p', { text: events.length
+    nodes.push(dismissibleGuide('sleepPageEmpty', events.length
       ? 'A night shows here once a Fell asleep is followed by a Woke up.'
-      : 'Nothing logged yet. Tap Fell asleep and Woke up on the log.' }));
+      : 'Nothing logged yet. Tap Fell asleep and Woke up on the log.'));
   } else {
     const average = Math.round(rows.reduce((sum, row) => sum + row.sleepMin, 0) / rows.length);
     nodes.push(h('p', { class: 'also', text: `Average sleep ${hoursLabel(average)} over ${rows.length} night${rows.length === 1 ? '' : 's'}.` }));
@@ -8873,7 +8917,7 @@ function renderSettings() {
     periodChanged();
   });
   const blocks = [
-    h('p', { text: 'Add your last period. Each period you log after that teaches Trackle your real cycle, and the average of your recent cycles replaces the length you typed.' }),
+    dismissibleGuide('periodIntro', 'Add your last period. Each period you log after that teaches Trackle your real cycle, and the average of your recent cycles replaces the length you typed.'),
     periodsSorted().length ? h('p', { text: cycleSummary() }) : null,
     h('label', { class: 'field', text: 'Last period started' }, [lastStartInput]),
     h('label', { class: 'field', text: 'Last period ended' }, [lastEndInput]),
@@ -8954,7 +8998,7 @@ function renderSettings() {
         }
       })
     ]) : null,
-    trackPeriod() && showOvulation() ? h('p', { text: 'Ovulation is placed 14 days before the next period start, with the day on either side.' }) : null,
+    trackPeriod() && showOvulation() ? dismissibleGuide('ovulationIntro', 'Ovulation is placed 14 days before the next period start, with the day on either side.') : null,
     trackPeriod() && showOvulation() ? h('div', { class: 'setting-row' }, [
       h('span', { class: 'name', text: 'Remind me before ovulation' }),
       h('button', {
@@ -8993,7 +9037,7 @@ function renderSettings() {
     }) : null
   ];
   const history = [
-    trackPeriod() ? h('p', { text: `Add an earlier start here if you want the cycle to learn from it. Change a start or an end if a date was wrong. The button on the log still marks today and ends that period after ${periodDays()} days.` }) : null,
+    trackPeriod() ? dismissibleGuide('periodHistoryIntro', `Add an earlier start here if you want the cycle to learn from it. Change a start or an end if a date was wrong. The button on the log still marks today and ends that period after ${periodDays()} days.`) : null,
     trackPeriod() ? h('label', { class: 'field', text: 'Period started on' }, [pastDate]) : null,
     trackPeriod() ? h('button', {
       class: 'btn secondary',
@@ -9062,7 +9106,7 @@ function renderSettings() {
   const eventRows = cleanBands(state.bands);
   const eventsBlocks = [];
   eventsBlocks.push(
-    h('p', { text: 'A visit, a work stretch, or anything else that might affect how you feel. It shades those dates on the chart. The time of day does not matter. A reminder, if you add one, repeats only when the event itself repeats.' }),
+    dismissibleGuide('eventsIntro', 'A visit, a work stretch, or anything else that might affect how you feel. It shades those dates on the chart. The time of day does not matter. A reminder, if you add one, repeats only when the event itself repeats.'),
     h('label', { class: 'field', text: 'Name' }, [bandName]),
     h('label', { class: 'field', text: 'Color' }, [bandColor]),
     h('label', { class: 'field', text: 'From' }, [bandStart]),
@@ -9072,7 +9116,7 @@ function renderSettings() {
     h('p', { class: 'also', text: 'Reminder' }),
     h('label', { class: 'field', text: 'Time' }, [eventRemindTime]),
     h('label', { class: 'field', text: 'Days before' }, [eventRemindDays]),
-    h('p', { text: 'Leave days blank if this event needs no reminder. Five days before at 9:00 reminds you at 9:00, five days ahead. A one-off reminds you once. A repeating event reminds you before every time it happens.' }),
+    dismissibleGuide('eventsRemind', 'Leave days blank if this event needs no reminder. Five days before at 9:00 reminds you at 9:00, five days ahead. A one-off reminds you once. A repeating event reminds you before every time it happens.'),
     h('div', { class: 'add-row' }, [
       h('button', {
         class: 'btn secondary',
@@ -9130,26 +9174,9 @@ function renderSettings() {
   const meds = [];
   const factorBlock = [];
   const appearance = [];
-  let groupsHintSeen = false;
-  try { groupsHintSeen = localStorage.getItem('trackle.groupsHint') === '1'; } catch { /* show hint */ }
   track.push(
     h('h3', { text: 'Groups and feelings' }),
-    groupsHintSeen ? null : h('div', { class: 'dismiss-hint groups-hint' }, [
-      h('span', {
-        class: 'dismiss-hint-text',
-        text: 'Rename a group, add one, or delete it. Drag a group or feeling by the handle to reorder. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'
-      }),
-      h('button', {
-        class: 'dismiss-hint-close',
-        type: 'button',
-        text: '×',
-        'aria-label': 'Dismiss hint',
-        onClick: () => {
-          try { localStorage.setItem('trackle.groupsHint', '1'); } catch { /* hides for this visit */ }
-          renderSettings();
-        }
-      })
-    ]),
+    dismissibleGuide('groups', 'Rename a group, add one, or delete it. Drag a group or feeling by the handle to reorder. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'),
     h('div', { class: 'add-row' }, [
       groupNameInput,
       h('button', {
@@ -9291,9 +9318,7 @@ function renderSettings() {
       }
     }))));
   }
-  track.push(h('p', { text: 'Add a feeling at the bottom of its category. Drag a group by its handle to reorder categories.' }));
-
-  meds.push(h('p', { text: 'Add each medicine you are taking, and the dose. This list stays here in Settings.' }));
+  meds.push(dismissibleGuide('medsIntro', 'Add each medicine you are taking, and the dose. This list stays here in Settings.'));
   for (const medication of state.medications) {
     const label = medication.dose ? `${medication.name} · ${medication.dose}` : medication.name;
     meds.push(h('div', { class: 'setting-row' }, [
@@ -9385,7 +9410,7 @@ function renderSettings() {
       ]));
     });
     nodes.push(
-      h('p', { class: 'also', text: 'Add a shortcut. It shows as a small button on the log.' }),
+      dismissibleGuide(`shortcutIntro.${group || 'custom'}`, 'Add a shortcut. It shows as a small button on the log.'),
       h('div', { class: 'add-row' }, [
         nameField,
         colorField,
@@ -9429,7 +9454,7 @@ function renderSettings() {
     );
     return nodes;
   };
-  factorBlock.push(h('p', { text: 'These are outside the feeling itself. Pain, money, and being alone start the list. On the chart they are dots, not another line.' }));
+  factorBlock.push(dismissibleGuide('factorsIntro', 'These are outside the feeling itself. Pain, money, and being alone start the list. On the chart they are dots, not another line.'));
   for (const factor of state.factors) {
     const swatch = h('i', { class: 'dot', style: `background:${cleanColor(factor.color)}` });
     factorBlock.push(h('div', { class: 'setting-row' }, [
@@ -9573,14 +9598,14 @@ function renderSettings() {
       })))
     ]),
     state.theme === 'auto'
-      ? h('p', { class: 'hint', text: 'Auto switches between day and night with your phone. Set the phone to Automatic under Settings > Display & Brightness to have it follow sunrise and sunset.' })
+      ? dismissibleGuide('themeAuto', 'Auto switches between day and night with your phone. Set the phone to Automatic under Settings > Display & Brightness to have it follow sunrise and sunset.')
       : null
   );
   if (!trying) prepareBlankShare().catch(() => {});
   if (!trying && awayUrl) {
     other.push(
       h('h3', { text: 'Away from Wi-Fi' }),
-      h('p', { text: 'The icon already on your home screen goes blank when Wi-Fi is off, because it still looks for this Mac. Open this link in Safari, tap Share, then Add to Home Screen. Open that new icon once while Wi-Fi is on. After that it opens with Wi-Fi off. Entries stay on the phone and save to iCloud when you are home and this Mac is awake.' }),
+      dismissibleGuide('awayWifi', 'The icon already on your home screen goes blank when Wi-Fi is off, because it still looks for this Mac. Open this link in Safari, tap Share, then Add to Home Screen. Open that new icon once while Wi-Fi is on. After that it opens with Wi-Fi off. Entries stay on the phone and save to iCloud when you are home and this Mac is awake.'),
       h('label', { class: 'field', text: 'Your link' }, [
         h('input', { type: 'text', readonly: true, value: awayUrl, id: 'awayLinkField' })
       ]),
@@ -9608,18 +9633,18 @@ function renderSettings() {
   }
   other.push(
     h('h3', { text: trying ? 'On this phone' : 'Share and backup' }),
-    h('p', { text: ownCloud
+    dismissibleGuide('backupPrimary', ownCloud
       ? 'This is your Trackle from iCloud Drive. You can log here with no connection. On your home network, entries save into iCloud and your other devices pick them up from Files → iCloud Drive → Mood Cycle.'
       : (icloudOn
         ? 'Your log is in iCloud Drive → Mood Cycle. Open Trackle from Files on any of your devices. Away from home, entries stay on the phone and save into iCloud when you are back on your home network.'
-        : 'Save a backup file if you want a copy of this log off the phone.') }),
-    h('p', { text: trying
+        : 'Save a backup file if you want a copy of this log off the phone.')),
+    dismissibleGuide('backupSecondary', trying
       ? (downloadedCopy
         ? 'What you save stays on this phone. Save a backup file when you want a copy in Files, iCloud Drive, or another drive.'
         : 'Download Trackle, then open the file in Safari. It has the same tracking setup, including period, and it keeps working after this page is closed. What you save stays on this phone.')
       : (publicSampleUrl
         ? 'The link below is a sample. It has this tracking setup, including period, and none of your saved days or events. It stays up without this Mac. Their entries stay on their phone.'
-        : 'Share file sends a copy they can keep. It has this tracking setup, including period, and none of your saved days or events. They open Trackle.html in Safari and use it on their phone.') }),
+        : 'Share file sends a copy they can keep. It has this tracking setup, including period, and none of your saved days or events. They open Trackle.html in Safari and use it on their phone.')),
     trying && !downloadedCopy ? h('a', {
       class: 'btn',
       href: '/Trackle.html',
@@ -9641,9 +9666,9 @@ function renderSettings() {
         });
       }
     }),
-    trying ? null : h('p', { text: publicSampleUrl
+    trying ? null : dismissibleGuide('backupLink', publicSampleUrl
       ? 'Send this link. It opens the sample without this Mac.'
-      : 'A link on this Wi-Fi only works while this Mac is awake, and other networks cannot open it.' }),
+      : 'A link on this Wi-Fi only works while this Mac is awake, and other networks cannot open it.'),
     trying ? null : h('label', { class: 'field', text: 'Link' }, [
       h('input', { type: 'text', readonly: true, value: tryLink(), id: 'tryLinkField' })
     ]),
@@ -9754,9 +9779,9 @@ function renderSettings() {
       onClick: () => fileInput.click()
     }),
     h('h3', { text: 'On your phone' }),
-    h('p', { text: installed
+    dismissibleGuide('homeScreen', installed
       ? 'This copy is already opening like an app.'
-      : 'In Safari, tap Share, then Add to Home Screen. The icon opens full screen, like an app. Chrome on Android uses the menu, then Install app or Add to Home screen.' }),
+      : 'In Safari, tap Share, then Add to Home Screen. The icon opens full screen, like an app. Chrome on Android uses the menu, then Install app or Add to Home screen.'),
     h('button', {
       class: 'link-danger',
       type: 'button',
@@ -9880,20 +9905,20 @@ function renderSettings() {
       renderSettings();
     }, periodBody),
     switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
-      h('p', { text: 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.' }),
+      dismissibleGuide('dietIntro', 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.'),
       ...shortcutEditor('ate')
     ]),
     switchCard('activity', 'Physical activity', sectionOn('activity'), sectionToggle('activity'), [
-      h('p', { text: 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.' }),
+      dismissibleGuide('activityIntro', 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.'),
       ...shortcutEditor('activity')
     ]),
     switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
-      h('p', { text: 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.' }),
+      dismissibleGuide('sleepIntro', 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.'),
       ...shortcutEditor('sleep')
     ]),
     h('p', { class: 'also', text: 'More' }),
     fold('shortcuts', 'Shortcuts', [
-      h('p', { text: 'Small buttons for any moment you want to catch. Put the row under the date or at the bottom of the log.' }),
+      dismissibleGuide('shortcutsIntro', 'Small buttons for any moment you want to catch. Put the row under the date or at the bottom of the log.'),
       h('div', { class: 'setting-row' }, [
         h('span', { class: 'name', text: 'Place' }),
         h('button', {
@@ -9942,7 +9967,7 @@ function renderSettings() {
   bindGroupDrag(feelBoard, onFeelBoardChange);
 }
 
-const APP_VERSION = 171;
+const APP_VERSION = 172;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10379,9 +10404,7 @@ async function checkForUpdate() {
 function leftApp() {
   periodCard = null;
   renderPeriodCard();
-  if (dialHintShown) {
-    try { localStorage.setItem('trackle.dialHint', '1'); } catch { /* it shows once more */ }
-  }
+  if (dialHintShown) dismissGuide('dial');
 }
 
 function onVisible() {
@@ -10549,7 +10572,7 @@ function bind() {
   const chartHintClose = $('chartHintClose');
   if (chartHintClose) {
     chartHintClose.addEventListener('click', () => {
-      try { localStorage.setItem('trackle.chartHint', '1'); } catch { /* hides for this visit */ }
+      dismissGuide('chart');
       const host = $('chartHint');
       if (host) host.hidden = true;
     });
