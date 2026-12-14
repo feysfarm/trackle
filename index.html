@@ -2511,6 +2511,28 @@ p,
   gap: 6px;
 }
 
+/* Quick Actions 10px below Today header/date row (chip bottom → label). */
+#logPage .log-bar {
+  padding-bottom: 0 !important;
+}
+
+#logPage #quickTop {
+  flex: none;
+  margin: 10px 0 0;
+  padding-top: 0;
+  padding-bottom: 6px;
+}
+
+#logPage #quickTop:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+
+#logPage #quickTop .also.quick-label {
+  margin-top: 0 !important;
+}
+
 #logPage .dial-hint {
   margin: 0 0 4px;
   font-size: 11px;
@@ -2810,6 +2832,7 @@ p,
           </div>
           <button type="button" class="overview-btn" id="openOverview">Summary</button>
         </header>
+        <div id="quickTop" class="quick-row"></div>
         <div class="log-scroll" id="logScroll">
         <div class="day-block">
           <h1 id="dayTitle">Today</h1>
@@ -2819,7 +2842,6 @@ p,
           <p id="saveNote" class="saved-flash" role="status"></p>
         </div>
         <div id="periodCard" class="period-card" role="status" hidden></div>
-        <div id="quickTop" class="quick-row"></div>
         <div id="getCopy" class="get-copy" hidden>
           <p>Download Trackle, then open the file in Safari. It has the same tracking setup, including period, and it keeps working on this phone after this page is closed.</p>
           <a class="btn" href="/Trackle.html" download="Trackle.html">Download Trackle</a>
@@ -8931,7 +8953,7 @@ function renderSettings() {
   });
 }
 
-const APP_VERSION = 146;
+const APP_VERSION = 147;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
