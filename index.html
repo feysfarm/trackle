@@ -2386,10 +2386,20 @@ p,
 }
 
 .mood-filter button.on {
-  background: #fff9ef;
+  background: #ce766c;
   color: #000000;
-  border-color: var(--salmon);
+  border-color: #000000;
 }
+
+.mood-more {
+  margin: 0 16px 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff9ef;
+}
+
+.mood-more[hidden] { display: none !important; }
 
 #overviewPage .summary-chart-block .chart-section {
   background: var(--cream);
@@ -3437,6 +3447,14 @@ p,
   color: #000000 !important;
 }
 
+#overviewPage .mood-filter button.on,
+html[data-theme="dark"] #overviewPage .mood-filter button.on {
+  background: #ce766c !important;
+  background-color: #ce766c !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
 /* Period quick: Mood swatch #ce766c + black type + black border (same size as other quick chips) */
 #logPage .quick-chip.period-chip,
 #logPage .quick-chip.period-chip.period-on {
@@ -4050,6 +4068,14 @@ html[data-theme="dark"] #settingsBody[data-pane="app"] .options-label {
   border: 0 !important;
 }
 
+#overviewPage .mood-filter button.on,
+html[data-theme="dark"] #overviewPage .mood-filter button.on {
+  background: #ce766c !important;
+  background-color: #ce766c !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -4243,11 +4269,8 @@ html[data-theme="dark"] #settingsBody[data-pane="app"] .options-label {
             <div class="feel"><i id="scrubPosDot"></i><span id="scrubPosFeel">—</span></div>
           </div>
         </div>
-        <div class="mood-filter" id="moodFilter" hidden>
-          <button type="button" data-mood="sad" class="on">Sad</button>
-          <button type="button" data-mood="happy">Happy</button>
-          <button type="button" data-mood="body">Physical</button>
-        </div>
+        <div class="mood-filter" id="moodFilter" hidden></div>
+        <p class="mood-more" id="moodMore" hidden></p>
         <div class="summary-body">
           <div class="summary-chart-block">
             <div class="marks-rail" id="marksRail" hidden>
@@ -4403,6 +4426,7 @@ let armTimer = 0;
 let zoom = 'day';
 let chartView = 'overview';
 let moodFilter = 'sad';
+let byMoodHidden = 0;
 let scrubIndex = null;
 let chartColumns = [];
 let dayBlockFor = '';
@@ -6629,9 +6653,28 @@ function renderChartViewTabs() {
   const filter = $('moodFilter');
   if (filter) {
     filter.hidden = chartView !== 'bymood';
-    for (const btn of filter.querySelectorAll('button[data-mood]')) {
-      btn.classList.toggle('on', btn.getAttribute('data-mood') === moodFilter);
+    const groups = activeGroups();
+    if (!groups.some((group) => group.id === moodFilter)) moodFilter = groups[0] ? groups[0].id : 'sad';
+    const same = filter.dataset.groups === groups.map((group) => `${group.id}:${group.name}`).join('|');
+    if (!same) {
+      filter.dataset.groups = groups.map((group) => `${group.id}:${group.name}`).join('|');
+      filter.replaceChildren(...groups.map((group) => h('button', {
+        type: 'button',
+        'data-mood': group.id,
+        text: group.name
+      })));
     }
+    for (const btn of filter.querySelectorAll('button[data-mood]')) {
+      const on = btn.getAttribute('data-mood') === moodFilter;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  const more = $('moodMore');
+  if (more) {
+    const showMore = chartView === 'bymood' && byMoodHidden > 0;
+    more.hidden = !showMore;
+    more.textContent = showMore ? `${byMoodHidden} more with no logs` : '';
   }
   const panel = $('scrubPanel');
   if (panel) panel.hidden = chartView !== 'overview';
@@ -6770,6 +6813,7 @@ function drawChart() {
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
   const overviewMode = chartView === 'overview';
+  if (overviewMode) byMoodHidden = 0;
   const feelings = [];
   const nowStamp = `${today}T${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
   if (overviewMode) {
@@ -6824,31 +6868,10 @@ function drawChart() {
       }
     }
   } else {
-    const groupId = moodFilter === 'happy' ? 'happy' : moodFilter === 'body' ? 'body' : 'sad';
-    let list = state.emotions.filter((emotion) => {
-      const gid = emotionGroupId(emotion);
-      if (groupId === 'body') return isPhysicalGroup(gid);
-      if (isPhysicalGroup(gid)) return false;
-      return gid === groupId;
-    });
-    if (!list.length && groupId === 'sad') {
-      list = state.emotions.filter((emotion) => {
-        const gid = emotionGroupId(emotion);
-        if (isPhysicalGroup(gid) || gid === 'happy') return false;
-        const group = (state.groups || []).find((item) => item.id === gid);
-        const tone = group ? group.tone : (emotion.tone || 'heavy');
-        return tone !== 'light';
-      });
-    }
-    if (!list.length && groupId === 'happy') {
-      list = state.emotions.filter((emotion) => {
-        const gid = emotionGroupId(emotion);
-        if (isPhysicalGroup(gid)) return false;
-        const group = (state.groups || []).find((item) => item.id === gid);
-        const tone = group ? group.tone : (emotion.tone || 'heavy');
-        return tone === 'light' || gid === 'happy';
-      });
-    }
+    const groups = activeGroups();
+    if (!groups.some((group) => group.id === moodFilter)) moodFilter = groups[0] ? groups[0].id : 'sad';
+    const list = state.emotions.filter((emotion) => emotionGroupId(emotion) === moodFilter);
+    let hidden = 0;
     for (const emotion of list) {
       const points = [];
       columns.forEach((column) => {
@@ -6878,8 +6901,13 @@ function drawChart() {
           at: byDay ? `${column.day}T12:00` : column.entry.at
         });
       });
+      if (!points.some((point) => point.rated)) {
+        hidden += 1;
+        continue;
+      }
       feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
     }
+    byMoodHidden = hidden;
   }
   const shadeRects = [];
   const markLines = [];
@@ -6953,9 +6981,7 @@ function drawChart() {
     ? 48
       : overviewMode
       ? Math.max(64, room - stripH)
-      : landscape
-        ? Math.max(room / feelings.length, 10)
-        : Math.min(feelings.length <= 3 ? 90 : 48, Math.max(32, room / feelings.length));
+      : Math.max(40, room / Math.max(feelings.length, 1));
   const contentH = lanesTop + laneCount * laneH + stripH + padB;
   const cssH = landscape ? Math.max(contentH, scroll.clientHeight || contentH) : Math.max(scroll.clientHeight || contentH, contentH);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -7151,6 +7177,17 @@ function drawChart() {
       ctx.strokeStyle = point.baseline ? color : paper;
       ctx.stroke();
     });
+    if (!overviewMode) {
+      ctx.fillStyle = inkColor;
+      ctx.font = `700 ${zoom === 'year' ? 9 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      pts.forEach((point) => {
+        if (!point.rated) return;
+        const label = Number.isInteger(point.value) ? String(point.value) : String(point.value);
+        ctx.fillText(label, point.x + dotR + 3, point.y - 8);
+      });
+    }
     ctx.restore();
   });
   const categoryKey = $('categoryKey');
@@ -7324,7 +7361,7 @@ function drawChart() {
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
     ctx.fillStyle = softColor;
     ctx.textAlign = 'center';
-    ctx.fillText('No feelings saved in this view', cssW / 2, lanesTop + 24);
+    ctx.fillText(overviewMode ? 'No feelings saved in this view' : 'Nothing logged in this group', cssW / 2, lanesTop + 24);
   }
   const namePx = laneH < 22 ? 11 : laneH < 34 ? 12 : 14;
   nx.font = `600 ${namePx}px "Avenir Next", "Segoe UI", sans-serif`;
@@ -7389,7 +7426,7 @@ function drawChart() {
   };
   renderMarksRail(markLines);
   renderChartViewTabs();
-  if (overviewMode) renderChartNote();
+  renderChartNote();
   if (zoom === 'week') {
     ignoreScrollUntil = performance.now() + 200;
     scroll.scrollLeft = 0;
@@ -7731,8 +7768,7 @@ function renderChartNote() {
   if (chartView === 'overview') {
     text = 'Tap / drag · cards follow';
   } else if (chartView === 'bymood') {
-    const label = moodFilter === 'happy' ? 'Happy' : moodFilter === 'body' ? 'Physical' : 'Sad';
-    text = `${label} feelings only. Empty days leave gaps.`;
+    text = 'Each row: 1 low to 10 high';
   } else if (zoom === 'moods') {
     const span = moodMonth();
     text = `Each feeling across ${pretty(span.start)} to ${pretty(span.end)}.`;
