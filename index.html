@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="180">
+  <meta name="trackle-build" content="181">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2066,6 +2066,31 @@ p,
 
 .month-nav .icon-btn:disabled { opacity: 0.3; }
 
+.score-explain {
+  display: block;
+  margin: 2px auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff9ef;
+  font: 500 11px/1.3 "Avenir Next", "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.score-explain[hidden] { display: none !important; }
+
+#overviewPage .marks-rail .chip.on {
+  background: #488088 !important;
+  color: #fff9ef !important;
+}
+
+#overviewPage .day-nav .month-label {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #000000;
+}
+
 .month-label {
   min-width: 150px;
   text-align: center;
@@ -4095,6 +4120,7 @@ html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
           <div class="overview-title">
             <h1>Summary</h1>
             <p id="dayScore" class="summary"></p>
+            <button type="button" class="score-explain" id="scoreExplain" hidden>Tap to explain this score</button>
           </div>
           <span class="header-spacer" aria-hidden="true"></span>
         </header>
@@ -4147,6 +4173,11 @@ html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
                 <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
                 <span class="month-label" id="monthLabel"></span>
                 <button type="button" class="icon-btn" id="monthNext" aria-label="Next month">›</button>
+              </div>
+              <div class="month-nav day-nav" id="dayNav" hidden>
+                <button type="button" class="icon-btn" id="dayNavPrev" aria-label="Previous day">‹</button>
+                <span class="month-label" id="dayNavLabel">Today</span>
+                <button type="button" class="icon-btn" id="dayNavNext" aria-label="Next day">›</button>
               </div>
               <div class="chart-frame">
                 <div class="edge-guard left" aria-hidden="true"></div>
@@ -4308,6 +4339,11 @@ let userScrolled = false;
 let ignoreScrollUntil = 0;
 let weekSpan = null;
 let weekScrollPad = 0;
+let markFocus = '';
+let marksExpanded = false;
+const CHART_BASELINE = 0.45;
+const CHART_GAP_HOURS = 36;
+const MARK_CHIP_LIMIT = 4;
 
 function $(id) {
   return document.getElementById(id);
@@ -5719,6 +5755,45 @@ function renderMonthNav() {
   $('monthNext').disabled = span.start >= bounds.max;
 }
 
+function renderDayNav() {
+  const nav = $('dayNav');
+  if (!nav) return;
+  const show = zoom === 'day' || zoom === 'week';
+  nav.hidden = !show;
+  if (!show) return;
+  const today = todayISO();
+  const label = $('dayNavLabel');
+  if (zoom === 'week') {
+    const start = addDays(viewDate, -parseISO(viewDate).getDay());
+    const end = addDays(start, 6);
+    if (label) {
+      label.textContent = `${parseISO(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${parseISO(end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    }
+    if ($('dayNavPrev')) $('dayNavPrev').disabled = start <= addDays(today, -180);
+    if ($('dayNavNext')) $('dayNavNext').disabled = end >= today;
+    return;
+  }
+  const date = parseISO(viewDate);
+  if (label) {
+    label.textContent = viewDate === today
+      ? 'Today'
+      : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  if ($('dayNavPrev')) $('dayNavPrev').disabled = viewDate <= addDays(today, -180);
+  if ($('dayNavNext')) $('dayNavNext').disabled = viewDate >= today;
+}
+
+function shiftSummaryRange(delta) {
+  if (zoom === 'week') {
+    const next = addDays(viewDate, delta * 7);
+    const today = todayISO();
+    if (next > today) chooseDay(today);
+    else chooseDay(next < addDays(today, -180) ? addDays(today, -180) : next);
+    return;
+  }
+  shiftDay(delta);
+}
+
 function shiftMonth(delta) {
   monthAnchor = addMonths(monthSpan().start, delta);
   pinned = false;
@@ -5736,12 +5811,7 @@ function chartWindow() {
   if (zoom === 'week') {
     const anchor = viewDate || today;
     const sunday = addDays(anchor, -parseISO(anchor).getDay());
-    const minStart = addDays(addDays(today, -parseISO(today).getDay()), -7 * 520);
-    const maxEnd = addDays(addDays(today, -parseISO(today).getDay()), 7 * 520 + 7);
-    if (!weekSpan) weekSpan = { start: addDays(sunday, -7 * 10), end: addDays(sunday, 7 * 10 + 7) };
-    if (weekSpan.start < minStart) weekSpan.start = minStart;
-    if (weekSpan.end > maxEnd) weekSpan.end = maxEnd;
-    return { start: weekSpan.start, end: weekSpan.end, today };
+    return { start: sunday, end: addDays(sunday, 6), today };
   }
   if (zoom === 'year') {
     let end = addDays(today, 21);
@@ -5885,8 +5955,8 @@ function shadeList(rangeStart, rangeEnd) {
 }
 
 function bandColor(span) {
-  if (span.type === 'period') return span.predicted ? 'rgba(176, 78, 90, 0.16)' : 'rgba(176, 78, 90, 0.28)';
-  return span.predicted ? 'rgba(200, 146, 58, 0.16)' : 'rgba(200, 146, 58, 0.30)';
+  if (span.type === 'period') return span.predicted ? 'rgba(176, 78, 90, 0.06)' : 'rgba(176, 78, 90, 0.10)';
+  return span.predicted ? 'rgba(200, 146, 58, 0.06)' : 'rgba(200, 146, 58, 0.10)';
 }
 
 function loggedFeelings(day) {
@@ -6308,28 +6378,104 @@ function emotionGroupId(emotion) {
 function overviewEmotions(tone) {
   return state.emotions.filter((emotion) => {
     const gid = emotionGroupId(emotion);
-    if (isPhysicalGroup(gid)) return false;
     const group = (state.groups || []).find((item) => item.id === gid);
     const gTone = group ? group.tone : (emotion.tone || 'heavy');
     return tone === 'heavy' ? gTone !== 'light' : gTone === 'light';
   });
 }
 
-function valenceAverage(day, entry, tone) {
-  const emotions = overviewEmotions(tone);
-  const values = [];
-  for (const emotion of emotions) {
-    const n = zoom === 'day'
-      ? ratedValue(entry && entry.ratings, emotion.id)
-      : seriesTarget(emotion.id, entry, day);
+function isBaselineValue(n) {
+  return n == null || n <= CHART_BASELINE + 0.001;
+}
+
+function feelingAtCheckin(emotion, entry) {
+  if (!entry) return null;
+  const n = ratedValue(entry.ratings, emotion.id);
+  if (n != null) return n;
+  return CHART_BASELINE;
+}
+
+function categoryAtCheckin(group, entry) {
+  const items = state.emotions.filter((emotion) => emotionGroupId(emotion) === group.id);
+  if (!entry || !items.length) return null;
+  let top = null;
+  for (const emotion of items) {
+    const n = ratedValue(entry.ratings, emotion.id);
     if (n == null) continue;
-    values.push({ n, emotion });
+    if (!top || n > top.n) top = { n, emotion };
   }
-  if (!values.length) return null;
-  const avg = values.reduce((sum, item) => sum + item.n, 0) / values.length;
+  if (!top) {
+    return {
+      value: CHART_BASELINE,
+      color: cleanColor(items[0].color),
+      name: group.name,
+      baseline: true
+    };
+  }
+  return {
+    value: top.n,
+    color: cleanColor(top.emotion.color),
+    name: top.emotion.name,
+    baseline: false
+  };
+}
+
+function categoryOnDay(group, day) {
+  const entries = dayEntries(day);
+  if (!entries.length) return null;
+  const scores = entries.map((entry) => categoryAtCheckin(group, entry)).filter(Boolean);
+  const present = scores.filter((score) => !score.baseline);
+  if (!present.length) {
+    const last = scores[scores.length - 1];
+    return { value: CHART_BASELINE, color: last.color, name: last.name, baseline: true };
+  }
+  const avg = present.reduce((sum, score) => sum + score.value, 0) / present.length;
+  present.sort((a, b) => b.value - a.value);
+  return {
+    value: Math.round(avg * 10) / 10,
+    color: present[0].color,
+    name: present[0].name,
+    baseline: false
+  };
+}
+
+function valencePeak(day, entry, tone) {
+  const emotions = overviewEmotions(tone);
+  const entries = entry ? [entry] : dayEntries(day);
+  if (!entries.length) return null;
+  const values = [];
+  for (const item of entries) {
+    for (const emotion of emotions) {
+      const n = ratedValue(item.ratings, emotion.id);
+      if (n == null) continue;
+      values.push({ n, emotion });
+    }
+  }
+  if (!values.length) {
+    return { value: null, none: true, name: 'none', color: tone === 'light' ? '#849e58' : '#344e6c' };
+  }
   values.sort((a, b) => b.n - a.n);
   const top = values[0];
-  return { value: Math.round(avg * 10) / 10, color: cleanColor(top.emotion.color), name: top.emotion.name };
+  return { value: top.n, color: cleanColor(top.emotion.color), name: top.emotion.name };
+}
+
+function feelingOnDay(id, day) {
+  const entries = dayEntries(day);
+  if (!entries.length) return null;
+  const rated = entries.map((entry) => ratedValue(entry.ratings, id)).filter((n) => n != null);
+  if (!rated.length) return { value: CHART_BASELINE, rated: false, baseline: true };
+  const avg = rated.reduce((sum, n) => sum + n, 0) / rated.length;
+  return { value: Math.round(avg * 10) / 10, rated: true, baseline: false };
+}
+
+function hoursBetweenPoints(a, b) {
+  if (a && a.at && b && b.at) return Math.abs(stampOf(b.at) - stampOf(a.at)) / 3600000;
+  if (a && a.day && b && b.day) return Math.abs(diffDays(a.day, b.day)) * 24;
+  return 0;
+}
+
+function valenceAverage(day, entry, tone) {
+  return valencePeak(day, entry, tone);
 }
 
 function strokeGradient(ctx, pts, colors) {
@@ -6359,8 +6505,8 @@ function updateScrubUI(column, neg, pos) {
   const pf = $('scrubPosFeel');
   const nd = $('scrubNegDot');
   const pd = $('scrubPosDot');
-  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : '—';
-  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : '—';
+  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : (neg && neg.none ? 'none' : '—');
+  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : (pos && pos.none ? 'none' : '—');
   if (nf) nf.textContent = neg && neg.name ? neg.name : '—';
   if (pf) pf.textContent = pos && pos.name ? pos.name : '—';
   if (nd) nd.style.background = neg && neg.color ? neg.color : 'var(--teal)';
@@ -6402,6 +6548,7 @@ function renderMarksRail(markLines) {
     if (!seen.has(key)) seen.set(key, line);
   });
   const items = [...seen.values()];
+  if (markFocus && !items.some((item) => (item.name || 'Mark') === markFocus)) markFocus = '';
   rail.hidden = !items.length;
   if (title) {
     title.hidden = !items.length;
@@ -6409,11 +6556,36 @@ function renderMarksRail(markLines) {
   }
   const sub = rail.querySelector('.sub');
   if (sub) sub.hidden = true;
-  chips.replaceChildren(...items.map((item) => {
-    const btn = h('button', { class: 'chip', type: 'button', style: `border-color:${item.color};color:#000000` });
-    btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${item.name || 'Mark'}`));
+  const shown = marksExpanded || items.length <= MARK_CHIP_LIMIT ? items : items.slice(0, MARK_CHIP_LIMIT);
+  const nodes = shown.map((item) => {
+    const name = item.name || 'Mark';
+    const on = markFocus === name;
+    const btn = h('button', {
+      class: on ? 'chip on' : 'chip',
+      type: 'button',
+      'aria-pressed': on ? 'true' : 'false',
+      style: `border-color:${item.color};color:#000000`
+    });
+    btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${name}`));
+    btn.addEventListener('click', () => {
+      markFocus = markFocus === name ? '' : name;
+      kickChart();
+    });
     return btn;
-  }));
+  });
+  if (items.length > MARK_CHIP_LIMIT) {
+    const more = h('button', {
+      class: 'chip more',
+      type: 'button',
+      text: marksExpanded ? 'Less' : 'More'
+    });
+    more.addEventListener('click', () => {
+      marksExpanded = !marksExpanded;
+      renderMarksRail(markLines);
+    });
+    nodes.push(more);
+  }
+  chips.replaceChildren(...nodes);
 }
 
 function setChartView(next) {
@@ -6468,9 +6640,9 @@ function drawChart() {
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
   const overviewModeEarly = chartView === 'overview';
-  const nameW = overviewModeEarly ? (landscape ? 52 : 56) : (landscape ? 96 : 112);
+  const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
   const padB = 8;
-  const axisH = zoom === 'week' ? 28 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
+  const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -6481,8 +6653,8 @@ function drawChart() {
     cssW = viewW * 4;
     dayW = cssW / 24;
   } else if (columns.length && zoom === 'week') {
-    dayW = Math.max(28, viewW / 8);
-    cssW = count * dayW;
+    dayW = viewW / 7;
+    cssW = viewW;
   } else if (columns.length && !landscape && zoom === 'year') {
     dayW = Math.max(7, viewW / Math.min(count, 160));
     cssW = count * dayW;
@@ -6499,61 +6671,58 @@ function drawChart() {
   const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
   const overviewMode = chartView === 'overview';
   const feelings = [];
+  const nowStamp = `${today}T${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
   if (overviewMode) {
-    const makeValence = (tone, label, fallback) => {
+    for (const group of activeGroups()) {
       const points = [];
       const colors = [];
-      let carry = null;
       columns.forEach((column) => {
         if (column.future) return;
-        if (!byDay && !column.entry && !column.mark) {
-          // Day timeline: only advance on check-ins; marks alone don't change valence.
-          return;
-        }
         if (!byDay && !column.entry) return;
-        const v = valenceAverage(column.day, column.entry, tone);
-        if (v) carry = v;
-        if (!carry) return;
-        const fresh = !!v;
+        const score = byDay ? categoryOnDay(group, column.day) : categoryAtCheckin(group, column.entry);
+        if (!score) return;
         points.push({
           x: column.x,
-          value: carry.value,
-          // Week/month/year: a point every day once the line has started (carry-forward).
-          // Day: dots only on real check-ins.
-          rated: byDay ? true : fresh,
+          value: score.value,
+          rated: true,
+          baseline: !!score.baseline,
           day: column.day,
-          meta: carry,
-          column
+          meta: score,
+          column,
+          at: byDay ? `${column.day}T12:00` : column.entry.at
         });
-        colors.push(carry.color || fallback);
+        colors.push(score.color);
       });
-      // Day view: hold the last reading through the rest of the visible day.
       if (!byDay && points.length && points[points.length - 1].x < dayEndX - 1) {
         const last = points[points.length - 1];
+        const tailAt = viewDate === today ? nowStamp : `${viewDate}T23:59`;
+        const hours = hoursBetweenPoints(last, { at: tailAt, day: viewDate });
         points.push({
           x: dayEndX,
           value: last.value,
           rated: false,
+          pale: true,
+          fade: hours > CHART_GAP_HOURS,
+          baseline: last.baseline,
           day: viewDate,
           meta: last.meta,
-          column: null
+          column: null,
+          at: tailAt
         });
-        colors.push(colors[colors.length - 1] || fallback);
+        colors.push(colors[colors.length - 1]);
       }
-      return {
-        id: `valence-${tone}`,
-        name: label,
-        color: fallback,
-        points,
-        colors,
-        valence: true,
-        tone
-      };
-    };
-    feelings.push(
-      makeValence('heavy', 'Negative', '#344e6c'),
-      makeValence('light', 'Positive', '#849e58')
-    );
+      if (points.length) {
+        feelings.push({
+          id: `cat-${group.id}`,
+          name: group.name,
+          color: colors[colors.length - 1] || '#344e6c',
+          points,
+          colors,
+          category: true,
+          groupId: group.id
+        });
+      }
+    }
   } else {
     const groupId = moodFilter === 'happy' ? 'happy' : moodFilter === 'body' ? 'body' : 'sad';
     let list = state.emotions.filter((emotion) => {
@@ -6585,15 +6754,28 @@ function drawChart() {
       columns.forEach((column) => {
         if (column.future) return;
         if (!byDay && !column.entry) return;
-        if (!seriesRated(emotion.id, column.entry, column.day)) return;
-        const target = seriesTarget(emotion.id, column.entry, column.day);
-        if (target == null) return;
+        if (byDay && !dayEntries(column.day).length) return;
+        let value;
+        let rated;
+        if (byDay) {
+          const score = feelingOnDay(emotion.id, column.day);
+          if (!score) return;
+          value = score.value;
+          rated = score.rated;
+        } else {
+          const n = feelingAtCheckin(emotion, column.entry);
+          if (n == null) return;
+          value = n;
+          rated = ratedValue(column.entry.ratings, emotion.id) != null;
+        }
         points.push({
           x: column.x,
-          value: target,
-          rated: true,
+          value,
+          rated,
+          baseline: !rated,
           day: column.day,
-          column
+          column,
+          at: byDay ? `${column.day}T12:00` : column.entry.at
         });
       });
       feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
@@ -6695,7 +6877,8 @@ function drawChart() {
   const yInLane = (lane, value) => {
     const top = lanesTop + (overviewMode ? 0 : lane) * laneH + gap;
     const inner = Math.max(8, laneH - gap * 2);
-    return top + ((10 - value) / 10) * inner;
+    const v = Math.max(CHART_BASELINE, Math.min(10, Number(value) || CHART_BASELINE));
+    return top + ((10 - v) / (10 - CHART_BASELINE)) * inner;
   };
   feelings.forEach((feeling, lane) => {
     feeling.points.forEach((point) => {
@@ -6707,18 +6890,17 @@ function drawChart() {
   nx.fillStyle = paper;
   nx.fillRect(0, 0, nameW, cssH);
   const plotBottom = lanesTop + laneCount * laneH;
-  // Overview keeps period/fertile in the bottom strip; by-mood keeps band shading.
   shadeRects.forEach((rect) => {
-    if (overviewMode && rect.phase) return;
     ctx.fillStyle = rect.color;
     ctx.fillRect(rect.x, lanesTop, rect.w, Math.max(0, plotBottom - lanesTop));
   });
   markLines.forEach((line) => {
+    if (!markFocus || (line.name || 'Mark') !== markFocus) return;
     ctx.beginPath();
     ctx.moveTo(line.x + 0.5, lanesTop);
     ctx.lineTo(line.x + 0.5, plotBottom);
-    ctx.strokeStyle = hexAlpha(line.color, 0.55);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = hexAlpha(line.color, 0.7);
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   });
   if (!byDay) {
@@ -6791,29 +6973,24 @@ function drawChart() {
       target.globalAlpha = 1;
     });
   }
-  if (!overviewMode) {
-    for (let lane = 0; lane < feelings.length; lane += 1) {
-      const y = Math.round(yInLane(lane, 0)) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(cssW, y);
-      ctx.strokeStyle = softColor;
-      ctx.globalAlpha = 0.28;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-  } else {
-    const mid = Math.round(yInLane(0, 5)) + 0.5;
+  const laneGuides = overviewMode ? 1 : Math.max(feelings.length, 1);
+  for (let lane = 0; lane < laneGuides; lane += 1) {
+    const mid = Math.round(yInLane(lane, 5)) + 0.5;
     ctx.beginPath();
     ctx.moveTo(0, mid);
     ctx.lineTo(cssW, mid);
     ctx.strokeStyle = softColor;
     ctx.globalAlpha = 0.2;
     ctx.lineWidth = 1;
-    ctx.setLineDash([4, 5]);
     ctx.stroke();
-    ctx.setLineDash([]);
+    const base = Math.round(yInLane(lane, CHART_BASELINE)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, base);
+    ctx.lineTo(cssW, base);
+    ctx.strokeStyle = softColor;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
   {
@@ -6836,43 +7013,51 @@ function drawChart() {
     ctx.lineCap = 'round';
     ctx.lineWidth = strokeW;
     if (pts.length > 1) {
-      if (feeling.valence) {
-        strokeGradient(ctx, pts, feeling.colors || []);
-      } else {
-        // By mood: break across empty days; day check-ins stay connected.
-        const segments = [];
-        let seg = [pts[0]];
-        for (let i = 1; i < pts.length; i += 1) {
-          const prev = pts[i - 1];
-          const cur = pts[i];
-          const pi = prev.column ? columns.indexOf(prev.column) : -1;
-          const ci = cur.column ? columns.indexOf(cur.column) : -1;
-          const gap = byDay && pi >= 0 && ci >= 0 && (ci - pi) > 1;
-          if (gap) {
-            if (seg.length > 1) segments.push(seg);
-            seg = [cur];
-          } else {
-            seg.push(cur);
-          }
-        }
-        if (seg.length > 1) segments.push(seg);
-        segments.forEach((piece) => {
-          sharpPath(ctx, piece);
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const hours = hoursBetweenPoints(a, b);
+        const fade = !!(a.fade || b.fade || hours > CHART_GAP_HOURS);
+        const pale = fade || a.pale || b.pale || hours > 20;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        if (feeling.colors && feeling.colors.length) {
+          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+          grad.addColorStop(0, feeling.colors[i] || feeling.color);
+          grad.addColorStop(1, feeling.colors[i + 1] || feeling.colors[i] || feeling.color);
+          ctx.strokeStyle = grad;
+        } else {
           ctx.strokeStyle = feeling.color;
-          ctx.stroke();
-        });
+        }
+        ctx.globalAlpha = fade ? 0.28 : pale ? 0.62 : 1;
+        ctx.lineWidth = fade ? Math.max(1.6, strokeW - 1.2) : pale ? Math.max(2, strokeW - 0.6) : strokeW;
+        ctx.stroke();
       }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = strokeW;
     }
-    pts.filter((point) => point.rated).forEach((point, idx) => {
+    pts.forEach((point, idx) => {
+      if (!point.rated) return;
       const color = (feeling.colors && feeling.colors[idx]) || feeling.color;
       ctx.beginPath();
-      ctx.arc(point.x, point.y, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = color;
+      ctx.arc(point.x, point.y, point.baseline ? Math.max(2.4, dotR - 1.4) : dotR, 0, Math.PI * 2);
+      ctx.fillStyle = point.baseline ? paper : color;
       ctx.fill();
       ctx.lineWidth = zoom === 'year' ? 1 : 2;
-      ctx.strokeStyle = paper;
+      ctx.strokeStyle = point.baseline ? color : paper;
       ctx.stroke();
     });
+    if (overviewMode && pts.length) {
+      const last = [...pts].reverse().find((point) => point.rated) || pts[pts.length - 1];
+      ctx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = (feeling.colors && feeling.colors[feeling.colors.length - 1]) || feeling.color;
+      const label = feeling.name;
+      const lx = Math.min(cssW - 4, last.x + 8);
+      ctx.fillText(label, lx, Math.max(lanesTop + 10, Math.min(plotBottom - 10, last.y)));
+    }
     ctx.restore();
   });
 
@@ -6938,8 +7123,8 @@ function drawChart() {
       const posAt = posPt && posPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
       updateScrubUI(
         scrubCol,
-        negAt && negAt.meta ? negAt.meta : valenceAverage(scrubCol.day, scrubCol.entry, 'heavy'),
-        posAt && posAt.meta ? posAt.meta : valenceAverage(scrubCol.day, scrubCol.entry, 'light')
+        valencePeak(scrubCol.day, scrubCol.entry, 'heavy'),
+        valencePeak(scrubCol.day, scrubCol.entry, 'light')
       );
     } else {
       updateScrubUI(null, null, null);
@@ -6985,13 +7170,13 @@ function drawChart() {
   } else if (zoom === 'week') {
     columns.forEach((column) => {
       const date = parseISO(column.day);
-      const letter = date.toLocaleDateString(undefined, { weekday: 'narrow' });
+      const label = `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${date.getDate()}`;
       axisItems.push({
         x: column.x,
         tick: column.day === today ? 'major' : 'minor',
         today: column.day === today,
         strong: true,
-        rows: [{ text: letter, row: 0 }]
+        rows: [{ text: label, row: 0 }]
       });
     });
   } else if (zoom === 'year') {
@@ -7038,11 +7223,12 @@ function drawChart() {
   nx.textBaseline = 'middle';
   const nameFont = (px) => `600 ${px}px "Avenir Next", "Segoe UI", sans-serif`;
   if (overviewMode) {
-    nx.fillStyle = softColor;
+    nx.fillStyle = inkColor;
     nx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
     nx.textAlign = 'center';
-    nx.fillText('HIGH', nameW / 2, lanesTop + 14);
-    nx.fillText('LOW', nameW / 2, plotBottom - 10);
+    nx.fillText('10', nameW / 2, yInLane(0, 10));
+    nx.fillText('5', nameW / 2, yInLane(0, 5));
+    nx.fillText('1', nameW / 2, yInLane(0, 1));
   }
   const nameFeelings = overviewMode ? [] : feelings;
   nameFeelings.forEach((feeling, lane) => {
@@ -7095,17 +7281,11 @@ function drawChart() {
   renderMarksRail(markLines);
   renderChartViewTabs();
   if (overviewMode) renderChartNote();
-  if (zoom === 'week' && weekScrollPad) {
+  if (zoom === 'week') {
     ignoreScrollUntil = performance.now() + 200;
-    scroll.scrollLeft = Math.max(0, scroll.scrollLeft + weekScrollPad);
+    scroll.scrollLeft = 0;
+    pinned = true;
     weekScrollPad = 0;
-    pinned = true;
-  } else if (zoom === 'week' && !pinned && !userScrolled) {
-    ignoreScrollUntil = performance.now() + 300;
-    const focus = viewDate >= start && viewDate <= end ? viewDate : today;
-    const sundayIndex = Math.max(0, diffDays(start, addDays(focus, -parseISO(focus).getDay())));
-    scroll.scrollLeft = sundayIndex * dayW;
-    pinned = true;
   } else if (!byDay) {
     if (dayBlockFor !== viewDate) {
       dayBlockFor = viewDate;
@@ -7381,6 +7561,7 @@ function renderZoom() {
     button.setAttribute('aria-pressed', zoom === value ? 'true' : 'false');
   }
   renderMonthNav();
+  renderDayNav();
 }
 
 function guideDismissed(id) {
@@ -7620,9 +7801,22 @@ function renderDayScore() {
     const date = parseISO(viewDate || todayISO());
     const label = viewDate === todayISO() ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' });
     const rest = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    line.textContent = `${label} · ${rest}`;
+    const scores = activeGroups().map((group) => categoryOnDay(group, viewDate)).filter((score) => score && !score.baseline);
+    const avg = scores.length
+      ? Math.round((scores.reduce((sum, score) => sum + score.value, 0) / scores.length) * 10) / 10
+      : null;
+    line.textContent = avg == null ? `${label} · ${rest}` : `${label} · ${rest} · ${avg}`;
+    const hint = $('scoreExplain');
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = hint.dataset.open === '1'
+        ? 'Highest in each category, averaged across the day'
+        : 'Tap to explain this score';
+    }
     return;
   }
+  const hint = $('scoreExplain');
+  if (hint) hint.hidden = true;
   const value = dayWeight(viewDate);
   if (value == null) {
     const marked = dayEntries(viewDate).some((entry) => (entry.factors || []).length);
@@ -10301,7 +10495,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 180;
+const APP_VERSION = 181;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10897,6 +11091,17 @@ function bind() {
   $('zoomMonth').addEventListener('click', () => setZoom('month'));
   $('monthPrev').addEventListener('click', () => shiftMonth(-1));
   $('monthNext').addEventListener('click', () => shiftMonth(1));
+  const dayNavPrev = $('dayNavPrev');
+  const dayNavNext = $('dayNavNext');
+  if (dayNavPrev) dayNavPrev.addEventListener('click', () => shiftSummaryRange(-1));
+  if (dayNavNext) dayNavNext.addEventListener('click', () => shiftSummaryRange(1));
+  const scoreExplain = $('scoreExplain');
+  if (scoreExplain) {
+    scoreExplain.addEventListener('click', () => {
+      scoreExplain.dataset.open = scoreExplain.dataset.open === '1' ? '0' : '1';
+      renderDayScore();
+    });
+  }
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
   $('zoomDay').addEventListener('click', () => setZoom('day'));
   const viewOverview = $('viewOverview');
@@ -10962,6 +11167,28 @@ function bind() {
     });
     chartEl.addEventListener('pointerup', () => { scrubbing = false; });
     chartEl.addEventListener('pointercancel', () => { scrubbing = false; });
+  }
+  const chartScrollEl = $('chartScroll');
+  if (chartScrollEl) {
+    let daySwipeX = 0;
+    let daySwipeY = 0;
+    let daySwipeScroll = 0;
+    chartScrollEl.addEventListener('touchstart', (event) => {
+      if (zoom !== 'day' && zoom !== 'week') return;
+      const touch = event.changedTouches[0];
+      daySwipeX = touch.clientX;
+      daySwipeY = touch.clientY;
+      daySwipeScroll = chartScrollEl.scrollLeft;
+    }, { passive: true });
+    chartScrollEl.addEventListener('touchend', (event) => {
+      if (zoom !== 'day' && zoom !== 'week') return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - daySwipeX;
+      const dy = touch.clientY - daySwipeY;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (Math.abs(chartScrollEl.scrollLeft - daySwipeScroll) > 12) return;
+      shiftSummaryRange(dx < 0 ? 1 : -1);
+    }, { passive: true });
   }
   $('openOverview').addEventListener('click', openSummary);
   const zoomSleep = $('zoomSleep');
