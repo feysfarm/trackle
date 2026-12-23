@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="186">
+  <meta name="trackle-build" content="187">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3954,8 +3954,79 @@ html[data-theme="dark"] #settings .feel-board .group-move {
 }
 
 /* “More”: black on teal — not a cream chip */
+.opt-summary {
+  margin: 0 12px 10px;
+  color: #5f7878;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.opt-card.dim .opt-body,
+.opt-body.dim {
+  opacity: 0.45;
+}
+
+.list-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+
+.info-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
+  font-weight: 700;
+}
+
+.helper {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #5f7878;
+  text-align: left;
+}
+
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(12px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  background: #fff9ef;
+  color: #000000;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.undo-bar.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.undo-btn {
+  border: 0;
+  background: transparent;
+  color: #000000;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 #settings .options-label,
-#settingsBody[data-pane="options"] .options-label {
+#settingsBody[data-pane="options"] .options-label,
+#settingsBody[data-pane="influences"] .options-label,
+#settingsBody[data-pane="app"] .options-label {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -3971,7 +4042,9 @@ html[data-theme="dark"] #settings .feel-board .group-move {
 }
 
 html[data-theme="dark"] #settings .options-label,
-html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
+html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label,
+html[data-theme="dark"] #settingsBody[data-pane="influences"] .options-label,
+html[data-theme="dark"] #settingsBody[data-pane="app"] .options-label {
   color: #e8e2d6 !important;
   background: transparent !important;
   border: 0 !important;
@@ -4337,6 +4410,9 @@ let screen = 'log';
 let settingsPane = 'track';
 const settingsOpen = new Set();
 const settingsCollapsed = new Set();
+const listEdit = { feelings: false, factors: false, meds: false };
+let undoTimer = 0;
+let undoRestore = null;
 let editingBandId = null;
 let focus = 'all';
 let linePick = null;
@@ -8249,10 +8325,70 @@ function entrySummary(entry) {
   return feelings.join(', ') || extras.join(', ') || 'Saved';
 }
 
+function lineName() {
+  const name = String(state.lineName || 'Mood').trim();
+  return name || 'Mood';
+}
+
+function groupsHeading() {
+  const name = lineName();
+  return name.toLowerCase() === 'mood' ? 'Groups and feelings' : `Groups and ${name.toLowerCase()}`;
+}
+
+function showUndo(text, restore) {
+  undoRestore = restore;
+  let bar = document.getElementById('undoBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'undoBar';
+    bar.className = 'undo-bar';
+    bar.setAttribute('role', 'status');
+    document.body.append(bar);
+  }
+  const kids = [document.createTextNode(text)];
+  if (restore) {
+    kids.push(h('button', {
+      class: 'undo-btn',
+      type: 'button',
+      text: 'Undo',
+      onClick: () => {
+        const fn = undoRestore;
+        undoRestore = null;
+        bar.classList.remove('show');
+        if (fn) fn();
+      }
+    }));
+  }
+  bar.replaceChildren(...kids);
+  bar.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => {
+    undoRestore = null;
+    bar.classList.remove('show');
+  }, restore ? 5000 : 3500);
+}
+
+function infoButton(label, text) {
+  return h('button', {
+    class: 'info-btn',
+    type: 'button',
+    text: 'i',
+    'aria-label': label,
+    onClick: () => showUndo(text, null)
+  });
+}
+
 function deleteEmotion(id) {
   const emotion = state.emotions.find((item) => item.id === id);
   if (!emotion) return;
-  if (!confirm(`Delete ${emotion.name}? Its ratings are removed too.`)) return;
+  const index = state.emotions.findIndex((item) => item.id === id);
+  const ratings = {};
+  for (const day of Object.keys(state.entries || {})) {
+    for (const entry of state.entries[day]) {
+      if (entry.ratings && entry.ratings[id] != null) ratings[`${day}|${entry.id}`] = entry.ratings[id];
+    }
+  }
+  const snapshot = { emotion: { ...emotion }, index, ratings, focusWas: focus === id };
   state.emotions = state.emotions.filter((item) => item.id !== id);
   for (const day of Object.keys(state.entries || {})) {
     for (const entry of state.entries[day]) delete entry.ratings[id];
@@ -8270,12 +8406,32 @@ function deleteEmotion(id) {
   persist();
   renderMain();
   if ($('settings').open) renderSettings();
+  showUndo(`Deleted ${emotion.name}`, () => {
+    state.emotions.splice(Math.min(snapshot.index, state.emotions.length), 0, snapshot.emotion);
+    for (const [key, value] of Object.entries(snapshot.ratings)) {
+      const [day, entryId] = key.split('|');
+      const entry = (state.entries[day] || []).find((item) => item.id === entryId);
+      if (entry) {
+        if (!entry.ratings) entry.ratings = {};
+        entry.ratings[id] = value;
+      }
+    }
+    persist();
+    renderMain();
+    if ($('settings').open) renderSettings();
+  });
 }
 
 function deleteFactor(id) {
   const factor = state.factors.find((item) => item.id === id);
   if (!factor) return;
-  if (!confirm(`Delete ${factor.name}?`)) return;
+  const index = state.factors.findIndex((item) => item.id === id);
+  const marked = [];
+  for (const day of Object.keys(state.entries || {})) {
+    for (const entry of state.entries[day]) {
+      if ((entry.factors || []).includes(id)) marked.push(`${day}|${entry.id}`);
+    }
+  }
   state.factors = state.factors.filter((item) => item.id !== id);
   for (const day of Object.keys(state.entries || {})) {
     for (const entry of state.entries[day]) {
@@ -8286,6 +8442,20 @@ function deleteFactor(id) {
   persist();
   renderMain();
   if ($('settings').open) renderSettings();
+  showUndo(`Deleted ${factor.name}`, () => {
+    state.factors.splice(Math.min(index, state.factors.length), 0, factor);
+    for (const key of marked) {
+      const [day, entryId] = key.split('|');
+      const entry = (state.entries[day] || []).find((item) => item.id === entryId);
+      if (entry) {
+        if (!entry.factors) entry.factors = [];
+        if (!entry.factors.includes(id)) entry.factors.push(id);
+      }
+    }
+    persist();
+    renderMain();
+    if ($('settings').open) renderSettings();
+  });
 }
 
 function loadEntry(entry) {
@@ -8525,7 +8695,7 @@ function renderLog() {
     nodes.push(grid);
   }
   nodes.push(
-    h('p', { class: 'also', text: 'Also going on' }),
+    h('p', { class: 'also', text: 'Other factors' }),
     h('div', { class: 'chips chip-scroll' }, factorButtons),
     h('p', { class: 'error', role: 'alert', text: logError })
   );
@@ -8640,7 +8810,7 @@ function renderSleep() {
   const nodes = [
     dismissibleGuide('sleepPageIntro', sectionOn('sleep')
       ? 'Fell asleep and Woke up mark the night. Crash marks the slump after waking.'
-      : 'Turn on Sleep in Settings, under Options. Then Fell asleep, Woke up, and Crash show on the log.')
+      : 'Turn on Sleep in Settings, under Influences. Then Fell asleep, Woke up, and Crash show on the log.')
   ].filter(Boolean);
   const events = cleanQuickLogs(state.quickLogs)
     .filter((item) => item.kind === 'asleep' || item.kind === 'wake' || item.kind === 'crash')
@@ -9456,12 +9626,17 @@ function renderSettings() {
     periodChanged();
   });
   const blocks = [
-    dismissibleGuide('periodIntro', 'Add your last period. Each period you log after that teaches Trackle your real cycle, and the average of your recent cycles replaces the length you typed.'),
+    h('p', { class: 'also', text: 'Dates' }),
+    infoButton('About period dates', 'Add your last period. Each later period you log teaches Trackle your real cycle.'),
     periodsSorted().length ? h('p', { text: cycleSummary() }) : null,
     h('label', { class: 'field', text: 'Last period started' }, [lastStartInput]),
     h('label', { class: 'field', text: 'Last period ended' }, [lastEndInput]),
+    h('p', { class: 'also', text: 'Cycle' }),
     h('label', { class: 'field', text: 'Cycle length in days' }, [length]),
-    periodsSorted().length ? h('p', { text: cycleMathText() }) : null,
+    cycleGaps().length && !state.manualCycle
+      ? h('p', { class: 'helper', text: `Learned from ${Math.min(cycleGaps().length, 4)} cycle${Math.min(cycleGaps().length, 4) === 1 ? '' : 's'}: ${effectiveLength()} days` })
+      : null,
+    infoButton('About cycle length', cycleMathText()),
     trackPeriod() ? h('label', { class: 'field', text: 'Period length in days' }, [
       (() => {
         const days = h('input', {
@@ -9714,8 +9889,19 @@ function renderSettings() {
   const factorBlock = [];
   const appearance = [];
   track.push(
-    h('h3', { text: 'Groups and feelings' }),
-    dismissibleGuide('groups', 'Rename a group, add one, or delete it. Use the arrows beside a group name to reorder categories. Drag a feeling by the handle to move it. Add a feeling at the bottom of its category. A feeling you skip leaves a gap instead of dropping the line.'),
+    h('h3', { text: groupsHeading() }),
+    dismissibleGuide('groups', 'Rename a group, add one, or delete it. Use the arrows beside a group name to reorder categories. Tap Edit to delete or drag. Add a feeling at the top of its category.'),
+    h('div', { class: 'list-toolbar' }, [
+      h('button', {
+        class: listEdit.feelings ? 'btn' : 'btn secondary',
+        type: 'button',
+        text: listEdit.feelings ? 'Done' : 'Edit',
+        onClick: () => {
+          listEdit.feelings = !listEdit.feelings;
+          renderSettings();
+        }
+      })
+    ]),
     h('div', { class: 'add-row' }, [
       groupNameInput,
       h('button', {
@@ -9791,7 +9977,7 @@ function renderSettings() {
           disabled: state.groups.length < 2,
           onClick: () => moveGroup(group.id, -1)
         }),
-        state.groups.length > 1 ? h('button', {
+        listEdit.feelings && state.groups.length > 1 ? h('button', {
           class: 'link-danger',
           type: 'button',
           text: 'Delete',
@@ -9808,31 +9994,6 @@ function renderSettings() {
         }) : null
       ])
     ]);
-    if (!items.length) section.append(h('p', { class: 'feel-empty', text: 'Drag a feeling here' }));
-    for (const emotion of items) {
-      const swatch = h('i', { class: 'swatch-line', style: `background:${cleanColor(emotion.color)}` });
-      const color = h('input', { type: 'color', value: cleanColor(emotion.color), 'aria-label': `Color for ${emotion.name}` });
-      color.addEventListener('input', () => {
-        emotion.color = cleanColor(color.value);
-        swatch.style.background = emotion.color;
-        persist();
-        renderLineDetail();
-        kickChart();
-      });
-      section.append(h('div', { class: 'setting-row', 'data-feel': emotion.id }, [
-        h('button', { class: 'grip', type: 'button', 'aria-label': `Drag ${emotion.name}` }),
-        swatch,
-        h('span', { class: 'name', text: emotion.name }),
-        color,
-        h('button', {
-          class: 'link-danger',
-          type: 'button',
-          text: 'Delete',
-          'aria-label': `Delete ${emotion.name}`,
-          onClick: () => deleteEmotion(emotion.id)
-        })
-      ]));
-    }
     const groupAdd = h('input', { type: 'text', maxlength: '32', placeholder: 'Add a feeling' });
     section.append(h('div', { class: 'add-row' }, [
       groupAdd,
@@ -9862,6 +10023,31 @@ function renderSettings() {
         }
       })
     ]));
+    if (!items.length) section.append(h('p', { class: 'feel-empty', text: 'Drag a feeling here' }));
+    for (const emotion of items) {
+      const swatch = h('i', { class: 'swatch-line', style: `background:${cleanColor(emotion.color)}` });
+      const color = h('input', { type: 'color', value: cleanColor(emotion.color), 'aria-label': `Color for ${emotion.name}` });
+      color.addEventListener('input', () => {
+        emotion.color = cleanColor(color.value);
+        swatch.style.background = emotion.color;
+        persist();
+        renderLineDetail();
+        kickChart();
+      });
+      section.append(h('div', { class: 'setting-row', 'data-feel': emotion.id }, [
+        listEdit.feelings ? h('button', { class: 'grip', type: 'button', 'aria-label': `Drag ${emotion.name}` }) : null,
+        swatch,
+        h('span', { class: 'name', text: emotion.name }),
+        color,
+        listEdit.feelings ? h('button', {
+          class: 'link-danger',
+          type: 'button',
+          text: 'Delete',
+          'aria-label': `Delete ${emotion.name}`,
+          onClick: () => deleteEmotion(emotion.id)
+        }) : null
+      ]));
+    }
     feelBoard.append(section);
   }
   track.push(feelBoard);
@@ -9880,23 +10066,17 @@ function renderSettings() {
     }))));
   }
   meds.push(dismissibleGuide('medsIntro', 'Add each medicine you are taking, and the dose. This list stays here in Settings.'));
-  for (const medication of state.medications) {
-    const label = medication.dose ? `${medication.name} · ${medication.dose}` : medication.name;
-    meds.push(h('div', { class: 'setting-row' }, [
-      h('span', { class: 'name', text: label }),
-      h('button', {
-        class: 'link-danger',
-        type: 'button',
-        text: 'Delete',
-        'aria-label': `Delete ${medication.name}`,
-        onClick: () => {
-          state.medications = state.medications.filter((item) => item.id !== medication.id);
-          persist();
-          renderSettings();
-        }
-      })
-    ]));
-  }
+  meds.push(h('div', { class: 'list-toolbar' }, [
+    h('button', {
+      class: listEdit.meds ? 'btn' : 'btn secondary',
+      type: 'button',
+      text: listEdit.meds ? 'Done' : 'Edit',
+      onClick: () => {
+        listEdit.meds = !listEdit.meds;
+        renderSettings();
+      }
+    })
+  ]));
   meds.push(h('div', { class: 'add-row' }, [
     medName,
     medDose,
@@ -9922,6 +10102,29 @@ function renderSettings() {
       }
     })
   ]));
+  for (const medication of state.medications) {
+    const label = medication.dose ? `${medication.name} · ${medication.dose}` : medication.name;
+    meds.push(h('div', { class: 'setting-row' }, [
+      h('span', { class: 'name', text: label }),
+      listEdit.meds ? h('button', {
+        class: 'link-danger',
+        type: 'button',
+        text: 'Delete',
+        'aria-label': `Delete ${medication.name}`,
+        onClick: () => {
+          const index = state.medications.findIndex((item) => item.id === medication.id);
+          state.medications = state.medications.filter((item) => item.id !== medication.id);
+          persist();
+          renderSettings();
+          showUndo(`Deleted ${medication.name}`, () => {
+            state.medications.splice(Math.min(index, state.medications.length), 0, medication);
+            persist();
+            renderSettings();
+          });
+        }
+      }) : null
+    ]));
+  }
 
   const shortcutEditor = (group) => {
     const nameField = h('input', { type: 'text', maxlength: '32', placeholder: group ? 'Name a shortcut' : 'Such as emergency medication' });
@@ -10015,35 +10218,18 @@ function renderSettings() {
     );
     return nodes;
   };
-  factorBlock.push(dismissibleGuide('factorsIntro', 'These are outside the feeling itself. Pain, money, and being alone start the list. On the chart they are dots, not another line.'));
-  for (const factor of state.factors) {
-    const swatch = h('i', { class: 'dot', style: `background:${cleanColor(factor.color)}` });
-    factorBlock.push(h('div', { class: 'setting-row' }, [
-      swatch,
-      h('span', { class: 'name', text: factor.name }),
-      h('button', {
-        class: 'link-danger',
-        type: 'button',
-        text: 'Delete',
-        'aria-label': `Delete ${factor.name}`,
-        onClick: () => deleteFactor(factor.id)
-      })
-    ]));
-  }
-  const missingFactors = BASIC_FACTORS.filter(([name]) => !state.factors.some((factor) => factor.name.toLowerCase() === name.toLowerCase()));
-  if (missingFactors.length) {
-    factorBlock.push(h('div', { class: 'chips' }, missingFactors.map(([name, color]) => h('button', {
-      class: 'chip',
+  factorBlock.push(dismissibleGuide('factorsIntro', 'These are outside the feeling itself. On the chart they are dots, not another line.'));
+  factorBlock.push(h('div', { class: 'list-toolbar' }, [
+    h('button', {
+      class: listEdit.factors ? 'btn' : 'btn secondary',
       type: 'button',
-      text: name,
+      text: listEdit.factors ? 'Done' : 'Edit',
       onClick: () => {
-        state.factors.push({ id: uid(), name, color });
-        persist();
+        listEdit.factors = !listEdit.factors;
         renderSettings();
-        renderMain();
       }
-    }))));
-  }
+    })
+  ]));
   factorBlock.push(h('div', { class: 'add-row' }, [
     factorInput,
     h('button', {
@@ -10068,6 +10254,34 @@ function renderSettings() {
       }
     })
   ]));
+  for (const factor of state.factors) {
+    const swatch = h('i', { class: 'dot', style: `background:${cleanColor(factor.color)}` });
+    factorBlock.push(h('div', { class: 'setting-row' }, [
+      swatch,
+      h('span', { class: 'name', text: factor.name }),
+      listEdit.factors ? h('button', {
+        class: 'link-danger',
+        type: 'button',
+        text: 'Delete',
+        'aria-label': `Delete ${factor.name}`,
+        onClick: () => deleteFactor(factor.id)
+      }) : null
+    ]));
+  }
+  const missingFactors = BASIC_FACTORS.filter(([name]) => !state.factors.some((factor) => factor.name.toLowerCase() === name.toLowerCase()));
+  if (missingFactors.length) {
+    factorBlock.push(h('div', { class: 'chips' }, missingFactors.map(([name, color]) => h('button', {
+      class: 'chip',
+      type: 'button',
+      text: name,
+      onClick: () => {
+        state.factors.push({ id: uid(), name, color });
+        persist();
+        renderSettings();
+        renderMain();
+      }
+    }))));
+  }
 
   const other = [];
   const logBook = reminderBook();
@@ -10397,11 +10611,19 @@ function renderSettings() {
     text: label,
     onClick: () => {
       settingsPane = id;
-      if (id !== 'options') editingBandId = null;
+      if (id !== 'influences') editingBandId = null;
       renderSettings();
     }
   });
-  const fold = (id, title, kids) => {
+  const openOnly = (id) => {
+    if (settingsOpen.has(id)) settingsOpen.delete(id);
+    else {
+      settingsOpen.clear();
+      settingsOpen.add(id);
+    }
+    renderSettings();
+  };
+  const fold = (id, title, kids, summary, nested) => {
     const open = settingsOpen.has(id);
     return h('section', { class: open ? 'opt-card open' : 'opt-card' }, [
       h('button', {
@@ -10409,33 +10631,34 @@ function renderSettings() {
         type: 'button',
         'aria-expanded': open ? 'true' : 'false',
         onClick: () => {
-          if (open) settingsOpen.delete(id);
-          else settingsOpen.add(id);
-          renderSettings();
+          if (nested) {
+            if (open) settingsOpen.delete(id);
+            else settingsOpen.add(id);
+            renderSettings();
+            return;
+          }
+          openOnly(id);
         }
       }, [
         h('span', { class: 'opt-title', text: title }),
         h('span', { class: 'opt-chev', text: open ? '▾' : '▸' })
       ]),
+      !open && summary ? h('p', { class: 'opt-summary', text: summary }) : null,
       open ? h('div', { class: 'opt-body' }, kids.filter(Boolean)) : null
     ]);
   };
-  const switchCard = (id, title, on, toggle, kids) => {
-    const shown = on && !settingsCollapsed.has(id);
-    return h('section', { class: shown ? 'opt-card open' : 'opt-card' }, [
+  const switchCard = (id, title, on, toggle, kids, summary) => {
+    const open = settingsOpen.has(id);
+    return h('section', { class: `${open ? 'opt-card open' : 'opt-card'}${on ? '' : ' dim'}` }, [
       h('div', { class: 'opt-head has-switch' }, [
-        on ? h('button', {
+        h('button', {
           class: 'opt-collapse',
           type: 'button',
-          'aria-expanded': shown ? 'true' : 'false',
-          'aria-label': (shown ? 'Collapse ' : 'Expand ') + title,
-          text: shown ? '▾' : '▸',
-          onClick: () => {
-            if (shown) settingsCollapsed.add(id);
-            else settingsCollapsed.delete(id);
-            renderSettings();
-          }
-        }) : null,
+          'aria-expanded': open ? 'true' : 'false',
+          'aria-label': (open ? 'Collapse ' : 'Expand ') + title,
+          text: open ? '▾' : '▸',
+          onClick: () => openOnly(id)
+        }),
         h('span', { class: 'opt-title', text: title }),
         h('button', {
           class: on ? 'btn' : 'btn secondary',
@@ -10445,7 +10668,8 @@ function renderSettings() {
           onClick: toggle
         })
       ]),
-      shown ? h('div', { class: 'opt-body' }, kids.filter(Boolean)) : null
+      !open && summary ? h('p', { class: 'opt-summary', text: summary }) : null,
+      open ? h('div', { class: on ? 'opt-body' : 'opt-body dim' }, kids.filter(Boolean)) : null
     ]);
   };
   const sectionToggle = (key) => () => {
@@ -10456,28 +10680,46 @@ function renderSettings() {
     renderSettings();
   };
   const periodBody = trackPeriod()
-    ? [...blocks, fold('periodHistory', 'Earlier periods', history)]
+    ? [...blocks, fold('periodHistory', 'Earlier periods', history, '', true)]
     : [];
-  const options = [
+  const periodSummary = (() => {
+    if (!trackPeriod()) return 'Off';
+    const active = periodOn(todayISO());
+    if (active) {
+      const day = diffDays(active.start, todayISO()) + 1;
+      const total = diffDays(active.start, active.end) + 1;
+      const next = nextStart();
+      return next ? `Day ${day} of ${total}, next ${pretty(next)}` : `Day ${day} of ${total}`;
+    }
+    const next = nextStart();
+    return next ? `Next ${pretty(next)}` : 'On';
+  })();
+  const influences = [
+    h('p', { class: 'options-label', text: 'Turn on what applies' }),
     switchCard('period', 'Period tracking', trackPeriod(), () => {
       state.trackPeriod = !trackPeriod();
       persist();
       renderMain();
       renderSettings();
-    }, periodBody),
-    switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
-      dismissibleGuide('dietIntro', 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.'),
-      ...shortcutEditor('ate')
-    ]),
-    switchCard('activity', 'Physical activity', sectionOn('activity'), sectionToggle('activity'), [
-      dismissibleGuide('activityIntro', 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.'),
-      ...shortcutEditor('activity')
-    ]),
+    }, periodBody, periodSummary),
     switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
       dismissibleGuide('sleepIntro', 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.'),
       ...shortcutEditor('sleep')
-    ]),
-    h('p', { class: 'options-label', text: 'More' }),
+    ], sectionOn('sleep') ? 'On' : 'Off'),
+    switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
+      dismissibleGuide('dietIntro', 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.'),
+      ...shortcutEditor('ate')
+    ], sectionOn('ate') ? 'On' : 'Off'),
+    switchCard('activity', 'Physical activity', sectionOn('activity'), sectionToggle('activity'), [
+      dismissibleGuide('activityIntro', 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.'),
+      ...shortcutEditor('activity')
+    ], sectionOn('activity') ? 'On' : 'Off'),
+    h('p', { class: 'options-label', text: 'Log and list' }),
+    fold('meds', 'Medications', meds, `${state.medications.length} medication${state.medications.length === 1 ? '' : 's'}`),
+    fold('events', 'Events', eventsBlocks, `${cleanBands(state.bands).length} event${cleanBands(state.bands).length === 1 ? '' : 's'}`),
+    fold('factors', 'Other factors', factorBlock, `${state.factors.length} factor${state.factors.length === 1 ? '' : 's'}`)
+  ];
+  const appPane = [
     fold('shortcuts', 'Shortcuts', [
       dismissibleGuide('shortcutsIntro', 'Small buttons for any moment you want to catch. Put the row under the date or at the bottom of the log.'),
       h('div', { class: 'setting-row' }, [
@@ -10496,19 +10738,18 @@ function renderSettings() {
       ]),
       ...shortcutEditor('')
     ]),
-    fold('events', 'Events', eventsBlocks),
-    fold('meds', 'Medications', meds),
-    fold('factors', 'Also going on', factorBlock),
     fold('look', 'Appearance', appearance),
     fold('backup', 'Backup and sharing', other),
     h('p', { class: 'also', text: `Trackle version ${APP_VERSION}` })
   ];
-  const pane = settingsPane === 'options' ? options : track;
-  body.dataset.pane = settingsPane === 'options' ? 'options' : 'track';
+  if (settingsPane === 'options') settingsPane = 'influences';
+  const pane = settingsPane === 'influences' ? influences : settingsPane === 'app' ? appPane : track;
+  body.dataset.pane = settingsPane === 'influences' || settingsPane === 'app' ? settingsPane : 'track';
   body.replaceChildren(
     h('div', { class: 'settings-tabs', id: 'settingsTabs' }, [
-      tab('track', 'Mood'),
-      tab('options', 'Options')
+      tab('track', lineName()),
+      tab('influences', 'Influences'),
+      tab('app', 'App')
     ]),
     message,
     ...pane.filter(Boolean),
@@ -10519,7 +10760,7 @@ function renderSettings() {
       onClick: goHome
     })
   );
-  if (settingsPane === 'options' && editingBand && settingsOpen.has('events')) bandName.scrollIntoView({ block: 'center' });
+  if (settingsPane === 'influences' && editingBand && settingsOpen.has('events')) bandName.scrollIntoView({ block: 'center' });
   const onFeelBoardChange = () => {
     persist();
     renderSettings();
@@ -10528,7 +10769,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 186;
+const APP_VERSION = 187;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10682,7 +10923,7 @@ function goHome() {
 const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
   ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
-  ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Options, and each one lets you add its own shortcuts. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
+  ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Influences, and each one lets you add its own shortcuts. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
   ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. In Summary, swipe left to right from the top or the left edge to go back, tap Day, Week, Month, Year, or Sleep, and scroll the graph sideways to see all of it. Swiping between the Settings sections works the same way as before. A drag in the center stays on the feeling.']
 ];
 let tourStep = 0;
@@ -11232,8 +11473,8 @@ function bind() {
   const sleepHome = $('sleepHome');
   const sleepSettings = $('sleepSettings');
   if (sleepHome) sleepHome.addEventListener('click', goHome);
-  if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('options'));
-  const settingsOrder = ['track', 'options'];
+  if (sleepSettings) sleepSettings.addEventListener('click', () => openSettings('influences'));
+  const settingsOrder = ['track', 'influences', 'app'];
   bindSwipe($('logPage'), openSummary, () => openSettings(), { left: 72, right: 72 });
   bindSwipe($('overviewPage'), () => {}, goHome, { left: 80, right: 64 });
   bindSwipe($('sleepPage'), () => {}, goHome, { left: 72, right: 64 });
@@ -11258,7 +11499,7 @@ function bind() {
   });
   $('backToLog').addEventListener('click', goHome);
   const openSettings = (pane) => {
-    settingsPane = pane === 'options' ? 'options' : 'track';
+    settingsPane = pane === 'influences' || pane === 'options' ? 'influences' : pane === 'app' ? 'app' : 'track';
     editingBandId = null;
     Promise.all([loadPublicSample(), loadAwayLink()]).finally(() => {
       renderSettings();
