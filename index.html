@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="183">
+  <meta name="trackle-build" content="184">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -999,6 +999,28 @@ input[type="range"].scale::-moz-range-thumb {
 }
 
 .phase-key { display: none; }
+
+.category-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.category-key[hidden] { display: none !important; }
+
+.category-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
 
 .factor-key { display: contents; }
 
@@ -4166,6 +4188,7 @@ html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label {
                 <span id="bandKey" class="factor-key"></span>
                 <span id="factorKey" class="factor-key"></span>
               </div>
+              <div class="category-key" id="categoryKey" hidden></div>
               <div class="chart-hint" id="chartHint" hidden>
                 <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
                 <button type="button" class="chart-hint-close" id="chartHintClose" aria-label="Dismiss hint">×</button>
@@ -6642,7 +6665,7 @@ function drawChart() {
   const landscape = window.matchMedia('(orientation: landscape)').matches;
   const overviewModeEarly = chartView === 'overview';
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
-  const padB = overviewModeEarly ? 16 : 8;
+  const padB = overviewModeEarly ? 22 : 8;
   const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
@@ -6885,7 +6908,7 @@ function drawChart() {
     feeling.points.forEach((point) => {
       point.y = yInLane(lane, point.value);
       if (overviewMode && feelings.length > 1) {
-        point.x += (lane - (feelings.length - 1) / 2) * 3;
+        point.x += (lane - (feelings.length - 1) / 2) * 5;
       }
     });
   });
@@ -7052,19 +7075,21 @@ function drawChart() {
       ctx.strokeStyle = point.baseline ? color : paper;
       ctx.stroke();
     });
-    if (overviewMode && pts.length) {
-      const last = [...pts].reverse().find((point) => point.rated) || pts[pts.length - 1];
-      ctx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = (feeling.colors && feeling.colors[feeling.colors.length - 1]) || feeling.color;
-      const label = feeling.name;
-      const lx = Math.min(cssW - 4, last.x + 8);
-      const stagger = (feelings.indexOf(feeling) - (feelings.length - 1) / 2) * 12;
-      ctx.fillText(label, Math.min(cssW - ctx.measureText(label).width - 4, lx), Math.max(lanesTop + 10, Math.min(plotBottom - 10, last.y + stagger)));
-    }
     ctx.restore();
   });
+  const categoryKey = $('categoryKey');
+  if (categoryKey) {
+    if (overviewMode && feelings.length) {
+      categoryKey.hidden = false;
+      categoryKey.replaceChildren(...feelings.map((feeling) => h('span', {}, [
+        h('i', { style: `background:${(feeling.colors && feeling.colors[feeling.colors.length - 1]) || feeling.color}` }),
+        feeling.name
+      ])));
+    } else {
+      categoryKey.hidden = true;
+      categoryKey.replaceChildren();
+    }
+  }
 
   if (overviewMode && stripH > 0) {
     const sy = plotBottom + 4;
@@ -7234,9 +7259,9 @@ function drawChart() {
     nx.fillStyle = inkColor;
     nx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
     nx.textAlign = 'center';
-    nx.fillText('10', nameW / 2, yInLane(0, 10) + 6);
+    nx.fillText('10', nameW / 2, Math.max(lanesTop + 8, yInLane(0, 10) + 6));
     nx.fillText('5', nameW / 2, yInLane(0, 5));
-    nx.fillText('1', nameW / 2, yInLane(0, 1) - 6);
+    nx.fillText('1', nameW / 2, Math.min(cssH - 10, yInLane(0, 1) - 8));
   }
   const nameFeelings = overviewMode ? [] : feelings;
   nameFeelings.forEach((feeling, lane) => {
@@ -10503,7 +10528,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 183;
+const APP_VERSION = 184;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
