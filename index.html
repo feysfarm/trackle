@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="181">
+  <meta name="trackle-build" content="182">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2084,11 +2084,12 @@ p,
   color: #fff9ef !important;
 }
 
-#overviewPage .day-nav .month-label {
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  color: #000000;
+#overviewPage .day-nav .month-label,
+#overviewPage .month-nav .month-label {
+  font-family: "Avenir Next", "Segoe UI", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #000000 !important;
 }
 
 .month-label {
@@ -6641,7 +6642,7 @@ function drawChart() {
   const landscape = window.matchMedia('(orientation: landscape)').matches;
   const overviewModeEarly = chartView === 'overview';
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
-  const padB = 8;
+  const padB = overviewModeEarly ? 16 : 8;
   const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
@@ -7056,7 +7057,8 @@ function drawChart() {
       ctx.fillStyle = (feeling.colors && feeling.colors[feeling.colors.length - 1]) || feeling.color;
       const label = feeling.name;
       const lx = Math.min(cssW - 4, last.x + 8);
-      ctx.fillText(label, lx, Math.max(lanesTop + 10, Math.min(plotBottom - 10, last.y)));
+      const stagger = (feelings.indexOf(feeling) - (feelings.length - 1) / 2) * 12;
+      ctx.fillText(label, Math.min(cssW - ctx.measureText(label).width - 4, lx), Math.max(lanesTop + 10, Math.min(plotBottom - 10, last.y + stagger)));
     }
     ctx.restore();
   });
@@ -7098,6 +7100,9 @@ function drawChart() {
         || valenceAverage(column.day, column.entry, 'light')
       ));
       if (rated.length) scrubPool = rated;
+    } else {
+      const logged = scrubPool.filter((column) => dayEntries(column.day).length);
+      if (logged.length) scrubPool = logged;
     }
     if (scrubIndex == null || scrubIndex < 0 || scrubIndex >= scrubPool.length) {
       scrubIndex = scrubPool.length ? scrubPool.length - 1 : null;
@@ -7123,8 +7128,8 @@ function drawChart() {
       const posAt = posPt && posPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
       updateScrubUI(
         scrubCol,
-        valencePeak(scrubCol.day, scrubCol.entry, 'heavy'),
-        valencePeak(scrubCol.day, scrubCol.entry, 'light')
+        valencePeak(scrubCol.day, byDay ? null : scrubCol.entry, 'heavy'),
+        valencePeak(scrubCol.day, byDay ? null : scrubCol.entry, 'light')
       );
     } else {
       updateScrubUI(null, null, null);
@@ -7295,7 +7300,7 @@ function drawChart() {
     if (!pinned && !userScrolled) {
       ignoreScrollUntil = performance.now() + 300;
       const firstTimed = columns.find((column) => column.entry);
-      const focusMinutes = viewDate === today ? nowMinutes : firstTimed ? firstTimed.minutes : 0;
+      const focusMinutes = firstTimed ? firstTimed.minutes : (viewDate === today ? nowMinutes : 0);
       scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
       pinned = true;
     }
@@ -10495,7 +10500,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 181;
+const APP_VERSION = 182;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -10763,12 +10768,14 @@ function openSummary() {
   renderChartViewTabs();
   setZoom('day');
   showScreen('chart');
+  renderDayScore();
 }
 
 function setZoom(next) {
   zoom = next;
   pinned = false;
   userScrolled = false;
+  scrubIndex = null;
   if (next === 'week') weekSpan = null;
   if (next === 'month') monthAnchor = monthStartOf(viewDate || todayISO());
   const scroll = $('chartScroll');
@@ -10779,6 +10786,7 @@ function setZoom(next) {
   renderZoom();
   renderChartNote();
   renderZoomDetail();
+  renderDayScore();
   kickChart();
 }
 
