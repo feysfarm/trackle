@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="188">
+  <meta name="trackle-build" content="189">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2401,6 +2401,44 @@ p,
 
 .mood-more[hidden] { display: none !important; }
 
+.setup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.setup-choices button {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: 700 16px var(--sans);
+}
+
+.setup-choices button.on {
+  background: #ce766c;
+}
+
+.starter-banner {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font: 700 14px var(--sans);
+  text-align: left;
+}
+
+.starter-banner[hidden] { display: none !important; }
+
 #overviewPage .summary-chart-block .chart-section {
   background: var(--cream);
   margin: 0 10px;
@@ -2519,11 +2557,11 @@ p,
 
 .dial-hint {
   text-align: center;
-  color: #fff9ef !important;
+  color: #000000 !important;
 }
 
 #logPage .dial-hint-text {
-  color: #fff9ef !important;
+  color: #000000 !important;
 }
 
 #logPage .dial-hint-close {
@@ -4076,6 +4114,13 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   border-color: #000000 !important;
 }
 
+#logPage .dial-hint,
+#logPage .dial-hint-text,
+html[data-theme="dark"] #logPage .dial-hint,
+html[data-theme="dark"] #logPage .dial-hint-text {
+  color: #000000 !important;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -4100,73 +4145,61 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
         <p class="lede">This is a sample of Trackle for anyone to try. Period can be left on or turned off. What you save stays on your phone.</p>
       <p class="steps" id="stepLabel">1 of 3</p>
 
-      <div id="panel1">
-        <h1>Your last period</h1>
-        <p class="lede">The start date anchors the prediction. When later periods arrive early or late, the estimate moves with them.</p>
-        <label class="field">Last period started
-          <input id="periodStart" type="date" required>
-        </label>
-        <label class="field">Last period ended
-          <input id="periodEnd" type="date" required>
-        </label>
-        <label class="field">Cycle length in days
-          <input id="cycleLength" type="number" min="15" max="60" value="28" inputmode="numeric">
-        </label>
-        <p class="hint">Count from one period start to the next. Many cycles are near 28 days. The button on the log marks a new period and ends it after the length you set, which starts at 5 days. This end date is only for the period that already happened.</p>
-        <p id="setupError" class="error" role="alert"></p>
+      <div id="panelWelcome">
+        <h1>Let's set up your graph</h1>
+        <p class="lede">This takes about a minute. You can change everything later in Settings.</p>
         <div class="actions">
-          <button type="button" class="btn" id="toStep2">Continue</button>
+          <button type="button" class="btn" id="setupStart">Start</button>
+          <button type="button" class="btn secondary" id="setupSkipWelcome">Skip for now</button>
           <button type="button" class="btn ghost" id="openRestore">Restore a backup</button>
         </div>
       </div>
 
-      <div id="panel2" hidden>
-        <h1>Feelings to track</h1>
-        <p class="lede">Feelings start in sad, happy, and physical groups. Rename a group, add your own, or drag a feeling into another one. A feeling you skip stays at zero, and the line rises when you give it a number.</p>
-        <div class="add-row">
-          <input id="groupName" type="text" maxlength="32" placeholder="Add a group, such as Pain" autocomplete="off">
-          <button type="button" class="btn secondary" id="addGroup">Add group</button>
-        </div>
-        <div class="add-row">
-          <input id="emotionName" type="text" maxlength="32" placeholder="A feeling to add" autocomplete="off">
-          <input id="emotionColor" type="color" value="#c4514a" aria-label="Color">
-          <button type="button" class="btn" id="addEmotion">Add</button>
-        </div>
-        <div class="chips" id="suggestions"></div>
-        <div id="emotionDraft"></div>
-        <p id="setupError2" class="error" role="alert"></p>
+      <div id="panelTrack" hidden>
+        <h1>What would you like to track?</h1>
+        <p class="lede">Pick a starting point. You can rename or recolor anything.</p>
+        <div class="setup-choices" id="presetChoices"></div>
+        <label class="field" id="customNameField" hidden>Name
+          <input id="customLineName" type="text" maxlength="32" autocomplete="off">
+        </label>
+        <p id="setupError" class="error" role="alert"></p>
         <div class="actions">
-          <button type="button" class="btn" id="toStep3">Continue</button>
-          <button type="button" class="btn ghost" id="backTo1">Back</button>
+          <button type="button" class="btn" id="setupToInfluences">Continue</button>
+          <button type="button" class="btn ghost" id="setupBackWelcome">Back</button>
+          <button type="button" class="btn ghost setup-skip">Skip setup</button>
         </div>
       </div>
 
-      <div id="panel3" hidden>
-        <h1 id="backupTitle">iCloud Drive</h1>
-        <p class="lede">Every change is written to iCloud Drive, in a folder named Mood Cycle, as log.json. Opening Trackle reads that file, so a newer copy updates the log. This runs while this Mac is on.</p>
-        <label class="field">Passphrase
-          <input id="passphrase" type="password" autocomplete="new-password" placeholder="A short phrase you will remember">
-        </label>
-        <label class="field">Hint, optional
-          <input id="hint" type="text" maxlength="80" autocomplete="off" placeholder="Shown if you restore on a new phone">
+      <div id="panelAffect" hidden>
+        <h1>What might affect it?</h1>
+        <div class="setup-choices" id="influenceChoices"></div>
+        <p class="lede">Events and your own factors can be added later under Influences.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="setupToReminder">Continue</button>
+          <button type="button" class="btn ghost" id="setupBackTrack">Back</button>
+          <button type="button" class="btn ghost setup-skip">Skip setup</button>
+        </div>
+      </div>
+
+      <div id="panelRemind" hidden>
+        <h1>Want a gentle reminder?</h1>
+        <div class="setup-choices" id="remindChoices"></div>
+        <label class="field" id="remindTimeField" hidden>Evening time
+          <input id="remindTime" type="time" value="20:00">
         </label>
         <p id="setupError3" class="error" role="alert"></p>
         <div class="actions">
-          <button type="button" class="btn" id="startCloud">Encrypt and start</button>
-          <button type="button" class="btn secondary" id="skipCloud">Keep it only on this phone</button>
-          <button type="button" class="btn ghost" id="backTo2">Back</button>
+          <button type="button" class="btn" id="setupFinish">Continue</button>
+          <button type="button" class="btn ghost" id="setupBackAffect">Back</button>
+          <button type="button" class="btn ghost setup-skip">Skip setup</button>
         </div>
       </div>
 
-      <div id="panel4" hidden>
-        <h1>Save your sync code</h1>
-        <p class="lede">On a new phone, choose Restore and enter this code with the same passphrase. The passphrase is not stored online.</p>
-        <label class="field">Sync code
-          <textarea id="syncCode" readonly rows="3"></textarea>
-        </label>
+      <div id="panelDone" hidden>
+        <h1>You're all set</h1>
+        <p class="lede">Tap a feeling to log your first entry.</p>
         <div class="actions">
-          <button type="button" class="btn secondary" id="copyCode">Copy sync code</button>
-          <button type="button" class="btn" id="enterApp">Start tracking</button>
+          <button type="button" class="btn" id="setupOpenGraph">Open my graph</button>
         </div>
       </div>
 
@@ -4213,6 +4246,7 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
           <p id="cycleLine" class="sub"></p>
           <p id="backupStatus" class="backup" aria-live="polite">On this phone</p>
           <p id="saveNote" class="saved-flash" role="status"></p>
+          <button type="button" class="starter-banner" id="starterBanner" hidden>We added a starter list. Tap any name to edit it.</button>
         </div>
         <div id="periodCard" class="period-card" role="status" hidden></div>
         <div id="getCopy" class="get-copy" hidden>
@@ -4451,7 +4485,7 @@ let dialHintShown = false;
 let folds = new Set();
 try { folds = new Set(JSON.parse(sessionStorage.getItem('trackle.folds') || '[]')); } catch { folds = new Set(); }
 let draftSeeded = false;
-let setupStep = 1;
+let setupStep = 0;
 let chartGeom = null;
 let chartAxisInfo = null;
 let monthAnchor = '';
@@ -4562,6 +4596,9 @@ function blankState() {
     trackPeriod: true,
     periodDays: 5,
     showOvulation: true,
+    sections: { sleep: false, activity: false, ate: false, medications: false },
+    lineName: 'Mood',
+    starterBanner: false,
     entries: {},
     reminders: { items: [] },
     cloud: null,
@@ -4675,6 +4712,88 @@ function defaultGroupList() {
     { id: 'body', name: 'Physical', tone: 'heavy' }
   ];
 }
+
+const PRESET_COLORS = ['#366588', '#447f9e', '#2f919b', '#745c98', '#82658d', '#9d4c64', '#4d7790', '#8a6f4e', '#998e48', '#74b07a', '#c79b34', '#d27a40', '#c06a48', '#d8605a'];
+
+const PRESETS = {
+  mood: {
+    lineName: 'Mood',
+    influences: { period: true, sleep: true, ate: false, activity: false, medications: true },
+    groups: [
+      { id: 'sad', name: 'Sad feelings', tone: 'heavy', items: ['Sad', 'Depressed', 'Lonely', 'Like crying'] },
+      { id: 'anxious', name: 'Anxious feelings', tone: 'heavy', items: ['Anxious', 'Dread', 'On edge'] },
+      { id: 'low', name: 'Low energy', tone: 'heavy', items: ['Numb', 'Tired'] },
+      { id: 'good', name: 'Good feelings', tone: 'light', items: ['Calm', 'Content', 'Happy', 'Hopeful'] }
+    ],
+    factors: ['Alone', 'Money', 'Conflict', 'Busy day']
+  },
+  pain: {
+    lineName: 'Pain',
+    influences: { period: true, sleep: true, ate: false, activity: true, medications: true },
+    groups: [
+      { id: 'type', name: 'Type', tone: 'heavy', items: ['Aching', 'Sharp', 'Burning', 'Throbbing', 'Stiff'] },
+      { id: 'where', name: 'Where', tone: 'heavy', items: ['Head', 'Back', 'Joints', 'Stomach', 'Hands and wrists'] },
+      { id: 'flare', name: 'Flare', tone: 'heavy', items: ['Flare-up', 'Manageable day'] }
+    ],
+    factors: ['Weather change', 'Long day', 'Stress', 'Poor posture']
+  },
+  migraine: {
+    lineName: 'Migraines',
+    influences: { period: true, sleep: true, ate: true, activity: false, medications: true },
+    groups: [
+      { id: 'warning', name: 'Warning signs', tone: 'heavy', items: ['Aura', 'Light sensitive', 'Neck tension', 'Nausea'] },
+      { id: 'attack', name: 'Attack', tone: 'heavy', items: ['Throbbing', 'One-sided', 'Sound sensitive', 'Vomiting'] },
+      { id: 'after', name: 'Afterward', tone: 'heavy', items: ['Foggy', 'Drained'] }
+    ],
+    factors: ['Weather change', 'Bright light', 'Stress', 'Skipped meal', 'Caffeine', 'Alcohol']
+  },
+  ibs: {
+    lineName: "IBS or Crohn's",
+    influences: { period: true, sleep: true, ate: true, activity: true, medications: true },
+    groups: [
+      { id: 'gut', name: 'Gut', tone: 'heavy', items: ['Cramping', 'Bloating', 'Gas', 'Nausea', 'Reflux'] },
+      { id: 'bowel', name: 'Bowel', tone: 'heavy', items: ['Urgent', 'Loose', 'Constipated'] },
+      { id: 'whole', name: 'Whole body', tone: 'heavy', items: ['Fatigue', 'Joint pain'] },
+      { id: 'flare', name: 'Flare', tone: 'heavy', items: ['Flare-up', 'Good day'] }
+    ],
+    factors: ['Stress', 'Travel', 'Eating out', 'Antibiotics', 'Illness']
+  },
+  fatigue: {
+    lineName: 'Fatigue or energy',
+    influences: { period: true, sleep: true, ate: false, activity: true, medications: true },
+    groups: [
+      { id: 'low', name: 'Low energy', tone: 'heavy', items: ['Wiped out', 'Heavy limbs', 'Foggy', 'Dizzy'] },
+      { id: 'mixed', name: 'Mixed', tone: 'heavy', items: ['Wired but tired'] },
+      { id: 'better', name: 'Better', tone: 'light', items: ['Rested', 'Clear', 'Steady'] }
+    ],
+    factors: ['Big outing', 'Appointment', 'Crash day', 'Heat', 'Social event']
+  }
+};
+
+const PRESET_CHOICES = [
+  ['mood', 'Mood'],
+  ['pain', 'Pain'],
+  ['ibs', "IBS or Crohn's"],
+  ['migraine', 'Migraines'],
+  ['fatigue', 'Fatigue or energy'],
+  ['other', 'Something else']
+];
+
+const INFLUENCE_CHOICES = [
+  ['period', 'Period tracking'],
+  ['sleep', 'Sleep'],
+  ['ate', 'Diet'],
+  ['activity', 'Physical activity'],
+  ['medications', 'Medications']
+];
+
+let onboard = {
+  preset: 'mood',
+  customName: '',
+  influences: { ...PRESETS.mood.influences },
+  everyEvening: false,
+  remindTime: '20:00'
+};
 
 function cleanGroups(list) {
   const source = Array.isArray(list) && list.length ? list : defaultGroupList();
@@ -5033,8 +5152,11 @@ function normalize(next) {
   next.sections = {
     sleep: next.sections.sleep === true,
     activity: next.sections.activity === true,
-    ate: next.sections.ate === true
+    ate: next.sections.ate === true,
+    medications: next.sections.medications === true
   };
+  next.lineName = String(next.lineName || 'Mood').trim().slice(0, 32) || 'Mood';
+  next.starterBanner = next.starterBanner === true;
   if (next.theme !== 'dark' && next.theme !== 'auto') next.theme = 'light';
   if (next.quickPlace !== 'bottom') next.quickPlace = 'top';
   next.quickLogs = cleanQuickLogs(next.quickLogs);
@@ -5474,11 +5596,13 @@ function saveSetupDraft() {
   if (state.setupComplete) return;
   const payload = {
     step: setupStep,
-    start: $('periodStart') ? $('periodStart').value : '',
-    end: $('periodEnd') ? $('periodEnd').value : '',
-    length: $('cycleLength') ? $('cycleLength').value : '28',
-    emotions: draft,
-    groups: draftGroups
+    onboard: {
+      preset: onboard.preset,
+      customName: onboard.customName,
+      influences: { ...onboard.influences },
+      everyEvening: !!onboard.everyEvening,
+      remindTime: onboard.remindTime
+    }
   };
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
@@ -5504,17 +5628,23 @@ async function restoreSetupDraft() {
   } catch {
     raw = null;
   }
-  if (!raw || !Array.isArray(raw.emotions)) raw = await idbGet(DRAFT_KEY);
+  if (!raw || (!raw.onboard && !Array.isArray(raw.emotions))) raw = await idbGet(DRAFT_KEY);
   if (!raw) return;
-  if (raw.start) $('periodStart').value = raw.start;
-  if (raw.end) $('periodEnd').value = raw.end;
-  if (raw.length) $('cycleLength').value = raw.length;
-  if (Array.isArray(raw.groups) && raw.groups.length) draftGroups = cleanGroups(raw.groups);
-  if (Array.isArray(raw.emotions) && raw.emotions.length) {
-    draft = raw.emotions;
-    draftSeeded = true;
+  if (raw.onboard && typeof raw.onboard === 'object') {
+    onboard.preset = PRESET_CHOICES.some(([id]) => id === raw.onboard.preset) ? raw.onboard.preset : 'mood';
+    onboard.customName = String(raw.onboard.customName || '').slice(0, 32);
+    const source = raw.onboard.influences || {};
+    onboard.influences = {
+      period: source.period === true,
+      sleep: source.sleep === true,
+      ate: source.ate === true,
+      activity: source.activity === true,
+      medications: source.medications === true
+    };
+    onboard.everyEvening = raw.onboard.everyEvening === true;
+    onboard.remindTime = /^\d{2}:\d{2}$/.test(raw.onboard.remindTime) ? raw.onboard.remindTime : '20:00';
   }
-  setupStep = raw.step === 2 || raw.step === 3 ? raw.step : 1;
+  setupStep = raw.step === 1 || raw.step === 2 || raw.step === 3 || raw.step === 'done' ? raw.step : 0;
 }
 
 function homeKey() {
@@ -8934,6 +9064,7 @@ function renderMain() {
   kickChart();
   const saved = $('saveNote');
   if (saved) saved.textContent = '';
+  renderStarterBanner();
 }
 
 function showMain() {
@@ -8951,52 +9082,168 @@ function showMain() {
   renderMain();
 }
 
-function showStep(step) {
-  setupStep = step;
-  for (const id of ['panel1', 'panel2', 'panel3', 'panel4', 'panelRestore']) $(id).hidden = true;
-  $('setupError').textContent = '';
-  $('setupError2').textContent = '';
-  $('setupError3').textContent = '';
-  $('restoreError').textContent = '';
-  if (step === 1) {
-    $('panel1').hidden = false;
-    $('stepLabel').textContent = '1 of 3';
-  } else if (step === 2) {
-    $('panel2').hidden = false;
-    $('stepLabel').textContent = '2 of 3';
-    if (!draftSeeded && !draft.length) {
-      draft = BASIC_FEELINGS.map(([name, color, group]) => ({
+function renderStarterBanner() {
+  const banner = $('starterBanner');
+  if (!banner) return;
+  banner.hidden = !state.starterBanner;
+}
+
+function applyPreset(presetId, customName, influences, reminder) {
+  const preset = PRESETS[presetId] || PRESETS.mood;
+  const next = blankState();
+  next.setupComplete = true;
+  next.lineName = String(customName || preset.lineName).trim().slice(0, 32) || preset.lineName;
+  next.groups = preset.groups.map((group) => ({ id: group.id, name: group.name, tone: group.tone }));
+  let colorIndex = 0;
+  next.emotions = [];
+  preset.groups.forEach((group) => {
+    group.items.forEach((name) => {
+      const known = knownFeeling(name);
+      next.emotions.push({
         id: uid(),
         name,
-        color,
-        group,
-        tone: toneForGroup(group)
-      }));
-      draftSeeded = true;
+        color: known ? known[1] : PRESET_COLORS[colorIndex % PRESET_COLORS.length],
+        group: group.id,
+        tone: group.tone
+      });
+      colorIndex += 1;
+    });
+  });
+  next.factors = preset.factors.map((name, index) => ({
+    id: uid(),
+    name,
+    color: PRESET_COLORS[index % PRESET_COLORS.length]
+  }));
+  next.trackPeriod = !!(influences && influences.period);
+  next.sections = {
+    sleep: !!(influences && influences.sleep),
+    activity: !!(influences && influences.activity),
+    ate: !!(influences && influences.ate),
+    medications: !!(influences && influences.medications)
+  };
+  next.starterBanner = true;
+  next.periods = [];
+  next.entries = {};
+  state = next;
+  normalize(state);
+  if (reminder && /^\d{2}:\d{2}$/.test(reminder)) {
+    storeReminders({
+      log: { name: 'Time to log how today feels', time: reminder },
+      period: { on: false, daysBefore: 7, time: '09:00' },
+      ovulation: { on: false, daysBefore: 1, time: '09:00' }
+    });
+  }
+}
+
+async function finishOnboarding(skip) {
+  if (skip) {
+    applyPreset('mood', '', PRESETS.mood.influences, null);
+  } else {
+    const custom = onboard.preset === 'other' ? onboard.customName.trim() : '';
+    if (onboard.preset === 'other' && !custom) {
+      showStep(1);
+      $('setupError').textContent = 'Give it a name.';
+      return;
     }
-    renderSuggestions();
-    renderDraft();
+    applyPreset(onboard.preset === 'other' ? 'mood' : onboard.preset, custom, onboard.influences, onboard.everyEvening ? onboard.remindTime : null);
+  }
+  clearSetupDraft();
+  persist();
+  if (skip) showMain();
+  else showStep('done');
+}
+
+function renderPresetChoices() {
+  const host = $('presetChoices');
+  if (!host) return;
+  host.replaceChildren(...PRESET_CHOICES.map(([id, label]) => h('button', {
+    type: 'button',
+    class: onboard.preset === id ? 'on' : '',
+    text: label,
+    onClick: () => {
+      onboard.preset = id;
+      const preset = PRESETS[id] || PRESETS.mood;
+      onboard.influences = { ...preset.influences };
+      renderPresetChoices();
+      $('customNameField').hidden = id !== 'other';
+      saveSetupDraft();
+    }
+  })));
+  $('customNameField').hidden = onboard.preset !== 'other';
+  if ($('customLineName')) $('customLineName').value = onboard.customName;
+}
+
+function renderInfluenceChoices() {
+  const host = $('influenceChoices');
+  if (!host) return;
+  host.replaceChildren(...INFLUENCE_CHOICES.map(([id, label]) => h('button', {
+    type: 'button',
+    class: onboard.influences[id] ? 'on' : '',
+    text: `${label} · ${onboard.influences[id] ? 'On' : 'Off'}`,
+    onClick: () => {
+      onboard.influences[id] = !onboard.influences[id];
+      renderInfluenceChoices();
+      saveSetupDraft();
+    }
+  })));
+}
+
+function renderRemindChoices() {
+  const host = $('remindChoices');
+  if (!host) return;
+  host.replaceChildren(
+    h('button', {
+      type: 'button',
+      class: onboard.everyEvening ? 'on' : '',
+      text: 'Every evening',
+      onClick: async () => {
+        onboard.everyEvening = true;
+        await enableNotifications();
+        renderRemindChoices();
+        saveSetupDraft();
+      }
+    }),
+    h('button', {
+      type: 'button',
+      class: onboard.everyEvening ? '' : 'on',
+      text: 'Not now',
+      onClick: () => {
+        onboard.everyEvening = false;
+        renderRemindChoices();
+        saveSetupDraft();
+      }
+    })
+  );
+  $('remindTimeField').hidden = !onboard.everyEvening;
+  if ($('remindTime')) $('remindTime').value = onboard.remindTime || '20:00';
+}
+
+function showStep(step) {
+  setupStep = step;
+  for (const id of ['panelWelcome', 'panelTrack', 'panelAffect', 'panelRemind', 'panelDone', 'panelRestore']) {
+    if ($(id)) $(id).hidden = true;
+  }
+  if ($('setupError')) $('setupError').textContent = '';
+  if ($('setupError3')) $('setupError3').textContent = '';
+  if ($('restoreError')) $('restoreError').textContent = '';
+  if (step === 0) {
+    $('panelWelcome').hidden = false;
+    $('stepLabel').textContent = '';
+  } else if (step === 1) {
+    $('panelTrack').hidden = false;
+    $('stepLabel').textContent = '1 of 3';
+    renderPresetChoices();
+  } else if (step === 2) {
+    $('panelAffect').hidden = false;
+    $('stepLabel').textContent = '2 of 3';
+    renderInfluenceChoices();
   } else if (step === 3) {
-    $('panel3').hidden = false;
+    $('panelRemind').hidden = false;
     $('stepLabel').textContent = '3 of 3';
-    const secure = cloudAvailable() && !icloudOn && !trying;
-    $('backupTitle').textContent = trying ? 'On this phone' : (icloudOn ? 'iCloud Drive' : 'Cloud backup');
-    $('passphrase').parentElement.hidden = !secure;
-    $('hint').parentElement.hidden = !secure;
-    $('startCloud').hidden = !secure;
-    $('skipCloud').className = trying || icloudOn ? 'btn' : 'btn secondary';
-    $('skipCloud').textContent = trying || icloudOn ? 'Start tracking' : (secure ? 'Keep it only on this phone' : 'Continue');
-    $('panel3').querySelector('.lede').textContent = trying
-      ? 'This try stays on this phone. It does not open anyone else’s log.'
-      : icloudOn
-      ? 'Every change is written to iCloud Drive, in a folder named Mood Cycle, as log.json. Opening Trackle reads that file, so a newer copy updates the log. This runs while this Mac is on.'
-      : (secure
-        ? 'A passphrase encrypts the log before it leaves this phone. The online copy lasts as long as you open the app at least once a month. A backup file can also go into iCloud or Drive, and that file does not expire.'
-        : 'Open this page from the Mac server to save automatically into iCloud Drive. Until then, the log stays on this phone, and Edit can save a backup file.');
-  } else if (step === 4) {
-    $('panel4').hidden = false;
-    $('stepLabel').textContent = 'Sync code';
-    $('syncCode').value = syncCode();
+    renderRemindChoices();
+  } else if (step === 'done') {
+    $('panelDone').hidden = false;
+    $('stepLabel').textContent = '';
   } else {
     $('panelRestore').hidden = false;
     $('stepLabel').textContent = 'Restore';
@@ -10805,7 +11052,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 188;
+const APP_VERSION = 189;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -11263,62 +11510,45 @@ function onVisible() {
 }
 
 function bind() {
-  $('toStep2').addEventListener('click', () => {
-    const problem = validateSetup($('periodStart').value, $('periodEnd').value, Number($('cycleLength').value));
-    if (problem) {
-      $('setupError').textContent = problem;
-      return;
+  $('setupStart').addEventListener('click', () => showStep(1));
+  $('setupSkipWelcome').addEventListener('click', () => finishOnboarding(true));
+  document.querySelectorAll('.setup-skip').forEach((button) => {
+    button.addEventListener('click', () => finishOnboarding(true));
+  });
+  $('setupBackWelcome').addEventListener('click', () => showStep(0));
+  $('setupToInfluences').addEventListener('click', () => {
+    if (onboard.preset === 'other') {
+      onboard.customName = ($('customLineName').value || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+      if (!onboard.customName) {
+        $('setupError').textContent = 'Give it a name.';
+        return;
+      }
     }
     showStep(2);
   });
-  $('backTo1').addEventListener('click', () => showStep(1));
-  $('toStep3').addEventListener('click', () => {
-    if (!draft.length) {
-      $('setupError2').textContent = 'Add at least one feeling.';
-      return;
-    }
-    showStep(3);
+  $('customLineName').addEventListener('input', () => {
+    onboard.customName = $('customLineName').value;
+    saveSetupDraft();
   });
-  $('backTo2').addEventListener('click', () => showStep(2));
-  $('emotionColor').addEventListener('input', () => { colorByHand = true; });
-  $('addEmotion').addEventListener('click', () => addDraft($('emotionName').value, colorByHand ? $('emotionColor').value : '', undefined, colorByHand));
-  $('addGroup').addEventListener('click', () => {
-    const name = $('groupName').value.trim().replace(/\s+/g, ' ').slice(0, 32);
-    if (!name) {
-      $('setupError2').textContent = 'Type a group name.';
-      return;
-    }
-    if (draftGroups.some((group) => group.name.toLowerCase() === name.toLowerCase())) {
-      $('setupError2').textContent = `${name} is already a group.`;
-      return;
-    }
-    const group = { id: uid(), name, tone: 'heavy' };
-    draftGroups.push(group);
-    draftAddGroup = group.id;
-    $('groupName').value = '';
-    $('setupError2').textContent = '';
-    renderDraft();
+  $('setupBackTrack').addEventListener('click', () => showStep(1));
+  $('setupToReminder').addEventListener('click', () => showStep(3));
+  $('setupBackAffect').addEventListener('click', () => showStep(2));
+  $('remindTime').addEventListener('change', () => {
+    onboard.remindTime = /^\d{2}:\d{2}$/.test($('remindTime').value) ? $('remindTime').value : '20:00';
+    saveSetupDraft();
   });
-  $('emotionName').addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    addDraft($('emotionName').value, colorByHand ? $('emotionColor').value : '', undefined, colorByHand);
+  $('setupFinish').addEventListener('click', () => finishOnboarding(false));
+  $('setupOpenGraph').addEventListener('click', () => showMain());
+  $('starterBanner').addEventListener('click', () => {
+    state.starterBanner = false;
+    persist();
+    renderStarterBanner();
+    settingsPane = 'track';
+    renderSettings();
+    if (!$('settings').open) $('settings').showModal();
   });
-  $('startCloud').addEventListener('click', () => finishSetup(true));
-  $('skipCloud').addEventListener('click', () => finishSetup(false));
-  $('copyCode').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText($('syncCode').value);
-      $('copyCode').textContent = 'Copied';
-    } catch {
-      $('syncCode').focus();
-      $('syncCode').select();
-      $('copyCode').textContent = 'Select the code and copy it';
-    }
-  });
-  $('enterApp').addEventListener('click', () => showMain());
   $('openRestore').addEventListener('click', () => showStep('restore'));
-  $('cancelRestore').addEventListener('click', () => showStep(1));
+  $('cancelRestore').addEventListener('click', () => showStep(0));
   $('restoreGo').addEventListener('click', async () => {
     $('restoreError').textContent = '';
     $('restoreGo').disabled = true;
@@ -11612,9 +11842,7 @@ async function init() {
   window.addEventListener('resize', syncSafeArea);
   window.addEventListener('orientationchange', () => setTimeout(syncSafeArea, 250));
   bind();
-  for (const id of ['periodStart', 'periodEnd', 'cycleLength']) {
-    $(id).addEventListener('input', saveSetupDraft);
-  }
+  if ($('customLineName')) $('customLineName').addEventListener('input', saveSetupDraft);
   let hadLocal = await load();
   if (ownCloud && ownLog && ownLog.state && typeof ownLog.state === 'object') {
     const embeddedAt = ownLog.state.updatedAt || '';
