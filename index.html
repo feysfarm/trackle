@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="182">
+  <meta name="trackle-build" content="183">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -6884,6 +6884,9 @@ function drawChart() {
   feelings.forEach((feeling, lane) => {
     feeling.points.forEach((point) => {
       point.y = yInLane(lane, point.value);
+      if (overviewMode && feelings.length > 1) {
+        point.x += (lane - (feelings.length - 1) / 2) * 3;
+      }
     });
   });
   ctx.fillStyle = paper;
@@ -7231,9 +7234,9 @@ function drawChart() {
     nx.fillStyle = inkColor;
     nx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
     nx.textAlign = 'center';
-    nx.fillText('10', nameW / 2, yInLane(0, 10));
+    nx.fillText('10', nameW / 2, yInLane(0, 10) + 6);
     nx.fillText('5', nameW / 2, yInLane(0, 5));
-    nx.fillText('1', nameW / 2, yInLane(0, 1));
+    nx.fillText('1', nameW / 2, yInLane(0, 1) - 6);
   }
   const nameFeelings = overviewMode ? [] : feelings;
   nameFeelings.forEach((feeling, lane) => {
@@ -10500,7 +10503,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 182;
+const APP_VERSION = 183;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
