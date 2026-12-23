@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="184">
+  <meta name="trackle-build" content="185">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -6871,7 +6871,7 @@ function drawChart() {
   const lanesTop = overviewMode ? 10 : 6;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
   const gap = 6;
-  const stripH = overviewMode ? 18 : 0;
+  const stripH = 0;
   const laneCount = overviewMode ? 1 : Math.max(feelings.length, 1);
   const laneH = !feelings.length
     ? 48
@@ -10528,7 +10528,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 184;
+const APP_VERSION = 185;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
