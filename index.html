@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="194">
+  <meta name="trackle-build" content="195">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4182,6 +4182,42 @@ html[data-theme="dark"] #settings p.opt-summary {
   font-size: 12px;
 }
 
+.happening-now {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.happening-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.happening-row .name {
+  flex: 1;
+  min-width: 0;
+  color: #000000;
+  font: 600 14px/1.3 "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.happening-row .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.factor-prompt {
+  margin: 0 0 8px;
+  color: #000000;
+  font: 500 13px/1.35 "Avenir Next", "Segoe UI", sans-serif;
+}
+
+#logPage .chip {
+  min-height: 44px;
+}
+
 dialog.time-sheet[open] {
   width: min(420px, 100%);
   height: auto;
@@ -4821,9 +4857,14 @@ dialog.time-sheet[open] {
         <button type="button" class="chip" data-when="60">1 hour ago</button>
         <button type="button" class="chip" data-when="morning">This morning</button>
       </div>
-      <label class="field">Time
+      <label class="field" id="timeSheetTimeField">Time
         <input id="timeSheetTime" type="time">
       </label>
+      <button type="button" class="text-btn" id="timeSheetEndToggle" hidden>Add an end time</button>
+      <label class="field" id="timeSheetEndField" hidden>End time
+        <input id="timeSheetEnd" type="time">
+      </label>
+      <p class="time-sheet-day" id="timeSheetEndDay" hidden></p>
       <button type="button" class="text-btn" id="timeSheetDayChange">Change day</button>
       <input id="timeSheetDate" type="date" hidden>
       <p class="error" id="timeSheetWarn" hidden></p>
@@ -5642,7 +5683,7 @@ function normalize(next) {
   if (!next || typeof next !== 'object') return;
   if (!next.entries || typeof next.entries !== 'object' || Array.isArray(next.entries)) next.entries = {};
   if (!Array.isArray(next.factors)) {
-    next.factors = BASIC_FACTORS.map(([name, color]) => ({ id: uid(), name, color, quick: true }));
+    next.factors = BASIC_FACTORS.map(([name, color]) => ({ id: uid(), name, color, instant: false }));
   }
   next.factors = next.factors.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
@@ -5652,7 +5693,7 @@ function normalize(next) {
       id: item.id || uid(),
       name,
       color: cleanColor(item.color || '#488088'),
-      quick: item.quick !== false
+      instant: item.instant === true
     }];
   });
   if (!Array.isArray(next.quickButtons)) {
@@ -5737,6 +5778,7 @@ function normalize(next) {
     }
     list.sort((a, b) => String(a.at).localeCompare(String(b.at)));
   }
+  migrateFactorLogs(next);
   next.reminders = cleanReminders(next.reminders);
   next.trackPeriod = next.trackPeriod !== false;
   let periodDays = Math.round(Number(next.periodDays));
@@ -5745,6 +5787,269 @@ function normalize(next) {
   next.showOvulation = next.showOvulation !== false;
   next.bands = cleanBands(next.bands);
   if (!next.pending || typeof next.pending !== 'object' || Array.isArray(next.pending)) next.pending = null;
+}
+
+function cleanFactorLogs(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(-800).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const factorId = String(item.factorId || '').trim();
+    if (!factorId || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(item.start || '')) return [];
+    const instant = item.instant === true;
+    const start = String(item.start).slice(0, 16);
+    let end = null;
+    if (instant) end = start;
+    else if (item.end && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(item.end)) end = String(item.end).slice(0, 16);
+    if (end && end < start) return [];
+    return [{
+      id: item.id || uid(),
+      factorId,
+      name: String(item.name || 'Factor').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Factor',
+      color: cleanColor(item.color || '#488088'),
+      start,
+      end,
+      instant,
+      backdated: item.backdated === true
+    }];
+  });
+}
+
+function migrateFactorLogs(next) {
+  if (!Array.isArray(next.factorLogs)) next.factorLogs = [];
+  const logs = cleanFactorLogs(next.factorLogs);
+  const seen = new Set(logs.map((log) => `${log.factorId}|${log.start}|${log.instant ? 'i' : 't'}`));
+  for (const [day, list] of Object.entries(next.entries || {})) {
+    const kept = [];
+    for (const entry of list || []) {
+      const ids = Array.isArray(entry.factors) ? entry.factors : [];
+      ids.forEach((factorId) => {
+        const factor = (next.factors || []).find((item) => item.id === factorId);
+        const start = String(entry.at || `${day}T12:00`).slice(0, 16);
+        const key = `${factorId}|${start}|i`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        logs.push({
+          id: uid(),
+          factorId,
+          name: factor ? factor.name : 'Factor',
+          color: factor ? factor.color : '#488088',
+          start,
+          end: start,
+          instant: true,
+          backdated: entry.backdated === true
+        });
+      });
+      entry.factors = [];
+      if (Object.keys(entry.ratings || {}).length) kept.push(entry);
+    }
+    if (kept.length) next.entries[day] = kept;
+    else delete next.entries[day];
+  }
+  next.factorLogs = cleanFactorLogs(logs);
+}
+
+function factorLogs() {
+  return cleanFactorLogs(state.factorLogs);
+}
+
+function openFactorLog(factorId) {
+  return factorLogs().find((log) => log.factorId === factorId && !log.instant && !log.end) || null;
+}
+
+function durationLabel(start, end) {
+  const mins = Math.max(0, Math.round((stampOf(end) - stampOf(start)) / 60000));
+  const hours = Math.floor(mins / 60);
+  const minutes = mins % 60;
+  if (hours && minutes) return `${hours}h ${minutes}m`;
+  if (hours) return `${hours}h`;
+  return `${minutes}m`;
+}
+
+function factorLogLabel(log) {
+  if (!log) return '';
+  if (log.instant) return `${log.name} ${clockLabel(log.start)}`;
+  if (!log.end) return `${log.name} since ${clockLabel(log.start)}`;
+  const startDay = log.start.slice(0, 10);
+  const endDay = log.end.slice(0, 10);
+  const range = startDay === endDay
+    ? `${clockLabel(log.start)}-${clockLabel(log.end)}`
+    : `${pretty(startDay)} ${clockLabel(log.start)} – ${pretty(endDay)} ${clockLabel(log.end)}`;
+  return `${log.name} ${range} (${durationLabel(log.start, log.end)})`;
+}
+
+function factorStamp(when) {
+  return clampStamp((when && when.day) || viewDate || todayISO(), (when && when.time) || nowTime());
+}
+
+function saveFactorLog(log) {
+  if (!Array.isArray(state.factorLogs)) state.factorLogs = [];
+  state.factorLogs = cleanFactorLogs(state.factorLogs.concat([log]));
+}
+
+function startFactor(factor, when) {
+  if (!factor) return false;
+  if (factor.instant) return logInstantFactor(factor, when);
+  if (openFactorLog(factor.id)) return endFactor(factor, when);
+  try {
+    const stamp = factorStamp(when);
+    saveFactorLog({
+      id: uid(),
+      factorId: factor.id,
+      name: factor.name,
+      color: cleanColor(factor.color),
+      start: stamp.at,
+      end: null,
+      instant: false,
+      backdated: stamp.backdated
+    });
+    viewDate = stamp.day;
+    haptic();
+    flash(`Started ${factor.name}`);
+    markLoggedFlash(factor.id);
+    persist();
+    renderMain();
+    return true;
+  } catch (err) {
+    console.error(err);
+    flash('Could not save that log.');
+    return false;
+  }
+}
+
+function endFactor(factor, when) {
+  const open = openFactorLog(factor && factor.id);
+  if (!open) return false;
+  try {
+    const stamp = factorStamp(when);
+    if (stamp.at < open.start) {
+      flash('End time needs to be after the start.');
+      return false;
+    }
+    state.factorLogs = factorLogs().map((log) => log.id === open.id ? { ...log, end: stamp.at, backdated: log.backdated || stamp.backdated } : log);
+    haptic();
+    flash(`Ended ${factor.name}`);
+    markLoggedFlash(factor.id);
+    persist();
+    renderMain();
+    return true;
+  } catch (err) {
+    console.error(err);
+    flash('Could not save that log.');
+    return false;
+  }
+}
+
+function logInstantFactor(factor, when) {
+  if (!factor) return false;
+  try {
+    const stamp = factorStamp(when);
+    saveFactorLog({
+      id: uid(),
+      factorId: factor.id,
+      name: factor.name,
+      color: cleanColor(factor.color),
+      start: stamp.at,
+      end: stamp.at,
+      instant: true,
+      backdated: stamp.backdated
+    });
+    viewDate = stamp.day;
+    haptic();
+    flash('Saved');
+    markLoggedFlash(factor.id);
+    persist();
+    renderMain();
+    showQuickHint();
+    return true;
+  } catch (err) {
+    console.error(err);
+    flash('Could not save that log.');
+    return false;
+  }
+}
+
+function savePastFactor(factor, startStamp, endStamp) {
+  if (!factor || !startStamp || !endStamp) return false;
+  if (endStamp.at <= startStamp.at) {
+    flash('End time needs to be after the start.');
+    return false;
+  }
+  saveFactorLog({
+    id: uid(),
+    factorId: factor.id,
+    name: factor.name,
+    color: cleanColor(factor.color),
+    start: startStamp.at,
+    end: endStamp.at,
+    instant: false,
+    backdated: true
+  });
+  viewDate = startStamp.day;
+  haptic();
+  flash('Saved');
+  persist();
+  renderMain();
+  return true;
+}
+
+function updateFactorLog(id, patch) {
+  const logs = factorLogs();
+  const current = logs.find((log) => log.id === id);
+  if (!current) return false;
+  const next = { ...current, ...patch };
+  if (next.instant) next.end = next.start;
+  if (next.end && next.end < next.start) {
+    flash('End time needs to be after the start.');
+    return false;
+  }
+  state.factorLogs = logs.map((log) => log.id === id ? next : log);
+  persist();
+  renderMain();
+  return true;
+}
+
+function deleteFactorLog(id) {
+  if (!confirm('Delete this saved time?')) return;
+  state.factorLogs = factorLogs().filter((log) => log.id !== id);
+  persist();
+  renderMain();
+}
+
+function factorLogsOnDay(day) {
+  return factorLogs().filter((log) => {
+    const startDay = log.start.slice(0, 10);
+    const endDay = (log.end || stampNow()).slice(0, 10);
+    return startDay <= day && endDay >= day;
+  });
+}
+
+function staleFactorLogs() {
+  const cutoff = Date.now() - 24 * 3600000;
+  return factorLogs().filter((log) => !log.instant && !log.end && stampOf(log.start) <= cutoff);
+}
+
+function factorLaneRows(startDay, endDay) {
+  const logs = factorLogs().filter((log) => {
+    const start = log.start.slice(0, 10);
+    const end = (log.end || stampNow()).slice(0, 10);
+    return start <= endDay && end >= startDay;
+  }).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  const rowEnds = [];
+  const placed = logs.map((log) => {
+    const end = log.instant ? log.start : (log.end || stampNow());
+    let row = rowEnds.findIndex((until) => until <= log.start);
+    if (row < 0) {
+      row = rowEnds.length;
+      rowEnds.push(end);
+    } else rowEnds[row] = end;
+    return { ...log, row };
+  });
+  return { logs: placed, rows: rowEnds.length };
+}
+
+function factorLaneHeight(startDay, endDay) {
+  const rows = factorLaneRows(startDay, endDay).rows;
+  return rows ? 4 + rows * 8 : 0;
 }
 
 function addDays(iso, count) {
@@ -7140,7 +7445,7 @@ function drawAxisStrip() {
   ctx.stroke();
   ctx.globalAlpha = 1;
   if (info.stripOn && info.strips && info.strips.length) {
-    const sy = info.height - 9;
+    const sy = info.height - (info.factorH || 0) - 9;
     ctx.save();
     ctx.beginPath();
     ctx.rect(info.nameW, sy, width - info.nameW, 8);
@@ -7149,6 +7454,47 @@ function drawAxisStrip() {
       const sx = info.nameW + strip.x - left;
       ctx.fillStyle = strip.color;
       ctx.fillRect(sx, sy, Math.max(2, strip.w), 7);
+    });
+    ctx.restore();
+  }
+  if (info.factorH && chartGeom) {
+    const lane = factorLaneRows(chartGeom.start, chartGeom.byDay ? (chartWindow().end) : chartGeom.start);
+    const base = info.height - info.factorH;
+    const xAt = (at) => {
+      const day = String(at).slice(0, 10);
+      if (!chartGeom.byDay) {
+        if (day < chartGeom.start) return 0;
+        if (day > chartGeom.start) return chartGeom.cssW;
+        return (minutesOf(at) / 1440) * chartGeom.cssW;
+      }
+      if (day < chartGeom.start) return 0;
+      const endDay = chartWindow().end;
+      if (day > endDay) return (diffDays(chartGeom.start, endDay) + 1) * chartGeom.dayW;
+      return (diffDays(chartGeom.start, day) + minutesOf(at) / 1440) * chartGeom.dayW;
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(info.nameW, base, width - info.nameW, info.factorH);
+    ctx.clip();
+    lane.logs.forEach((log) => {
+      const endAt = log.instant ? log.start : (log.end || stampNow());
+      const x0 = info.nameW + xAt(log.start) - left;
+      const x1 = info.nameW + xAt(endAt) - left;
+      const y = base + 2 + log.row * 8;
+      ctx.fillStyle = cleanColor(log.color);
+      if (log.instant) {
+        ctx.fillRect(x0 - 1, y, 2, 6);
+        return;
+      }
+      const w = Math.max(3, x1 - x0);
+      ctx.fillRect(x0, y + 1, w, 4);
+      if (w > 42) {
+        ctx.fillStyle = '#000000';
+        ctx.font = '600 8px "Avenir Next", "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(log.name, x0 + 3, y + 3, Math.max(0, w - 6));
+      }
     });
     ctx.restore();
   }
@@ -7674,7 +8020,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   const tickH = 10;
   const stripOn = periodPaint() !== 'background';
   const axisBase = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
-  const axisH = axisBase + (stripOn ? 12 : 0);
+  const factorH = factorLaneHeight(byDay ? start : viewDate, byDay ? end : viewDate);
+  const axisH = axisBase + (stripOn ? 12 : 0) + factorH;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -8008,7 +8355,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     now: !byDay && viewDate === today ? Math.min(cssW, ((new Date().getHours() * 60 + new Date().getMinutes()) / 1440) * cssW) : null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
-    stripOn
+    stripOn,
+    factorH
   };
   renderMarksRail(markLines);
   renderChartViewTabs();
@@ -8104,7 +8452,8 @@ function drawChart() {
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
   const padB = (overviewModeEarly ? 22 : 8) + 10;
   const stripOn = periodPaint() !== 'background';
-  const axisH = (zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30) + (stripOn ? 12 : 0);
+  const factorH = factorLaneHeight(byDay ? start : viewDate, byDay ? end : viewDate);
+  const axisH = (zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30) + (stripOn ? 12 : 0) + factorH;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -8282,31 +8631,6 @@ function drawChart() {
       markLines.push({ x: column.x, color: column.mark.color || '#3f3860', name: column.mark.name || 'Mark' });
     });
   }
-  const factorSpans = [];
-  if (!byDay) {
-    columns.forEach((column, index) => {
-      const next = columns[index + 1];
-      const right = next ? next.x : Math.min(cssW, column.x + dayW * 3);
-      column.factors.forEach((factor) => {
-        const color = cleanColor(factor.color);
-        shadeRects.push({ x: column.x, w: Math.max(6, right - column.x), color: hexAlpha(color, 0.22) });
-      });
-    });
-  }
-  if (byDay) columns.forEach((column, index) => {
-    column.factors.forEach((factor) => {
-      const prev = factorSpans.find((span) => span.id === factor.id && span.end === index - 1);
-      if (prev) prev.end = index;
-      else factorSpans.push({ id: factor.id, name: factor.name, color: cleanColor(factor.color), start: index, end: index });
-    });
-  });
-  factorSpans.forEach((span) => {
-    shadeRects.push({
-      x: span.start * dayW,
-      w: (span.end - span.start + 1) * dayW,
-      color: hexAlpha(span.color, 0.22)
-    });
-  });
   const labelRowH = landscape ? 18 : 20;
   const lanesTop = overviewMode ? 10 : 6;
   const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
@@ -8698,7 +9022,8 @@ function drawChart() {
     now: !byDay && viewDate === today ? dayEndX : null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
-    stripOn
+    stripOn,
+    factorH
   };
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
     ctx.fillStyle = softColor;
@@ -9132,14 +9457,17 @@ function renderChartNote() {
 }
 
 function savedDays() {
-  return Object.keys(state.entries || {}).filter((day) => dayEntries(day).length).sort().reverse();
+  const days = new Set(Object.keys(state.entries || {}).filter((day) => dayEntries(day).length));
+  factorLogs().forEach((log) => days.add(log.start.slice(0, 10)));
+  return [...days].sort().reverse();
 }
 
 function renderDayBreakdown(note) {
   const entries = dayEntries(viewDate);
   const marks = quickLogsOn(viewDate);
+  const factors = factorLogsOnDay(viewDate);
   note.hidden = false;
-  if (!entries.length && !marks.length) {
+  if (!entries.length && !marks.length && !factors.length) {
     note.replaceChildren(h('p', {
       text: viewDate === todayISO() ? 'Nothing is saved for today yet.' : `Nothing is saved for ${pretty(viewDate)}.`
     }));
@@ -9148,17 +9476,54 @@ function renderDayBreakdown(note) {
   const nights = sleepRows();
   const items = [
     ...entries.map((entry) => ({ at: entry.at, entry })),
-    ...marks.map((mark) => ({ at: mark.at, mark }))
+    ...marks.map((mark) => ({ at: mark.at, mark })),
+    ...factors.map((factorLog) => ({ at: factorLog.start, factorLog }))
   ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const blocks = [
     h('p', { class: 'also', text: 'Day breakdown' }),
     h('p', { class: 'breakdown-count', text: [
       entries.length ? count(entries.length, 'check-in') : '',
-      marks.length ? count(marks.length, 'shortcut') : ''
+      marks.length ? count(marks.length, 'shortcut') : '',
+      factors.length ? count(factors.length, 'factor') : ''
     ].filter(Boolean).join(' · ') })
   ];
   items.forEach((item) => {
+    if (item.factorLog) {
+      const log = item.factorLog;
+      blocks.push(h('div', {
+        class: 'breakdown-row',
+        onClick: () => openTimeSheet({
+          mode: 'factor-edit',
+          factorId: log.factorId,
+          logId: log.id,
+          instant: log.instant,
+          day: log.start.slice(0, 10),
+          time: log.start.slice(11, 16),
+          endDay: (log.end || log.start).slice(0, 10),
+          endTime: (log.end || log.start).slice(11, 16),
+          endOn: !log.instant
+        })
+      }, [
+        h('i', { class: 'breakdown-dot', style: `background:${cleanColor(log.color)}` }),
+        h('span', { class: 'when' }, [clockLabel(log.start), clockMark(log.backdated)]),
+        h('span', { class: 'what' }, [
+          h('strong', { text: log.name }),
+          h('span', { class: 'detail', text: factorLogLabel(log) })
+        ]),
+        h('button', {
+          class: 'link-danger',
+          type: 'button',
+          text: 'Delete',
+          'aria-label': `Delete ${log.name}`,
+          onClick: (event) => {
+            event.stopPropagation();
+            deleteFactorLog(log.id);
+          }
+        })
+      ]));
+      return;
+    }
     if (item.entry) {
       const factorOnly = !Object.keys(item.entry.ratings || {}).length;
       blocks.push(h('div', {
@@ -9247,7 +9612,7 @@ function renderZoomDetail() {
   }
   const days = savedDays();
   const entries = days.flatMap((day) => dayEntries(day));
-  if (!entries.length) {
+  if (!entries.length && !factorLogs().length) {
     if (zoom !== 'day') {
       note.hidden = true;
       note.replaceChildren();
@@ -9265,8 +9630,38 @@ function renderZoomDetail() {
   const blocks = [h('p', { class: 'also', text: zoom === 'day' ? 'Saved times' : 'Saved logs' })];
   for (const day of days) {
     const moments = dayEntries(day);
-    if (!moments.length) continue;
+    const dayFactors = factorLogs().filter((log) => log.start.slice(0, 10) === day);
+    if (!moments.length && !dayFactors.length) continue;
     if (zoom !== 'day') blocks.push(h('p', { class: 'day-label', text: pretty(day) }));
+    dayFactors.slice().reverse().forEach((log) => {
+      blocks.push(h('div', { class: 'moment' }, [
+        h('button', {
+          class: 'moment-open',
+          type: 'button',
+          onClick: () => openTimeSheet({
+            mode: 'factor-edit',
+            factorId: log.factorId,
+            logId: log.id,
+            instant: log.instant,
+            day: log.start.slice(0, 10),
+            time: log.start.slice(11, 16),
+            endDay: (log.end || log.start).slice(0, 10),
+            endTime: (log.end || log.start).slice(11, 16),
+            endOn: !log.instant
+          })
+        }, [
+          h('span', { class: 'when' }, [clockLabel(log.start), clockMark(log.backdated)]),
+          h('span', { class: 'detail', text: factorLogLabel(log) })
+        ]),
+        h('button', {
+          class: 'link-danger',
+          type: 'button',
+          text: 'Delete',
+          'aria-label': `Delete ${log.name}`,
+          onClick: () => deleteFactorLog(log.id)
+        })
+      ]));
+    });
     for (const entry of moments.slice().reverse()) {
       blocks.push(h('div', { class: 'moment' }, [
         h('button', {
@@ -9345,7 +9740,7 @@ function renderDayScore() {
   if (explain) explain.hidden = true;
   const value = dayWeight(viewDate);
   if (value == null) {
-    const marked = dayEntries(viewDate).some((entry) => (entry.factors || []).length);
+    const marked = factorLogsOnDay(viewDate).length > 0;
     line.textContent = marked
       ? 'Something was going on. Unrated feelings are skipped on the chart.'
       : 'Only rated feelings are averaged. Empty days leave gaps.';
@@ -9596,7 +9991,7 @@ function renderQuickButton() {
       onClick: onPeriod
     }));
   }
-  for (const button of [...builtInQuicks(), ...customQuicks(), ...quickFactorButtons()]) {
+  for (const button of [...builtInQuicks(), ...customQuicks()]) {
     const chip = h('button', {
       class: loggedFlashId === button.id ? 'quick-chip just-logged' : 'quick-chip',
       type: 'button',
@@ -9734,8 +10129,51 @@ function factorButton(factor) {
   };
 }
 
+function bindFactorHold(button, factor) {
+  let timer = 0;
+  let held = false;
+  const clear = () => {
+    clearTimeout(timer);
+    timer = 0;
+  };
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button && event.button !== 0) return;
+    held = false;
+    clear();
+    timer = setTimeout(() => {
+      held = true;
+      holdLock = true;
+      haptic();
+      const open = openFactorLog(factor.id);
+      if (factor.instant) {
+        openTimeSheet({ mode: 'factor-instant', factorId: factor.id, day: viewDate || todayISO(), time: nowTime() });
+      } else if (open) {
+        openTimeSheet({ mode: 'factor-end', factorId: factor.id, logId: open.id, day: todayISO(), time: nowTime() });
+      } else {
+        openTimeSheet({ mode: 'factor-start', factorId: factor.id, day: viewDate || todayISO(), time: nowTime(), allowEnd: true });
+      }
+    }, 500);
+  });
+  button.addEventListener('pointerup', clear);
+  button.addEventListener('pointerleave', clear);
+  button.addEventListener('pointercancel', clear);
+  button.addEventListener('click', (event) => {
+    if (!held && !holdLock) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    held = false;
+    setTimeout(() => { holdLock = false; }, 0);
+  });
+  button.addEventListener('click', () => {
+    if (holdLock) return;
+    button.classList.add('just-logged');
+    if (factor.instant) logInstantFactor(factor);
+    else startFactor(factor);
+  });
+}
+
 function quickFactorButtons() {
-  return state.factors.filter((factor) => factor.quick !== false).map(factorButton);
+  return [];
 }
 
 let timeDraft = null;
@@ -9801,6 +10239,13 @@ function openTimeSheet(draft) {
     button: draft.button || null,
     entryId: draft.entryId || null,
     markId: draft.markId || null,
+    factorId: draft.factorId || null,
+    logId: draft.logId || null,
+    allowEnd: draft.allowEnd === true,
+    endOn: draft.endOn === true,
+    instant: draft.instant === true,
+    endDay: draft.endDay || day,
+    endTime: draft.endTime || time,
     day,
     time
   };
@@ -9843,6 +10288,31 @@ function renderTimeSheet() {
       : pretty(timeDraft.day);
   }
   if (timeInput) timeInput.value = timeDraft.time;
+  const title = $('timeSheetTitle');
+  const endField = $('timeSheetEndField');
+  const endToggle = $('timeSheetEndToggle');
+  const endInput = $('timeSheetEnd');
+  const endDay = $('timeSheetEndDay');
+  const timeField = $('timeSheetTimeField');
+  const factorMode = String(timeDraft.mode || '').startsWith('factor-');
+  if (title) {
+    title.textContent = timeDraft.mode === 'factor-end' ? 'End time'
+      : timeDraft.mode === 'factor-start' ? 'Start time'
+      : timeDraft.mode === 'factor-edit' ? 'Edit factor'
+      : timeDraft.mode === 'factor-instant' ? 'Set the time'
+      : 'Set the time';
+  }
+  if (timeField) timeField.firstChild.textContent = timeDraft.mode === 'factor-end' ? 'End' : 'Time';
+  const showEnd = timeDraft.mode === 'factor-edit' ? !timeDraft.instant : (timeDraft.mode === 'factor-start' && timeDraft.endOn);
+  if (endToggle) endToggle.hidden = !(timeDraft.mode === 'factor-start' && !timeDraft.endOn);
+  if (endField) endField.hidden = !showEnd;
+  if (endInput && showEnd) endInput.value = timeDraft.endTime;
+  if (endDay) {
+    const crosses = showEnd && (timeDraft.endDay !== timeDraft.day || timeDraft.endTime <= timeDraft.time);
+    endDay.hidden = !crosses;
+    if (crosses) endDay.textContent = `Ends ${pretty(timeDraft.endDay === timeDraft.day ? addDays(timeDraft.day, 1) : timeDraft.endDay)}`;
+  }
+  if (!factorMode && endToggle) endToggle.hidden = true;
   const kind = timeDraft.button && timeDraft.button.kind;
   const warning = pairWarning(kind, timeDraft.day, timeDraft.time);
   if (warn) {
@@ -9851,8 +10321,51 @@ function renderTimeSheet() {
   }
 }
 
+function factorEndStamp() {
+  let day = timeDraft.endDay || timeDraft.day;
+  let time = timeDraft.endTime || timeDraft.time;
+  if (day === timeDraft.day && time <= timeDraft.time) day = addDays(day, 1);
+  return clampStamp(day, time);
+}
+
 function commitTimeSheet() {
   if (!timeDraft) return;
+  if (String(timeDraft.mode || '').startsWith('factor-')) {
+    const factor = state.factors.find((item) => item.id === timeDraft.factorId);
+    const stamp = clampStamp(timeDraft.day, timeDraft.time);
+    if (timeDraft.mode === 'factor-instant') {
+      closeTimeSheet();
+      if (factor) logInstantFactor(factor, stamp);
+      return;
+    }
+    if (timeDraft.mode === 'factor-start') {
+      if (timeDraft.endOn) {
+        const endStamp = factorEndStamp();
+        if (endStamp.at <= stamp.at) {
+          flash('End time needs to be after the start.');
+          return;
+        }
+        closeTimeSheet();
+        if (factor) savePastFactor(factor, stamp, endStamp);
+        return;
+      }
+      closeTimeSheet();
+      if (factor) startFactor(factor, stamp);
+      return;
+    }
+    if (timeDraft.mode === 'factor-end') {
+      closeTimeSheet();
+      if (factor) endFactor(factor, stamp);
+      return;
+    }
+    if (timeDraft.mode === 'factor-edit') {
+      const patch = { start: stamp.at, backdated: true };
+      if (!timeDraft.instant) patch.end = factorEndStamp().at;
+      const ok = updateFactorLog(timeDraft.logId, patch);
+      if (ok) closeTimeSheet();
+      return;
+    }
+  }
   const stamp = clampStamp(timeDraft.day, timeDraft.time);
   if (timeDraft.mode === 'edit-entry') {
     const list = state.entries[timeDraft.day] || [];
@@ -10198,8 +10711,8 @@ function saveEntry() {
     if (n >= 1 && n <= 10) ratings[id] = n;
   }
   const factors = composer.factors.filter((id) => state.factors.some((factor) => factor.id === id));
-  if (!Object.keys(ratings).length && !factors.length) {
-    logError = 'Choose a feeling or something going on, then save.';
+  if (!Object.keys(ratings).length) {
+    logError = 'Choose a feeling, then save.';
     renderLog();
     return;
   }
@@ -10263,24 +10776,21 @@ function renderLog() {
   stashPending();
   const wrap = $('emotions');
   const dock = $('saveDock');
+  const activeLogs = factorLogs().filter((log) => !log.instant && !log.end);
+  const stale = staleFactorLogs();
   const factorButtons = state.factors.map((factor) => {
-    const quick = factor.quick !== false;
-    const on = !quick && composer.factors.includes(factor.id);
+    const open = openFactorLog(factor.id);
+    const on = !!open;
+    const label = open ? `${factor.name} · since ${clockLabel(open.start)}` : factor.name;
     const button = h('button', {
       class: `${on ? 'chip on' : 'chip'}${loggedFlashId === factor.id ? ' just-logged' : ''}`,
       type: 'button',
-      text: factor.name,
+      text: label,
       'aria-pressed': on ? 'true' : 'false',
+      'aria-label': factor.instant ? `Log ${factor.name}` : open ? `End ${factor.name}` : `Start ${factor.name}`,
       style: `--chip-fill:${cleanColor(factor.color)}`
     });
-    if (quick) bindQuickHold(button, factorButton(factor));
-    else button.addEventListener('click', () => {
-        composer.factors = on
-          ? composer.factors.filter((item) => item !== factor.id)
-          : composer.factors.concat(factor.id);
-        logError = '';
-        renderLog();
-      });
+    bindFactorHold(button, factor);
     return button;
   });
   const nodes = [];
@@ -10425,6 +10935,26 @@ function renderLog() {
     }
     nodes.push(grid);
   }
+  if (activeLogs.length) {
+    nodes.push(h('p', { class: 'also', text: 'Happening now' }));
+    nodes.push(h('div', { class: 'happening-now' }, activeLogs.map((log) => h('div', { class: 'happening-row' }, [
+      h('i', { class: 'dot', style: `background:${cleanColor(log.color)}` }),
+      h('span', { class: 'name', text: `${log.name} · since ${clockLabel(log.start)}` }),
+      h('button', {
+        class: 'btn secondary',
+        type: 'button',
+        text: 'End',
+        'aria-label': `End ${log.name}`,
+        onClick: () => endFactor(state.factors.find((factor) => factor.id === log.factorId) || { id: log.factorId, name: log.name })
+      })
+    ]))));
+  }
+  stale.forEach((log) => {
+    nodes.push(h('p', {
+      class: 'factor-prompt',
+      text: `${log.name} has been on since ${pretty(log.start.slice(0, 10))} ${clockLabel(log.start)}. End it when you are ready.`
+    }));
+  });
   nodes.push(
     h('p', { class: 'also', text: 'Other factors' }),
     h('div', { class: 'chips chip-scroll' }, factorButtons),
@@ -10680,7 +11210,7 @@ function applyPreset(presetId, customName, influences, reminder) {
     id: uid(),
     name,
     color: PRESET_COLORS[index % PRESET_COLORS.length],
-    quick: true
+    instant: false
   }));
   next.trackPeriod = !!(influences && influences.period);
   next.sections = {
@@ -12151,7 +12681,7 @@ function renderSettings() {
     );
     return nodes;
   };
-  factorBlock.push(settingsInfo('About other factors', 'These are outside the feeling itself. On the chart they are dots, not another line.'));
+  factorBlock.push(settingsInfo('About other factors', 'Tap a factor to start it, and tap again to end it. Hold to set the time. Instant factors save a single moment.'));
   factorBlock.push(h('div', { class: 'list-toolbar' }, [
     h('button', {
       class: listEdit.factors ? 'btn' : 'btn secondary',
@@ -12180,7 +12710,7 @@ function renderSettings() {
           return;
         }
         const known = BASIC_FACTORS.find((row) => row[0].toLowerCase() === name.toLowerCase());
-        state.factors.push({ id: uid(), name, color: known ? known[1] : PALETTE[state.factors.length % PALETTE.length], quick: true });
+        state.factors.push({ id: uid(), name, color: known ? known[1] : PALETTE[state.factors.length % PALETTE.length], instant: false });
         persist();
         renderSettings();
         renderMain();
@@ -12195,13 +12725,13 @@ function renderSettings() {
       swatch,
       h('span', { class: 'name', text: factor.name }),
       h('button', {
-        class: factor.quick !== false ? 'btn' : 'btn secondary',
+        class: factor.instant ? 'btn' : 'btn secondary',
         type: 'button',
-        text: factor.quick !== false ? 'Show as quick button' : 'Quick button off',
-        'aria-pressed': factor.quick !== false ? 'true' : 'false',
-        'aria-label': `Show ${factor.name} as a quick button`,
+        text: 'Instant instead of timed',
+        'aria-pressed': factor.instant ? 'true' : 'false',
+        'aria-label': `${factor.name}: instant instead of timed`,
         onClick: () => {
-          factor.quick = factor.quick === false;
+          factor.instant = !factor.instant;
           persist();
           renderSettings();
           renderMain();
@@ -12224,7 +12754,7 @@ function renderSettings() {
       type: 'button',
       text: name,
       onClick: () => {
-        state.factors.push({ id: uid(), name, color, quick: true });
+        state.factors.push({ id: uid(), name, color, instant: false });
         persist();
         renderSettings();
         renderMain();
@@ -12718,7 +13248,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 194;
+const APP_VERSION = 195;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -13309,6 +13839,19 @@ function bind() {
       const stamp = clampStamp(timeDraft.day, timeDraft.time);
       timeDraft.day = stamp.day;
       timeDraft.time = stamp.time;
+      renderTimeSheet();
+    });
+    if ($('timeSheetEndToggle')) $('timeSheetEndToggle').addEventListener('click', () => {
+      if (!timeDraft) return;
+      timeDraft.endOn = true;
+      timeDraft.endDay = timeDraft.day;
+      timeDraft.endTime = timeDraft.time;
+      renderTimeSheet();
+    });
+    if ($('timeSheetEnd')) $('timeSheetEnd').addEventListener('change', () => {
+      if (!timeDraft) return;
+      timeDraft.endTime = $('timeSheetEnd').value || timeDraft.time;
+      timeDraft.endDay = timeDraft.endTime <= timeDraft.time ? addDays(timeDraft.day, 1) : timeDraft.day;
       renderTimeSheet();
     });
     $('timeSheetDayChange').addEventListener('click', () => {
