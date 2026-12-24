@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="199">
+  <meta name="trackle-build" content="200">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -57,6 +57,15 @@
   --space-2: 8px;
   --space-3: 16px;
   --space-4: 24px;
+  --summary-bar: 44px;
+  --summary-tab: 40px;
+  --summary-switch: 36px;
+  --summary-card: 52px;
+  --summary-gap: 12px;
+  --summary-side: 16px;
+  --summary-radius: 14px;
+  --summary-border: 1.5px;
+  --summary-chart: 40dvh;
 }
 
 * { box-sizing: border-box; }
@@ -4786,6 +4795,226 @@ dialog.time-sheet[open] {
 
 #overviewPage .line-detail { display: none !important; }
 
+/* Summary: one scroll, slim pinned title bar, shared control sizes */
+#overviewPage {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+#overviewPage .overview-top {
+  position: relative !important;
+  top: auto !important;
+  flex: none !important;
+  min-height: var(--summary-bar) !important;
+  padding-top: var(--sat) !important;
+  padding-right: var(--summary-side) !important;
+  padding-bottom: 8px !important;
+  padding-left: var(--summary-side) !important;
+  background: #488088 !important;
+  overflow: hidden !important;
+}
+
+#overviewPage .overview-top .back-chevron {
+  width: var(--summary-bar) !important;
+  height: var(--summary-bar) !important;
+}
+
+#overviewPage .summary-line {
+  min-height: var(--summary-bar);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+#overviewPage .summary-scroll {
+  position: relative !important;
+  z-index: 1 !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  contain: paint;
+  clip-path: inset(0);
+}
+
+#overviewPage .overview-top {
+  z-index: 5 !important;
+}
+
+#overviewPage .score-explain-text {
+  margin: var(--summary-gap) var(--summary-side) 0 !important;
+  color: #fff9ef !important;
+}
+
+#overviewPage .summary-controls,
+#overviewPage .scrub-panel,
+#overviewPage .summary-chart-block,
+#overviewPage .summary-breakdown,
+#overviewPage .mood-filter,
+#overviewPage .mood-more {
+  margin-left: var(--summary-side) !important;
+  margin-right: var(--summary-side) !important;
+}
+
+#overviewPage .summary-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--summary-gap);
+  margin-top: var(--summary-gap);
+}
+
+#overviewPage .range-tabs.segment,
+#overviewPage .chart-view-tabs.text-tabs {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: var(--summary-border) solid #000000 !important;
+  border-radius: var(--summary-radius) !important;
+  background: #fff9ef !important;
+  overflow: hidden;
+}
+
+#overviewPage .range-tabs.segment button,
+#overviewPage .range-tabs button {
+  height: var(--summary-tab) !important;
+  min-height: var(--summary-tab) !important;
+  border-radius: 0 !important;
+  font-size: 0.8125rem !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button {
+  height: var(--summary-switch) !important;
+  min-height: var(--summary-switch) !important;
+  border-radius: 0 !important;
+  font-size: 0.8125rem !important;
+}
+
+#overviewPage .range-tabs.segment button[aria-pressed="true"],
+#overviewPage .chart-view-tabs.text-tabs button.on {
+  background: #488088 !important;
+  color: #fff9ef !important;
+}
+
+#overviewPage .scrub-panel.slim {
+  gap: var(--summary-gap) !important;
+  margin-top: var(--summary-gap) !important;
+  padding: 0 !important;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card {
+  height: auto !important;
+  min-height: var(--summary-card) !important;
+  padding: 2px 8px !important;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card .lab { font-size: 10px !important; line-height: 1.1 !important; }
+#overviewPage .scrub-panel.slim .scrub-card .val { font-size: 16px !important; line-height: 1.1 !important; }
+#overviewPage .scrub-panel.slim .scrub-card .feel { font-size: 11px !important; line-height: 1.1 !important; }
+
+#overviewPage .summary-body,
+#overviewPage .summary-chart-block {
+  overflow: visible !important;
+  max-height: none !important;
+  flex: none !important;
+}
+
+#overviewPage .summary-chart-block {
+  margin-top: var(--summary-gap) !important;
+}
+
+#overviewPage .summary-chart-block .chart-section {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#overviewPage .chart-frame {
+  flex: none !important;
+  height: var(--summary-chart) !important;
+  min-height: var(--summary-chart) !important;
+  max-height: var(--summary-chart) !important;
+}
+
+#overviewPage .chart-toolbar {
+  grid-template-columns: minmax(0, 1fr) 44px !important;
+}
+
+#overviewPage .summary-chart-block .marks-rail,
+#overviewPage .chart-section .marks-rail {
+  order: 0;
+  align-self: center !important;
+  display: inline-flex !important;
+  justify-content: center !important;
+  width: auto !important;
+  max-width: calc(100% - 24px) !important;
+  margin: 8px auto 4px !important;
+}
+
+#overviewPage .summary-chart-block .marks-rail[hidden],
+#overviewPage .chart-section .marks-rail[hidden] {
+  display: none !important;
+}
+
+#overviewPage .chart-legend {
+  display: block !important;
+  text-align: center;
+}
+
+#overviewPage #phaseKey,
+#overviewPage #categoryKey {
+  display: flex !important;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+#overviewPage .chart-legend {
+  margin: 0 8px 4px;
+}
+
+#overviewPage .chart-toolbar {
+  min-height: 44px !important;
+  padding: 4px 8px !important;
+}
+
+#overviewPage .chart-hint {
+  margin: 0 8px 4px !important;
+  padding: 2px 8px !important;
+}
+
+@media (max-height: 740px) {
+  #overviewPage .chart-frame {
+    height: 24dvh !important;
+    min-height: 24dvh !important;
+    max-height: 24dvh !important;
+  }
+}
+
+#overviewPage .summary-breakdown {
+  margin-top: var(--summary-gap) !important;
+  margin-bottom: calc(var(--summary-gap) + var(--sab)) !important;
+  overflow: visible !important;
+  max-height: none !important;
+  flex: none !important;
+}
+
+#overviewPage.chart-expanded .chart-section {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+#overviewPage.chart-expanded .chart-frame {
+  height: 78dvh !important;
+  min-height: 78dvh !important;
+  max-height: none !important;
+}
+
 /* Log screen alignment */
 #logPage .log-bar {
   display: grid !important;
@@ -5072,7 +5301,6 @@ dialog.time-sheet[open] {
       </section>
 
       <section id="overviewPage" class="page" hidden>
-        <div class="summary-scroll" id="summaryScroll">
         <header class="top overview-top" id="summaryHead">
           <button type="button" class="back-chevron" id="backToLog" aria-label="Home">‹</button>
           <div class="overview-title">
@@ -5081,9 +5309,10 @@ dialog.time-sheet[open] {
               <span id="dayScore" class="summary"></span>
               <button type="button" class="score-explain" id="scoreExplain" hidden aria-label="Explain this score">i</button>
             </p>
-            <p class="score-explain-text" id="scoreExplainText" hidden>Average of this day’s check-in scores.</p>
           </div>
         </header>
+        <div class="summary-scroll" id="summaryScroll">
+        <p class="score-explain-text" id="scoreExplainText" hidden>Average of this day’s check-in scores.</p>
         <div class="summary-controls" id="summaryControls">
         <div class="range-tabs segment" role="group" aria-label="Trend range">
           <button type="button" id="zoomDay" aria-pressed="true">Day</button>
@@ -5115,20 +5344,20 @@ dialog.time-sheet[open] {
         <div class="summary-body">
           <div class="summary-chart-block">
             <section class="chart-section" aria-label="Emotion chart">
+              <div class="marks-rail" id="marksRail" hidden>
+                <div class="chips" id="marksRailChips"></div>
+              </div>
               <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
+              <div class="chart-legend">
+                <div class="phase-key" id="phaseKey">
+                  <span id="periodKey"><i class="period"></i>Period</span>
+                  <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
+                  <span id="bandKey" class="factor-key"></span>
+                  <span id="factorKey" class="factor-key"></span>
+                </div>
+                <div class="category-key" id="categoryKey" hidden></div>
+              </div>
               <div class="chart-toolbar">
-                <div class="marks-rail" id="marksRail" hidden>
-                  <div class="chips" id="marksRailChips"></div>
-                </div>
-                <div class="chart-legend">
-                  <div class="phase-key" id="phaseKey">
-                    <span id="periodKey"><i class="period"></i>Period</span>
-                    <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
-                    <span id="bandKey" class="factor-key"></span>
-                    <span id="factorKey" class="factor-key"></span>
-                  </div>
-                  <div class="category-key" id="categoryKey" hidden></div>
-                </div>
                 <div class="month-nav" id="monthNav" hidden>
                   <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
                   <span class="month-label" id="monthLabel"></span>
@@ -8358,24 +8587,7 @@ function setChartView(next) {
 }
 
 function bindSummaryChrome() {
-  const scroll = $('summaryScroll');
   const page = $('overviewPage');
-  if (scroll && page && !scroll.dataset.collapse) {
-    scroll.dataset.collapse = '1';
-    let last = 0;
-    let collapsedAt = 0;
-    scroll.addEventListener('scroll', () => {
-      const y = scroll.scrollTop;
-      const collapsed = page.classList.contains('head-collapsed');
-      if (!collapsed && y > 28 && y > last) {
-        page.classList.add('head-collapsed');
-        collapsedAt = performance.now();
-      } else if (collapsed && y <= 4 && y < last && performance.now() - collapsedAt > 400) {
-        page.classList.remove('head-collapsed');
-      }
-      last = y;
-    }, { passive: true });
-  }
   const expand = $('chartExpand');
   if (expand && !expand.dataset.bound) {
     expand.dataset.bound = '1';
@@ -13671,7 +13883,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 199;
+const APP_VERSION = 200;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -13973,9 +14185,7 @@ function openSummary() {
   renderChartViewTabs();
   setZoom('day');
   showScreen('chart');
-  const page = $('overviewPage');
   const scroll = $('summaryScroll');
-  if (page) page.classList.remove('head-collapsed');
   if (scroll) scroll.scrollTop = 0;
   renderDayScore();
 }
