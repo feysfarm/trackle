@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="190">
+  <meta name="trackle-build" content="191">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4235,6 +4235,278 @@ dialog.time-sheet[open] {
 
 .breakdown-row { cursor: pointer; }
 
+/* Summary layout: chart first, page scrolls as one. */
+#overviewPage {
+  overflow: hidden;
+}
+
+#overviewPage .summary-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#overviewPage .overview-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 4px;
+}
+
+#overviewPage .back-chevron,
+#sleepPage .back-chevron {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #fff9ef;
+  font-size: 32px;
+  line-height: 1;
+  padding: 0;
+}
+
+#overviewPage .overview-top > .overview-title,
+#overviewPage .overview-top > :last-child {
+  visibility: visible !important;
+  height: auto !important;
+  justify-self: stretch !important;
+  width: auto !important;
+}
+
+#overviewPage .overview-title { flex: 1; min-width: 0; visibility: visible !important; }
+
+#overviewPage .summary-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #fff9ef;
+  font-weight: 700;
+}
+
+#overviewPage .summary-name { font-size: 18px; }
+
+#overviewPage #dayScore {
+  margin: 0 !important;
+  font-size: 14px !important;
+  color: #fff9ef !important;
+}
+
+#overviewPage .score-explain {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #fff9ef;
+  background: transparent;
+  color: #fff9ef;
+  font: 700 12px "Avenir Next", sans-serif;
+  padding: 0;
+}
+
+#overviewPage .score-explain-text {
+  margin: 2px 0 0;
+  color: #fff9ef;
+  font-size: 12px;
+  text-align: left;
+}
+
+#overviewPage .range-tabs.segment {
+  display: flex;
+  gap: 0;
+  margin: 4px 12px 2px;
+  padding: 2px;
+  border: 1.5px solid #fff9ef;
+  border-radius: 10px;
+  background: transparent;
+}
+
+#overviewPage .range-tabs.segment button,
+#sleepPage .range-tabs.segment button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff9ef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#overviewPage .range-tabs.segment button.on,
+#overviewPage .range-tabs.segment button[aria-pressed="true"],
+#sleepPage .range-tabs.segment button.on,
+#sleepPage .range-tabs.segment button[aria-pressed="true"] {
+  background: #fff9ef;
+  color: #000000;
+}
+
+#sleepPage .range-tabs.segment {
+  display: flex;
+  gap: 0;
+  margin: 4px 12px 8px;
+  padding: 2px;
+  border: 1.5px solid #fff9ef;
+  border-radius: 10px;
+}
+
+#overviewPage .chart-view-tabs.text-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 2px 12px 4px;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #fff9ef;
+  font: 700 13px "Avenir Next", sans-serif;
+  padding: 2px 0;
+  opacity: 0.72;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button.on {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#overviewPage .scrub-panel.slim {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 12px 4px;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card {
+  min-height: 0;
+  padding: 3px 8px 3px 10px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card .lab { margin: 0; }
+#overviewPage .scrub-panel.slim .scrub-card .val {
+  font-size: 14px;
+  margin: 0;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+#overviewPage .scrub-panel.slim .scrub-card .feel { margin: 0; }
+
+#overviewPage .summary-body,
+#overviewPage .summary-chart-block {
+  display: block;
+  overflow: visible;
+  max-height: none;
+  flex: none;
+}
+
+#overviewPage .chart-section {
+  margin: 0 10px;
+  padding: 6px 0 0;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  background: #fff9ef;
+  height: auto;
+}
+
+#overviewPage .marks-rail {
+  margin: 0 8px 4px;
+  overflow-x: auto;
+}
+
+#overviewPage .marks-rail .chips {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
+#overviewPage .marks-key { display: none !important; }
+
+#overviewPage .chart-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 2px;
+}
+
+#overviewPage .chart-legend {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+}
+
+#overviewPage .category-key,
+#overviewPage .phase-key {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#overviewPage .chart-toolbar .month-nav,
+#overviewPage .chart-toolbar .day-nav {
+  margin: 0;
+  padding: 0;
+}
+
+#overviewPage .chart-toolbar .icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+}
+
+#overviewPage .chart-expand {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #000000;
+  border-radius: 8px;
+  background: #fff9ef;
+  color: #000000;
+  font-size: 14px;
+}
+
+#overviewPage .chart-frame {
+  height: 52dvh;
+  min-height: 280px;
+}
+
+#overviewPage .chart-section { padding-bottom: 0; }
+
+#overviewPage .summary-breakdown {
+  overflow: visible;
+  margin: 8px 10px 16px;
+  max-height: none;
+}
+
+#overviewPage.head-collapsed .summary-controls,
+#overviewPage.head-collapsed .score-explain-text {
+  display: none;
+}
+
+#overviewPage.chart-expanded .summary-controls,
+#overviewPage.chart-expanded .scrub-panel,
+#overviewPage.chart-expanded .mood-filter,
+#overviewPage.chart-expanded .summary-breakdown {
+  display: none;
+}
+
+#overviewPage.chart-expanded .chart-frame {
+  height: 78dvh;
+}
+
 #settings .feel-board .feel-name,
 #settings .feel-name {
   flex: 1 1 auto !important;
@@ -4399,27 +4671,33 @@ dialog.time-sheet[open] {
       </section>
 
       <section id="overviewPage" class="page" hidden>
-        <header class="top overview-top">
-          <button type="button" class="home-btn" id="backToLog">Home</button>
+        <div class="summary-scroll" id="summaryScroll">
+        <header class="top overview-top" id="summaryHead">
+          <button type="button" class="back-chevron" id="backToLog" aria-label="Home">‹</button>
           <div class="overview-title">
-            <h1>Summary</h1>
-            <p id="dayScore" class="summary"></p>
-            <button type="button" class="score-explain" id="scoreExplain" hidden>Tap to explain this score</button>
+            <p class="summary-line">
+              <span class="summary-name">Summary</span>
+              <span id="dayScore" class="summary"></span>
+              <button type="button" class="score-explain" id="scoreExplain" hidden aria-label="Explain this score">i</button>
+            </p>
+            <p class="score-explain-text" id="scoreExplainText" hidden>Highest in each category, averaged across the day</p>
           </div>
-          <span class="header-spacer" aria-hidden="true"></span>
         </header>
-        <div class="range-tabs" role="group" aria-label="Trend range">
+        <div class="summary-controls" id="summaryControls">
+        <div class="range-tabs segment" role="group" aria-label="Trend range">
           <button type="button" id="zoomDay" aria-pressed="true">Day</button>
           <button type="button" id="zoomWeek" aria-pressed="false">Week</button>
           <button type="button" id="zoomMonth" aria-pressed="false">Month</button>
           <button type="button" id="zoomYear" aria-pressed="false">Year</button>
           <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
         </div>
-        <div class="chart-view-tabs" role="group" aria-label="Chart view">
-          <button type="button" id="viewOverview" class="on" aria-pressed="true">Overview</button>
+        <div class="chart-view-tabs text-tabs" role="group" aria-label="Chart view">
+          <button type="button" id="viewCombined" aria-pressed="false">Combined</button>
+          <button type="button" id="viewOverview" class="on" aria-pressed="true">Categories</button>
           <button type="button" id="viewByMood" aria-pressed="false">By Mood</button>
         </div>
-        <div class="scrub-panel" id="scrubPanel" hidden>
+        </div>
+        <div class="scrub-panel slim" id="scrubPanel" hidden>
           <div class="scrub-card neg">
             <p class="lab">NEGATIVE</p>
             <p class="val" id="scrubNegVal">—</p>
@@ -4435,32 +4713,37 @@ dialog.time-sheet[open] {
         <p class="mood-more" id="moodMore" hidden></p>
         <div class="summary-body">
           <div class="summary-chart-block">
-            <div class="marks-rail" id="marksRail" hidden>
-              <div class="chips" id="marksRailChips"></div>
-            </div>
-            <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
             <section class="chart-section" aria-label="Emotion chart">
-              <div class="phase-key" id="phaseKey">
-                <span id="periodKey"><i class="period"></i>Period</span>
-                <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
-                <span id="bandKey" class="factor-key"></span>
-                <span id="factorKey" class="factor-key"></span>
+              <div class="marks-rail" id="marksRail" hidden>
+                <div class="chips" id="marksRailChips"></div>
               </div>
-              <div class="category-key" id="categoryKey" hidden></div>
+              <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
+              <div class="chart-toolbar">
+                <div class="chart-legend">
+                  <div class="phase-key" id="phaseKey">
+                    <span id="periodKey"><i class="period"></i>Period</span>
+                    <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
+                    <span id="bandKey" class="factor-key"></span>
+                    <span id="factorKey" class="factor-key"></span>
+                  </div>
+                  <div class="category-key" id="categoryKey" hidden></div>
+                </div>
+                <div class="month-nav" id="monthNav" hidden>
+                  <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
+                  <span class="month-label" id="monthLabel"></span>
+                  <button type="button" class="icon-btn" id="monthNext" aria-label="Next month">›</button>
+                </div>
+                <div class="month-nav day-nav" id="dayNav" hidden>
+                  <button type="button" class="icon-btn" id="dayNavPrev" aria-label="Previous day">‹</button>
+                  <span class="month-label" id="dayNavLabel">Today</span>
+                  <button type="button" class="icon-btn" id="dayNavNext" aria-label="Next day">›</button>
+                </div>
+                <button type="button" class="chart-expand" id="chartExpand" aria-label="Expand chart">⤢</button>
+              </div>
               <p class="scale-note" id="scaleNote" hidden>1 = barely or none</p>
               <div class="chart-hint" id="chartHint" hidden>
                 <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
                 <button type="button" class="chart-hint-close" id="chartHintClose" aria-label="Dismiss hint">×</button>
-              </div>
-              <div class="month-nav" id="monthNav" hidden>
-                <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
-                <span class="month-label" id="monthLabel"></span>
-                <button type="button" class="icon-btn" id="monthNext" aria-label="Next month">›</button>
-              </div>
-              <div class="month-nav day-nav" id="dayNav" hidden>
-                <button type="button" class="icon-btn" id="dayNavPrev" aria-label="Previous day">‹</button>
-                <span class="month-label" id="dayNavLabel">Today</span>
-                <button type="button" class="icon-btn" id="dayNavNext" aria-label="Next day">›</button>
               </div>
               <div class="chart-frame">
                 <div class="edge-guard left" aria-hidden="true"></div>
@@ -4481,17 +4764,17 @@ dialog.time-sheet[open] {
             <div id="zoomDetail" class="zoom-detail" hidden></div>
           </div>
         </div>
+        </div>
       </section>
 
       <section id="sleepPage" class="page" hidden>
         <header class="top overview-top">
-          <button type="button" class="home-btn" id="sleepHome">Home</button>
+          <button type="button" class="back-chevron" id="sleepHome" aria-label="Home">‹</button>
           <div>
             <h1>Sleep</h1>
           </div>
-          <span class="header-spacer" aria-hidden="true"></span>
         </header>
-        <div class="range-tabs" role="group" aria-label="Summary pages">
+        <div class="range-tabs segment" role="group" aria-label="Summary pages">
           <button type="button" data-page="day">Day</button>
           <button type="button" data-page="week">Week</button>
           <button type="button" data-page="month">Month</button>
@@ -6919,7 +7202,7 @@ function strokeGradient(ctx, pts, colors) {
 function updateScrubUI(column, neg, pos) {
   const panel = $('scrubPanel');
   if (!panel) return;
-  panel.hidden = chartView !== 'overview';
+  panel.hidden = chartView === 'bymood';
   const nv = $('scrubNegVal');
   const pv = $('scrubPosVal');
   const nf = $('scrubNegFeel');
@@ -6937,8 +7220,13 @@ function updateScrubUI(column, neg, pos) {
 }
 
 function renderChartViewTabs() {
+  const combined = $('viewCombined');
   const ov = $('viewOverview');
   const bm = $('viewByMood');
+  if (combined) {
+    combined.classList.toggle('on', chartView === 'combined');
+    combined.setAttribute('aria-pressed', chartView === 'combined' ? 'true' : 'false');
+  }
   if (ov) {
     ov.classList.toggle('on', chartView === 'overview');
     ov.setAttribute('aria-pressed', chartView === 'overview' ? 'true' : 'false');
@@ -6974,7 +7262,7 @@ function renderChartViewTabs() {
     more.textContent = showMore ? `${byMoodHidden} more with no logs` : '';
   }
   const panel = $('scrubPanel');
-  if (panel) panel.hidden = chartView !== 'overview';
+  if (panel) panel.hidden = chartView === 'bymood';
 }
 
 function renderMarksRail(markLines) {
@@ -6990,10 +7278,7 @@ function renderMarksRail(markLines) {
   const items = [...seen.values()];
   if (markFocus && !items.some((item) => (item.name || 'Mark') === markFocus)) markFocus = '';
   rail.hidden = !items.length;
-  if (title) {
-    title.hidden = !items.length;
-    title.textContent = zoom === 'day' ? "Today's marks" : zoom === 'week' ? "This week's marks" : "This range's marks";
-  }
+  if (title) title.hidden = true;
   const sub = rail.querySelector('.sub');
   if (sub) sub.hidden = true;
   const shown = marksExpanded || items.length <= MARK_CHIP_LIMIT ? items : items.slice(0, MARK_CHIP_LIMIT);
@@ -7029,10 +7314,38 @@ function renderMarksRail(markLines) {
 }
 
 function setChartView(next) {
-  chartView = next === 'bymood' ? 'bymood' : 'overview';
+  chartView = next === 'bymood' ? 'bymood' : next === 'combined' ? 'combined' : 'overview';
   scrubIndex = null;
   renderChartViewTabs();
   kickChart();
+}
+
+function bindSummaryChrome() {
+  const scroll = $('summaryScroll');
+  const page = $('overviewPage');
+  if (scroll && page && !scroll.dataset.collapse) {
+    scroll.dataset.collapse = '1';
+    let last = 0;
+    scroll.addEventListener('scroll', () => {
+      const y = scroll.scrollTop;
+      if (y > last + 8 && y > 24) page.classList.add('head-collapsed');
+      else if (y < last - 8) page.classList.remove('head-collapsed');
+      last = y;
+    }, { passive: true });
+  }
+  const expand = $('chartExpand');
+  if (expand && !expand.dataset.bound) {
+    expand.dataset.bound = '1';
+    expand.addEventListener('click', () => {
+      const on = !page.classList.contains('chart-expanded');
+      page.classList.toggle('chart-expanded', on);
+      expand.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const root = document.documentElement;
+      if (on && root.requestFullscreen) root.requestFullscreen().catch(() => {});
+      else if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      requestAnimationFrame(() => kickChart());
+    });
+  }
 }
 
 function drawChart() {
@@ -7041,7 +7354,7 @@ function drawChart() {
   if (section) {
     // By mood still draws the main chart (filtered lanes) — do not use .moods (hides the frame).
     section.classList.remove('moods');
-    section.classList.toggle('overview', chartView === 'overview');
+    section.classList.toggle('overview', chartView !== 'bymood');
   }
   const scroll = $('chartScroll');
   const canvas = $('chart');
@@ -7079,7 +7392,7 @@ function drawChart() {
     });
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
-  const overviewModeEarly = chartView === 'overview';
+  const overviewModeEarly = chartView !== 'bymood';
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
   const padB = overviewModeEarly ? 22 : 8;
   const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
@@ -7109,7 +7422,7 @@ function drawChart() {
   chartColumns = columns;
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
-  const overviewMode = chartView === 'overview';
+  const overviewMode = chartView !== 'bymood';
   if (overviewMode) byMoodHidden = 0;
   const feelings = [];
   const nowStamp = `${today}T${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
@@ -8064,7 +8377,7 @@ function renderChartNote() {
   const host = $('chartHint');
   if (!note) return;
   let text = '';
-  if (chartView === 'overview') {
+  if (chartView !== 'bymood') {
     text = 'Tap / drag · cards follow';
   } else if (chartView === 'bymood') {
     text = 'Each row: 1 low to 10 high';
@@ -8285,16 +8598,15 @@ function renderDayScore() {
       : null;
     line.textContent = avg == null ? `${label} · ${rest}` : `${label} · ${rest} · ${avg}`;
     const hint = $('scoreExplain');
-    if (hint) {
-      hint.hidden = false;
-      hint.textContent = hint.dataset.open === '1'
-        ? 'Highest in each category, averaged across the day'
-        : 'Tap to explain this score';
-    }
+    const explain = $('scoreExplainText');
+    if (hint) hint.hidden = false;
+    if (explain) explain.hidden = !hint || hint.dataset.open !== '1';
     return;
   }
   const hint = $('scoreExplain');
   if (hint) hint.hidden = true;
+  const explain = $('scoreExplainText');
+  if (explain) explain.hidden = true;
   const value = dayWeight(viewDate);
   if (value == null) {
     const marked = dayEntries(viewDate).some((entry) => (entry.factors || []).length);
@@ -11618,7 +11930,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 190;
+const APP_VERSION = 191;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -11986,7 +12298,7 @@ function nearestSeries(x, y) {
 
 function onChartClick(event) {
   if (!chartGeom || chartGeom.zoom === 'day') return;
-  if (chartView === 'overview') return; // scrub handles overview taps
+  if (chartView !== 'bymood') return; // scrub handles overview taps
   const rect = event.currentTarget.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const index = Math.floor((x - chartGeom.padL) / chartGeom.dayW);
@@ -12301,6 +12613,9 @@ function bind() {
   const viewByMood = $('viewByMood');
   if (viewOverview) viewOverview.addEventListener('click', () => setChartView('overview'));
   if (viewByMood) viewByMood.addEventListener('click', () => setChartView('bymood'));
+  const viewCombined = $('viewCombined');
+  if (viewCombined) viewCombined.addEventListener('click', () => setChartView('combined'));
+  bindSummaryChrome();
   const chartHintClose = $('chartHintClose');
   if (chartHintClose) {
     chartHintClose.addEventListener('click', () => {
@@ -12320,7 +12635,7 @@ function bind() {
     });
   }
   const scrubFromEvent = (event) => {
-    if (chartView !== 'overview' || !chartGeom) return;
+    if (chartView === 'bymood' || !chartGeom) return;
     const canvas = $('chart');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -12349,13 +12664,13 @@ function bind() {
   if (chartEl) {
     let scrubbing = false;
     chartEl.addEventListener('pointerdown', (event) => {
-      if (chartView !== 'overview') return;
+      if (chartView === 'bymood') return;
       scrubbing = true;
       try { chartEl.setPointerCapture(event.pointerId); } catch { /* ok */ }
       scrubFromEvent(event);
     });
     chartEl.addEventListener('pointermove', (event) => {
-      if (!scrubbing || chartView !== 'overview') return;
+      if (!scrubbing || chartView === 'bymood') return;
       scrubFromEvent(event);
     });
     chartEl.addEventListener('pointerup', () => { scrubbing = false; });
