@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="196">
+  <meta name="trackle-build" content="197">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4584,6 +4584,194 @@ dialog.time-sheet[open] {
   padding: 0 10px !important;
 }
 
+/* Summary proportions */
+#overviewPage .summary-controls,
+#overviewPage .scrub-panel,
+#overviewPage .summary-chart-block,
+#overviewPage .summary-breakdown {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+#overviewPage .range-tabs.segment {
+  margin: 8px 0;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  background: #fff9ef;
+  overflow: hidden;
+}
+
+#overviewPage .range-tabs.segment button,
+#overviewPage .range-tabs button {
+  flex: 1 1 0;
+  height: 48px !important;
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff9ef !important;
+  color: #000000 !important;
+  font-size: 14px;
+}
+
+#overviewPage .range-tabs.segment button + button {
+  border-left: 1.5px solid #000000 !important;
+}
+
+#overviewPage .range-tabs.segment button[aria-pressed="true"] {
+  background: #488088 !important;
+  color: #fff9ef !important;
+}
+
+#overviewPage .chart-view-tabs.text-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  background: #fff9ef;
+  overflow: hidden;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button {
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: #fff9ef !important;
+  color: #000000 !important;
+  opacity: 1;
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button + button {
+  border-left: 1.5px solid #000000;
+}
+
+#overviewPage .chart-view-tabs.text-tabs button.on {
+  background: #488088 !important;
+  color: #fff9ef !important;
+  text-decoration: none;
+}
+
+#overviewPage .scrub-panel.slim {
+  gap: 8px;
+  padding: 0 0 8px;
+  margin-top: 0;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card {
+  height: 56px;
+  min-height: 56px;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#overviewPage .scrub-card::before { display: none; }
+
+#overviewPage .scrub-panel.slim .scrub-card .lab,
+#overviewPage .scrub-panel.slim .scrub-card .val,
+#overviewPage .scrub-panel.slim .scrub-card .feel {
+  margin: 0;
+  text-align: center;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card .val { font-size: 18px; }
+
+#overviewPage .chart-section {
+  margin: 0;
+}
+
+#overviewPage .chart-frame {
+  height: 32dvh;
+  min-height: 220px;
+}
+
+#overviewPage .chart-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  min-height: 48px;
+}
+
+#overviewPage .chart-toolbar .day-nav,
+#overviewPage .chart-toolbar .month-nav {
+  width: max-content;
+  flex: none;
+}
+
+#overviewPage .chart-toolbar .month-label {
+  min-width: 0 !important;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+#overviewPage .chart-toolbar .marks-rail {
+  min-width: 0;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  overflow-x: auto;
+}
+
+#overviewPage .chart-toolbar .marks-rail .chips {
+  justify-content: flex-start !important;
+}
+
+#overviewPage .chart-toolbar .marks-rail .chip {
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+}
+
+#overviewPage .chart-toolbar .chart-legend { display: none !important; }
+
+#overviewPage .chart-toolbar .icon-btn,
+#overviewPage .chart-expand {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#overviewPage .summary-breakdown {
+  margin-top: 8px;
+  margin-bottom: 24px;
+}
+
+#overviewPage .breakdown-toggle {
+  width: 100%;
+  min-height: 44px;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  background: #fff9ef;
+  color: #000000;
+  font: 700 14px "Avenir Next", "Segoe UI", sans-serif;
+}
+
+#overviewPage.head-collapsed .overview-top,
+#overviewPage.head-collapsed .summary-controls,
+#overviewPage.head-collapsed .score-explain-text {
+  display: none;
+}
+
+#overviewPage .line-detail { display: none !important; }
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -4777,11 +4965,11 @@ dialog.time-sheet[open] {
         <div class="summary-body">
           <div class="summary-chart-block">
             <section class="chart-section" aria-label="Emotion chart">
-              <div class="marks-rail" id="marksRail" hidden>
-                <div class="chips" id="marksRailChips"></div>
-              </div>
               <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
               <div class="chart-toolbar">
+                <div class="marks-rail" id="marksRail" hidden>
+                  <div class="chips" id="marksRailChips"></div>
+                </div>
                 <div class="chart-legend">
                   <div class="phase-key" id="phaseKey">
                     <span id="periodKey"><i class="period"></i>Period</span>
@@ -5006,6 +5194,7 @@ let weekSpan = null;
 let weekScrollPad = 0;
 let markFocus = '';
 let marksExpanded = false;
+let breakdownOpen = false;
 const CHART_BASELINE = 0.45;
 const MAIN_WEIGHT = 2;
 const CHART_GAP_HOURS = 36;
@@ -7448,6 +7637,7 @@ function drawAxisStrip() {
   const tight = info.zoom === 'month';
   ctx.font = `${tight ? 10 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
   ctx.textBaseline = 'middle';
+  let lastLabelRight = -Infinity;
   info.items.forEach((item) => {
     const sx = info.nameW + item.x - left;
     if (sx < info.nameW - 40 || sx > width + 40) return;
@@ -7466,6 +7656,9 @@ function drawAxisStrip() {
       ctx.font = `${strongText ? '700 ' : ''}${tight ? 10 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
       ctx.fillStyle = item.today ? info.accent : strongText || part.row >= 2 ? inkColor : softColor;
       const textW = ctx.measureText(part.text).width;
+      const labelLeft = part.align === 'left' ? sx + 3 : sx - textW / 2;
+      if (labelLeft < lastLabelRight + 6) return;
+      lastLabelRight = labelLeft + textW;
       if (part.align !== 'left' && sx - textW / 2 < info.nameW + 1 && sx > info.nameW - textW) {
         if (info.zoom !== 'day') return;
         ctx.textAlign = 'left';
@@ -7475,16 +7668,16 @@ function drawAxisStrip() {
       ctx.fillText(part.text, part.align === 'left' ? sx + 3 : sx, y);
     });
   });
-  info.marks.forEach((x) => {
-    const sx = info.nameW + x - left;
+  (info.markTicks || []).forEach((tick) => {
+    const sx = info.nameW + tick.x - left;
     if (sx < info.nameW || sx > width) return;
+    const y0 = info.height - (info.factorH || 0) - (info.stripOn ? 10 : 8);
     ctx.beginPath();
-    ctx.moveTo(sx - 4, 0);
-    ctx.lineTo(sx + 4, 0);
-    ctx.lineTo(sx, 7);
-    ctx.closePath();
-    ctx.fillStyle = inkColor;
-    ctx.fill();
+    ctx.moveTo(sx, y0);
+    ctx.lineTo(sx, y0 + 7);
+    ctx.strokeStyle = tick.color || inkColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
   });
   if (info.now != null) {
     const sx = info.nameW + info.now - left;
@@ -7821,24 +8014,8 @@ function peaksWithFallback(column, byDay) {
 function showCombinedDetail(score, day) {
   const note = $('lineDetail');
   if (!note) return;
-  if (chartView !== 'combined' || !score) {
-    if (chartView === 'combined') {
-      note.hidden = true;
-      note.replaceChildren();
-    }
-    return;
-  }
-  const main = mainGroup();
-  const others = otherGraphGroups();
-  const mainLabel = main ? main.name : 'Main';
-  const otherLabel = others.length === 1 ? others[0].name : (others.length ? 'Other' : 'Other');
-  const mainVal = score.main ? plainNumber(score.main.value) : 'none';
-  const otherVal = score.other ? plainNumber(score.other.value) : 'none';
-  const when = day ? pretty(day) : '';
-  note.hidden = false;
-  note.replaceChildren(h('p', {
-    text: `${when ? `${when}. ` : ''}Strongest ${mainLabel}: ${mainVal}, strongest ${otherLabel}: ${otherVal}, score ${plainNumber(score.net)}.`
-  }));
+  note.hidden = true;
+  note.replaceChildren();
 }
 
 function periodPaint() {
@@ -8106,7 +8283,7 @@ function chartAxisItems(columns, zoom, today, cssW) {
         tick: hour % 6 === 0 ? 'major' : 'minor',
         today: false,
         strong: hour % 6 === 0,
-        rows: [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }]
+        rows: hour % 2 === 0 ? [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }] : []
       });
     }
   }
@@ -8361,10 +8538,6 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.arc(line.x, plotBottom + tickH / 2, 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = line.color;
-    ctx.fill();
   });
 
   let scrubPool = points;
@@ -8433,8 +8606,9 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     zoom,
     accent,
     items: chartAxisItems(columns, zoom, today, cssW),
-    marks: !byDay ? columns.filter((column) => column.entry).map((column) => column.x) : [],
-    now: !byDay && viewDate === today ? Math.min(cssW, ((new Date().getHours() * 60 + new Date().getMinutes()) / 1440) * cssW) : null,
+    marks: [],
+    markTicks: markLines.map((line) => ({ x: line.x, color: line.color })),
+    now: null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
     stripOn,
@@ -9027,16 +9201,6 @@ function drawChart() {
 
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cssW, lanesTop);
-  markLines.forEach((line) => {
-    // Quiet L2 ticks: hairline + small anchor at the bottom of the plot.
-    ctx.beginPath();
-    ctx.arc(line.x, plotBottom + 5, 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = line.color;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = paper;
-    ctx.stroke();
-  });
 
   // Chart instruction is a dismissible DOM banner (chartHint), not painted on canvas.
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
@@ -9090,7 +9254,7 @@ function drawChart() {
         tick: hour % 6 === 0 ? 'major' : 'minor',
         today: false,
         strong: hour % 6 === 0,
-        rows: [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }]
+        rows: hour % 2 === 0 ? [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }] : []
       });
     }
   }
@@ -9100,8 +9264,9 @@ function drawChart() {
     zoom,
     accent,
     items: axisItems,
-    marks: !byDay ? columns.filter((column) => column.entry).map((column) => column.x) : [],
-    now: !byDay && viewDate === today ? dayEndX : null,
+    marks: [],
+    markTicks: markLines.map((line) => ({ x: line.x, color: line.color })),
+    now: null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
     stripOn,
@@ -9563,7 +9728,16 @@ function renderDayBreakdown(note) {
   ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const blocks = [
-    h('p', { class: 'also', text: 'Day breakdown' }),
+    h('button', {
+      class: 'breakdown-toggle',
+      type: 'button',
+      text: breakdownOpen ? 'Day breakdown ▾' : 'Day breakdown ▸',
+      'aria-expanded': breakdownOpen ? 'true' : 'false',
+      onClick: () => {
+        breakdownOpen = !breakdownOpen;
+        renderZoomDetail();
+      }
+    }),
     h('p', { class: 'breakdown-count', text: [
       entries.length ? count(entries.length, 'check-in') : '',
       marks.length ? count(marks.length, 'shortcut') : '',
@@ -9673,7 +9847,8 @@ function renderDayBreakdown(note) {
       })
     ]));
   });
-  note.replaceChildren(...blocks);
+  if (!breakdownOpen) note.replaceChildren(blocks[0]);
+  else note.replaceChildren(...blocks);
 }
 
 function renderZoomDetail() {
@@ -13340,7 +13515,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 196;
+const APP_VERSION = 197;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
