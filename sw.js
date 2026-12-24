@@ -1,5 +1,5 @@
-const CACHE = 'mood-cycle-v202';
-const BUILD = 202;
+const CACHE = 'mood-cycle-v203';
+const BUILD = 203;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

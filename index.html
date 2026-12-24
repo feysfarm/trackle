@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="202">
+  <meta name="trackle-build" content="203">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -5701,7 +5701,7 @@ let screen = 'log';
 let settingsPane = 'track';
 const settingsOpen = new Set();
 const settingsCollapsed = new Set();
-const listEdit = { feelings: false, factors: false, meds: false };
+const listEdit = { feelings: false, factors: false, meds: false, events: false };
 let undoTimer = 0;
 let undoRestore = null;
 let editingBandId = null;
@@ -5958,10 +5958,9 @@ const PRESETS = {
     lineName: 'Mood',
     influences: { period: true, sleep: true, ate: false, activity: false, medications: true },
     groups: [
-      { id: 'sad', name: 'Sad feelings', tone: 'heavy', items: ['Sad', 'Depressed', 'Lonely'] },
-      { id: 'anxious', name: 'Anxious feelings', tone: 'heavy', items: ['Anxious', 'Dread', 'On edge'] },
-      { id: 'low', name: 'Low energy', tone: 'heavy', items: ['Numb', 'Tired'] },
-      { id: 'good', name: 'Good feelings', tone: 'light', items: ['Calm', 'Content', 'Happy', 'Hopeful'] }
+      { id: 'sad', name: 'Sad feelings', tone: 'heavy', logOnly: false, items: ['Sad', 'Depressed', 'Lonely', 'Anxious'] },
+      { id: 'happy', name: 'Happy feelings', tone: 'light', logOnly: false, items: ['Happy', 'Calm', 'Hopeful', 'Content'] },
+      { id: 'body', name: 'Physical sensations', tone: 'heavy', logOnly: true, items: ['Tired', 'Tense', 'Heavy', 'Restless'] }
     ],
     factors: ['Alone', 'Money', 'Conflict', 'Busy day']
   },
@@ -5969,42 +5968,45 @@ const PRESETS = {
     lineName: 'Pain',
     influences: { period: true, sleep: true, ate: false, activity: true, medications: true },
     groups: [
-      { id: 'type', name: 'Type', tone: 'heavy', items: ['Aching', 'Sharp', 'Burning', 'Throbbing', 'Stiff'] },
-      { id: 'where', name: 'Where', tone: 'heavy', items: ['Head', 'Back', 'Joints', 'Stomach', 'Hands and wrists'] },
-      { id: 'flare', name: 'Flare', tone: 'heavy', items: ['Flare-up', 'Manageable day'] }
+      { id: 'site', name: 'Pain by site', tone: 'heavy', logOnly: false, items: ['Head', 'Back', 'Joints', 'Stomach', 'Hands and wrists'] },
+      { id: 'relief', name: 'Relief', tone: 'light', logOnly: false, items: ['Easing', 'Manageable'] },
+      { id: 'type', name: 'Pain type', tone: 'heavy', logOnly: true, items: ['Aching', 'Sharp', 'Burning', 'Throbbing'] }
     ],
-    factors: ['Weather change', 'Long day', 'Stress', 'Poor posture']
+    factors: ['Weather change', 'Long day', 'Stress', 'Poor posture'],
+    quick: ['Flare-up', 'Took medication']
   },
   migraine: {
     lineName: 'Migraines',
     influences: { period: true, sleep: true, ate: true, activity: false, medications: true },
     groups: [
-      { id: 'warning', name: 'Warning signs', tone: 'heavy', items: ['Aura', 'Light sensitive', 'Neck tension', 'Nausea'] },
-      { id: 'attack', name: 'Attack', tone: 'heavy', items: ['Throbbing', 'One-sided', 'Sound sensitive', 'Vomiting'] },
-      { id: 'after', name: 'Afterward', tone: 'heavy', items: ['Foggy', 'Drained'] }
+      { id: 'attack', name: 'Migraine', tone: 'heavy', logOnly: false, items: ['Head pain', 'Throbbing', 'One-sided', 'Aura'] },
+      { id: 'relief', name: 'Relief', tone: 'light', logOnly: false, items: ['Easing', 'Clearing'] },
+      { id: 'warning', name: 'Warning signs', tone: 'heavy', logOnly: true, items: ['Light sensitive', 'Sound sensitive', 'Nausea', 'Neck tension'] }
     ],
-    factors: ['Weather change', 'Bright light', 'Stress', 'Skipped meal', 'Caffeine', 'Alcohol']
+    factors: ['Weather change', 'Bright light', 'Stress', 'Skipped meal'],
+    quick: ['Took medication']
   },
   ibs: {
     lineName: "IBS or Crohn's",
     influences: { period: true, sleep: true, ate: true, activity: true, medications: true },
     groups: [
-      { id: 'gut', name: 'Gut', tone: 'heavy', items: ['Cramping', 'Bloating', 'Gas', 'Nausea', 'Reflux'] },
-      { id: 'bowel', name: 'Bowel', tone: 'heavy', items: ['Urgent', 'Loose', 'Constipated'] },
-      { id: 'whole', name: 'Whole body', tone: 'heavy', items: ['Fatigue', 'Joint pain'] },
-      { id: 'flare', name: 'Flare', tone: 'heavy', items: ['Flare-up', 'Good day'] }
+      { id: 'gut', name: 'Gut pain', tone: 'heavy', logOnly: false, items: ['Cramping', 'Stomach pain', 'Bloating', 'Urgent'] },
+      { id: 'relief', name: 'Relief', tone: 'light', logOnly: false, items: ['Settled', 'Manageable'] },
+      { id: 'pattern', name: 'Bowel pattern', tone: 'heavy', logOnly: true, items: ['Loose', 'Constipated', 'Gas', 'Nausea'] }
     ],
-    factors: ['Stress', 'Travel', 'Eating out', 'Antibiotics', 'Illness']
+    factors: ['Stress', 'Travel', 'Eating out', 'Illness'],
+    quick: ['Took medication']
   },
   fatigue: {
     lineName: 'Fatigue or energy',
     influences: { period: true, sleep: true, ate: false, activity: true, medications: true },
     groups: [
-      { id: 'low', name: 'Low energy', tone: 'heavy', items: ['Wiped out', 'Heavy limbs', 'Foggy', 'Dizzy'] },
-      { id: 'mixed', name: 'Mixed', tone: 'heavy', items: ['Wired but tired'] },
-      { id: 'better', name: 'Better', tone: 'light', items: ['Rested', 'Clear', 'Steady'] }
+      { id: 'low', name: 'Fatigue', tone: 'heavy', logOnly: false, items: ['Wiped out', 'Heavy limbs', 'Foggy', 'Dizzy'] },
+      { id: 'better', name: 'Energy', tone: 'light', logOnly: false, items: ['Rested', 'Clear', 'Steady'] },
+      { id: 'body', name: 'Physical sensations', tone: 'heavy', logOnly: true, items: ['Wired but tired', 'Weak', 'Sleepy'] }
     ],
-    factors: ['Big outing', 'Appointment', 'Crash day', 'Heat', 'Social event']
+    factors: ['Big outing', 'Appointment', 'Heat', 'Social event'],
+    quick: ['Crash']
   }
 };
 
@@ -12259,7 +12261,12 @@ function applyPreset(presetId, customName, influences, reminder) {
   next.lineName = String(customName || preset.lineName).trim().slice(0, 32) || preset.lineName;
   next.graphTop = presetId === 'mood' && !customName ? 'positive' : 'negative';
   next.periodStyle = 'strip';
-  next.groups = preset.groups.map((group) => ({ id: group.id, name: group.name, tone: group.tone, logOnly: physicalStyleGroup(group) }));
+  next.groups = preset.groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    tone: group.tone,
+    logOnly: group.logOnly === true || (group.logOnly == null && physicalStyleGroup(group))
+  }));
   let colorIndex = 0;
   next.emotions = [];
   preset.groups.forEach((group) => {
@@ -12280,6 +12287,15 @@ function applyPreset(presetId, customName, influences, reminder) {
     name,
     color: PRESET_COLORS[index % PRESET_COLORS.length],
     instant: false
+  }));
+  next.quickButtons = (preset.quick || []).map((name, index) => ({
+    id: uid(),
+    name,
+    color: PRESET_COLORS[index % PRESET_COLORS.length],
+    on: true,
+    views: ['day', 'week'],
+    kind: 'mark',
+    group: ''
   }));
   next.trackPeriod = !!(influences && influences.period);
   next.sections = {
@@ -13329,6 +13345,17 @@ function renderSettings() {
       }) : null
     ].filter(Boolean)),
     h('p', { class: 'also', text: 'Saved events' }),
+    h('div', { class: 'list-toolbar' }, [
+      h('button', {
+        class: listEdit.events ? 'btn' : 'btn secondary',
+        type: 'button',
+        text: listEdit.events ? 'Done' : 'Edit',
+        onClick: () => {
+          listEdit.events = !listEdit.events;
+          renderSettings();
+        }
+      })
+    ]),
     eventRows.length
       ? h('div', {}, eventRows.map((band) => h('div', { class: 'setting-row' }, [
         h('i', { class: 'dot', style: `background:${band.color}` }),
@@ -13346,20 +13373,26 @@ function renderSettings() {
                         renderSettings();
           }
         }),
-        h('button', {
+        listEdit.events ? h('button', {
           class: 'link-danger',
           type: 'button',
           text: 'Delete',
           'aria-label': `Delete ${band.name}`,
           onClick: () => {
-            if (!confirm(`Delete ${band.name}?`)) return;
+            const removed = band;
             state.bands = (state.bands || []).filter((item) => item.id !== band.id);
             if (editingBandId === band.id) editingBandId = null;
-                        persist();
+            persist();
             renderMain();
             renderSettings();
+            showUndo(`Deleted ${removed.name}`, () => {
+              state.bands = (state.bands || []).concat([removed]);
+              persist();
+              renderMain();
+              renderSettings();
+            });
           }
-        })
+        }) : null
       ])))
       : h('p', { text: 'None saved yet.' })
   );
@@ -14299,6 +14332,12 @@ function renderSettings() {
     ]),
     fold('look', 'Appearance', appearance),
     fold('backup', 'Backup and sharing', other),
+    fold('help', 'Help', [
+      h('p', { class: 'helper', text: 'Tap a feeling to rate it, then Save. Hold a quick action to set the time. Summary shows the day, week, month, and year.' })
+    ]),
+    fold('privacy', 'Privacy', [
+      h('p', { class: 'helper', text: 'Logs stay on this phone unless you turn on backup or sharing. Trackle does not ask for an account.' })
+    ]),
     h('p', { class: 'also', text: `Trackle version ${APP_VERSION}` })
   ];
   if (settingsPane === 'options') settingsPane = 'influences';
@@ -14330,7 +14369,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 202;
+const APP_VERSION = 203;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
