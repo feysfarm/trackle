@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="191">
+  <meta name="trackle-build" content="192">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4692,8 +4692,8 @@ dialog.time-sheet[open] {
           <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
         </div>
         <div class="chart-view-tabs text-tabs" role="group" aria-label="Chart view">
-          <button type="button" id="viewCombined" aria-pressed="false">Combined</button>
-          <button type="button" id="viewOverview" class="on" aria-pressed="true">Categories</button>
+          <button type="button" id="viewCombined" class="on" aria-pressed="true">Combined</button>
+          <button type="button" id="viewOverview" aria-pressed="false">Categories</button>
           <button type="button" id="viewByMood" aria-pressed="false">By Mood</button>
         </div>
         </div>
@@ -4896,7 +4896,7 @@ let colorByHand = false;
 let viewDate = todayISO();
 let armTimer = 0;
 let zoom = 'day';
-let chartView = 'overview';
+let chartView = 'combined';
 let moodFilter = 'sad';
 let byMoodHidden = 0;
 let scrubIndex = null;
@@ -4938,6 +4938,7 @@ let weekScrollPad = 0;
 let markFocus = '';
 let marksExpanded = false;
 const CHART_BASELINE = 0.45;
+const NEGATIVE_WEIGHT = 1.0;
 const CHART_GAP_HOURS = 36;
 const MARK_CHIP_LIMIT = 4;
 
@@ -5036,6 +5037,8 @@ function blankState() {
     showOvulation: true,
     sections: { sleep: false, activity: false, ate: false, medications: false },
     lineName: 'Mood',
+    graphTop: 'positive',
+    periodStyle: 'strip',
     starterBanner: false,
     entries: {},
     reminders: { items: [] },
@@ -5605,6 +5608,10 @@ function normalize(next) {
     medications: next.sections.medications == null ? next.setupComplete === true : next.sections.medications === true
   };
   next.lineName = String(next.lineName || 'Mood').trim().slice(0, 32) || 'Mood';
+  if (next.graphTop !== 'negative' && next.graphTop !== 'positive') {
+    next.graphTop = next.lineName === 'Mood' ? 'positive' : 'negative';
+  }
+  if (!['strip', 'background', 'both'].includes(next.periodStyle)) next.periodStyle = 'strip';
   next.starterBanner = next.starterBanner === true;
   if (next.theme !== 'dark' && next.theme !== 'auto') next.theme = 'light';
   if (next.quickPlace !== 'bottom') next.quickPlace = 'top';
@@ -7064,6 +7071,19 @@ function drawAxisStrip() {
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.globalAlpha = 1;
+  if (info.stripOn && info.strips && info.strips.length) {
+    const sy = info.height - 9;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(info.nameW, sy, width - info.nameW, 8);
+    ctx.clip();
+    info.strips.forEach((strip) => {
+      const sx = info.nameW + strip.x - left;
+      ctx.fillStyle = strip.color;
+      ctx.fillRect(sx, sy, Math.max(2, strip.w), 7);
+    });
+    ctx.restore();
+  }
 }
 
 
@@ -7180,6 +7200,110 @@ function hoursBetweenPoints(a, b) {
 
 function valenceAverage(day, entry, tone) {
   return valencePeak(day, entry, tone);
+}
+
+function positiveOnTop() {
+  return state.graphTop !== 'negative';
+}
+
+function checkinScore(entry) {
+  if (!entry) return null;
+  const neg = valencePeak(null, entry, 'heavy');
+  const pos = valencePeak(null, entry, 'light');
+  const nRated = !!(neg && neg.value != null);
+  const pRated = !!(pos && pos.value != null);
+  if (!nRated && !pRated) return null;
+  const n = nRated ? neg.value : 0;
+  const p = pRated ? pos.value : 0;
+  const weightedN = n * NEGATIVE_WEIGHT;
+  let net = positiveOnTop() ? p - weightedN : weightedN - p;
+  net = Math.max(-10, Math.min(10, Math.round(net * 10) / 10));
+  const low = positiveOnTop()
+    ? (nRated ? -n : 0)
+    : (pRated ? -p : 0);
+  const high = positiveOnTop()
+    ? (pRated ? p : 0)
+    : (nRated ? n : 0);
+  return {
+    n, p, net, low, high,
+    neg: nRated ? neg : null,
+    pos: pRated ? pos : null,
+    mixed: n >= 4 && p >= 4
+  };
+}
+
+function dayCheckinScores(day) {
+  return dayEntries(day).map(checkinScore).filter(Boolean);
+}
+
+function dayCombined(day) {
+  const scores = dayCheckinScores(day);
+  if (!scores.length) return null;
+  const nets = scores.map((score) => score.net);
+  const avg = nets.reduce((sum, n) => sum + n, 0) / nets.length;
+  return {
+    net: Math.round(avg * 10) / 10,
+    low: Math.min(...nets),
+    high: Math.max(...nets),
+    mixed: scores.some((score) => score.mixed),
+    scores
+  };
+}
+
+function dayToneLabel(day) {
+  const combined = dayCombined(day);
+  if (!combined) return '';
+  if (combined.mixed) return 'Mixed';
+  const avgN = combined.scores.reduce((sum, score) => sum + score.n, 0) / combined.scores.length;
+  const avgP = combined.scores.reduce((sum, score) => sum + score.p, 0) / combined.scores.length;
+  if (avgP > avgN) return 'Mostly good';
+  if (avgN > avgP) return 'Mostly hard';
+  return 'Mixed';
+}
+
+function peaksWithFallback(column, byDay) {
+  const day = column && column.day ? column.day : viewDate;
+  const directNeg = valencePeak(day, byDay ? null : (column && column.entry), 'heavy');
+  const directPos = valencePeak(day, byDay ? null : (column && column.entry), 'light');
+  if ((directNeg && directNeg.value != null) || (directPos && directPos.value != null)) {
+    return { neg: directNeg, pos: directPos };
+  }
+  const days = Object.keys(state.entries || {}).filter((item) => item <= (viewDate || todayISO())).sort();
+  for (let i = days.length - 1; i >= 0; i -= 1) {
+    const neg = valencePeak(days[i], null, 'heavy');
+    const pos = valencePeak(days[i], null, 'light');
+    if ((neg && neg.value != null) || (pos && pos.value != null)) return { neg, pos };
+  }
+  return { neg: directNeg, pos: directPos };
+}
+
+function showCombinedDetail(score, day) {
+  const note = $('lineDetail');
+  if (!note) return;
+  if (chartView !== 'combined' || !score) {
+    if (chartView === 'combined') {
+      note.hidden = true;
+      note.replaceChildren();
+    }
+    return;
+  }
+  const negName = score.neg ? score.neg.name : 'none';
+  const posName = score.pos ? score.pos.name : 'none';
+  const when = day ? pretty(day) : '';
+  note.hidden = false;
+  note.replaceChildren(h('p', {
+    text: `${when ? `${when}. ` : ''}Net ${plainNumber(score.net)}. Strongest negative: ${negName}. Strongest positive: ${posName}.`
+  }));
+}
+
+function periodPaint() {
+  return ['strip', 'background', 'both'].includes(state.periodStyle) ? state.periodStyle : 'strip';
+}
+
+function eventStripColor(span) {
+  if (span.label === 'Period') return '#ce766c';
+  if (span.label === 'Ovulation') return '#8ca88a';
+  return cleanColor(span.ink || span.color);
 }
 
 function strokeGradient(ctx, pts, colors) {
@@ -7348,6 +7472,441 @@ function bindSummaryChrome() {
   }
 }
 
+function chartAxisItems(columns, zoom, today, cssW) {
+  const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  const items = [];
+  if (zoom === 'month') {
+    columns.forEach((column) => {
+      const date = parseISO(column.day);
+      const first = date.getDate() === 1;
+      const sunday = date.getDay() === 0;
+      const show = first || sunday || column.day === today || date.getDate() % 2 === 1;
+      if (!show) return;
+      items.push({
+        x: column.x,
+        tick: first || sunday || column.day === today ? 'major' : 'minor',
+        today: column.day === today,
+        strong: first || column.day === today,
+        rows: [{ text: String(date.getDate()), row: 0 }]
+      });
+    });
+  } else if (zoom === 'week') {
+    columns.forEach((column) => {
+      const date = parseISO(column.day);
+      items.push({
+        x: column.x,
+        tick: column.day === today ? 'major' : 'minor',
+        today: column.day === today,
+        strong: true,
+        rows: [{ text: `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${date.getDate()}`, row: 0 }]
+      });
+    });
+  } else if (zoom === 'year') {
+    columns.forEach((column) => {
+      const date = parseISO(column.day);
+      const first = date.getDate() === 1;
+      if (!first && column.day !== today) return;
+      items.push({
+        x: column.x,
+        tick: first ? 'major' : 'minor',
+        today: column.day === today,
+        rows: first ? [{ text: date.toLocaleDateString(undefined, { month: 'short' }), row: 0 }, date.getMonth() === 0 ? { text: String(date.getFullYear()), row: 1 } : null].filter(Boolean) : []
+      });
+    });
+  } else {
+    for (let hour = 0; hour < 24; hour += 1) {
+      items.push({
+        x: (hour / 24) * cssW,
+        tick: hour % 6 === 0 ? 'major' : 'minor',
+        today: false,
+        strong: hour % 6 === 0,
+        rows: [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }]
+      });
+    }
+  }
+  return items;
+}
+
+function periodStripsFor(columns, start, end, dayW, cssW, byDay) {
+  const strips = [];
+  const spans = byDay ? shadeList(start, end) : shadeList(viewDate, viewDate);
+  spans.forEach((span) => {
+    if (byDay) {
+      if (span.end < start || span.start > end) return;
+      const i0 = diffDays(start, span.start < start ? start : span.start);
+      const i1 = diffDays(start, span.end > end ? end : span.end);
+      strips.push({ x: i0 * dayW, w: (i1 - i0 + 1) * dayW, color: eventStripColor(span), label: span.label });
+    } else {
+      strips.push({ x: 0, w: cssW, color: eventStripColor(span), label: span.label });
+    }
+  });
+  return strips;
+}
+
+function drawCombinedView(scroll, canvas, names, columns, start, end, today, byDay) {
+  const section = document.querySelector('#overviewPage .chart-section');
+  if (section) {
+    section.classList.remove('moods');
+    section.classList.add('overview');
+  }
+  const landscape = window.matchMedia('(orientation: landscape)').matches;
+  const nameW = landscape ? 58 : 64;
+  const tickH = 10;
+  const stripOn = periodPaint() !== 'background';
+  const axisBase = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
+  const axisH = axisBase + (stripOn ? 12 : 0);
+  const frameEl = scroll.parentElement;
+  if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
+  const viewW = Math.max(80, scroll.clientWidth - nameW);
+  const count = Math.max(columns.length, 1);
+  let dayW = viewW / count;
+  let cssW = viewW;
+  if (!byDay) {
+    cssW = viewW * 4;
+    dayW = cssW / 24;
+  } else if (columns.length && zoom === 'week') {
+    dayW = viewW / 7;
+    cssW = viewW;
+  } else if (columns.length && !landscape && zoom === 'year') {
+    dayW = Math.max(7, viewW / Math.min(count, 160));
+    cssW = count * dayW;
+  } else if (columns.length && zoom === 'month') {
+    dayW = (viewW - 8) / count;
+    cssW = viewW;
+  }
+  columns.forEach((column, index) => {
+    column.x = byDay ? (index + 0.5) * dayW : (column.minutes / 1440) * cssW;
+  });
+  chartColumns = columns;
+  const lanesTop = 22;
+  const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - tickH - 8);
+  const laneH = Math.max(80, room);
+  const cssH = Math.max(scroll.clientHeight || 0, lanesTop + laneH + tickH + 8);
+  const plotBottom = lanesTop + laneH;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  prepareCanvas(canvas, Math.max(cssW, 40), cssH, dpr);
+  prepareCanvas(names, nameW, cssH, dpr);
+  const ctx = canvas.getContext('2d');
+  const nx = names.getContext('2d');
+  const rootStyle = getComputedStyle(document.documentElement);
+  const paper = rootStyle.getPropertyValue('--cream').trim() || '#fff9ef';
+  const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#000000';
+  const softColor = rootStyle.getPropertyValue('--soft').trim() || '#5f7878';
+  const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(42, 88, 98, 0.18)';
+  const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
+  const negColor = '#344e6c';
+  const posColor = '#849e58';
+  const yAt = (value) => {
+    const v = Math.max(-10, Math.min(10, Number(value) || 0));
+    return lanesTop + ((10 - v) / 20) * laneH;
+  };
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, cssW, cssH);
+  nx.fillStyle = paper;
+  nx.fillRect(0, 0, nameW, cssH);
+  const zeroY = yAt(0);
+  ctx.fillStyle = positiveOnTop() ? hexAlpha(posColor, 0.07) : hexAlpha(negColor, 0.07);
+  ctx.fillRect(0, lanesTop, cssW, Math.max(0, zeroY - lanesTop));
+  ctx.fillStyle = positiveOnTop() ? hexAlpha(negColor, 0.07) : hexAlpha(posColor, 0.07);
+  ctx.fillRect(0, zeroY, cssW, Math.max(0, plotBottom - zeroY));
+  const paintMode = periodPaint();
+  if (paintMode !== 'strip') {
+    periodStripsFor(columns, start, end, dayW, cssW, byDay).forEach((strip) => {
+      ctx.fillStyle = hexAlpha(strip.color, 0.06);
+      ctx.fillRect(strip.x, lanesTop, strip.w, plotBottom - lanesTop);
+    });
+  }
+  [-10, -5, 5, 10].forEach((tick) => {
+    const y = Math.round(yAt(tick)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(cssW, y);
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.moveTo(0, Math.round(zeroY) + 0.5);
+  ctx.lineTo(cssW, Math.round(zeroY) + 0.5);
+  ctx.strokeStyle = inkColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const points = [];
+  if (!byDay) {
+    columns.forEach((column) => {
+      if (!column.entry) return;
+      const score = checkinScore(column.entry);
+      if (!score) return;
+      points.push({
+        x: column.x,
+        day: column.day,
+        openDay: column.day,
+        at: column.entry.at,
+        column,
+        score,
+        net: score.net,
+        low: score.low,
+        high: score.high,
+        mixed: score.mixed,
+        stem: true
+      });
+    });
+  } else if (zoom === 'year') {
+    const weeks = new Map();
+    columns.forEach((column) => {
+      if (column.future) return;
+      const combined = dayCombined(column.day);
+      if (!combined) return;
+      const key = addDays(column.day, -parseISO(column.day).getDay());
+      if (!weeks.has(key)) weeks.set(key, []);
+      weeks.get(key).push({ column, combined });
+    });
+    weeks.forEach((days, key) => {
+      const nets = days.map((item) => item.combined.net);
+      const xs = days.map((item) => item.column.x);
+      points.push({
+        x: xs.reduce((sum, x) => sum + x, 0) / xs.length,
+        day: days[days.length - 1].column.day,
+        openDay: key,
+        at: `${key}T12:00`,
+        column: days[days.length - 1].column,
+        score: days[days.length - 1].combined.scores[days[days.length - 1].combined.scores.length - 1],
+        net: Math.round((nets.reduce((sum, n) => sum + n, 0) / nets.length) * 10) / 10,
+        low: Math.min(...days.map((item) => item.combined.low)),
+        high: Math.max(...days.map((item) => item.combined.high)),
+        mixed: days.some((item) => item.combined.mixed),
+        stem: false
+      });
+    });
+    points.sort((a, b) => a.x - b.x);
+  } else {
+    columns.forEach((column) => {
+      if (column.future) return;
+      const combined = dayCombined(column.day);
+      if (!combined) return;
+      points.push({
+        x: column.x,
+        day: column.day,
+        openDay: column.day,
+        at: `${column.day}T12:00`,
+        column,
+        score: combined.scores[combined.scores.length - 1],
+        net: combined.net,
+        low: combined.low,
+        high: combined.high,
+        mixed: combined.mixed,
+        stem: false
+      });
+    });
+  }
+
+  const rangeW = zoom === 'month' || zoom === 'year' ? 1.4 : 2.2;
+  const rangeA = zoom === 'month' || zoom === 'year' ? 0.28 : 0.42;
+  points.forEach((point) => {
+    if (point.stem) {
+      const y0 = yAt(0);
+      const yLow = yAt(point.low);
+      const yHigh = yAt(point.high);
+      const negEnd = positiveOnTop() ? yLow : yHigh;
+      const posEnd = positiveOnTop() ? yHigh : yLow;
+      if (point.score.n > 0) {
+        ctx.beginPath();
+        ctx.moveTo(point.x, y0);
+        ctx.lineTo(point.x, negEnd);
+        ctx.strokeStyle = negColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      if (point.score.p > 0) {
+        ctx.beginPath();
+        ctx.moveTo(point.x, y0);
+        ctx.lineTo(point.x, posEnd);
+        ctx.strokeStyle = posColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    } else if (point.high !== point.low) {
+      ctx.beginPath();
+      ctx.moveTo(point.x, yAt(point.low));
+      ctx.lineTo(point.x, yAt(point.high));
+      ctx.strokeStyle = hexAlpha(inkColor, rangeA);
+      ctx.lineWidth = rangeW;
+      ctx.stroke();
+    }
+  });
+  if (points.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, yAt(points[0].net));
+    for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, yAt(points[i].net));
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = zoom === 'year' ? 2.2 : 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 3.4 : zoom === 'week' ? 4.4 : 5.4;
+  points.forEach((point) => {
+    const y = yAt(point.net);
+    ctx.beginPath();
+    ctx.arc(point.x, y, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = point.net >= 0 ? (positiveOnTop() ? posColor : negColor) : (positiveOnTop() ? negColor : posColor);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = paper;
+    ctx.stroke();
+    if (point.mixed) {
+      ctx.beginPath();
+      ctx.arc(point.x, y, dotR + 3.2, 0, Math.PI * 2);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  });
+
+  const markLines = [];
+  if (byDay) {
+    cleanQuickLogs(state.quickLogs).forEach((mark) => {
+      if (!markVisible(mark, zoom) || mark.day < start || mark.day > end) return;
+      const x = (diffDays(start, mark.day) + markMinutes(mark) / 1440) * dayW;
+      markLines.push({ x, color: mark.color || '#3f3860', name: mark.name || 'Mark' });
+    });
+  } else {
+    columns.forEach((column) => {
+      if (!column.mark) return;
+      markLines.push({ x: column.x, color: column.mark.color || '#3f3860', name: column.mark.name || 'Mark' });
+    });
+  }
+  markLines.forEach((line) => {
+    if (markFocus && (line.name || 'Mark') === markFocus) {
+      ctx.beginPath();
+      ctx.moveTo(line.x + 0.5, lanesTop);
+      ctx.lineTo(line.x + 0.5, plotBottom);
+      ctx.strokeStyle = hexAlpha(line.color, 0.7);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(line.x, plotBottom + tickH / 2, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = line.color;
+    ctx.fill();
+  });
+
+  let scrubPool = points;
+  if (scrubIndex == null || scrubIndex < 0 || scrubIndex >= scrubPool.length) {
+    scrubIndex = scrubPool.length ? scrubPool.length - 1 : null;
+  }
+  const scrub = scrubIndex != null ? scrubPool[scrubIndex] : null;
+  if (scrub) {
+    const y = yAt(scrub.net);
+    ctx.beginPath();
+    ctx.moveTo(scrub.x, lanesTop);
+    ctx.lineTo(scrub.x, plotBottom);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const peaks = peaksWithFallback(scrub.column, byDay);
+    updateScrubUI(scrub.column, peaks.neg, peaks.pos);
+    const detail = byDay ? (dayCombined(scrub.day) && dayCombined(scrub.day).scores.slice(-1)[0]) : scrub.score;
+    showCombinedDetail(detail || scrub.score, scrub.day);
+  } else {
+    const peaks = peaksWithFallback({ day: viewDate, entry: null }, true);
+    updateScrubUI(null, peaks.neg, peaks.pos);
+    showCombinedDetail(null);
+  }
+
+  const topWord = positiveOnTop() ? 'Happier' : 'Harder';
+  const botWord = positiveOnTop() ? 'Harder' : 'Happier';
+  nx.fillStyle = inkColor;
+  nx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
+  nx.textAlign = 'center';
+  nx.textBaseline = 'middle';
+  [-10, -5, 0, 5, 10].forEach((tick) => {
+    nx.fillText(String(tick), nameW / 2, yAt(tick));
+  });
+  nx.font = '700 8px "Avenir Next", "Segoe UI", sans-serif';
+  nx.fillText(topWord, nameW / 2, 10);
+  nx.fillText(botWord, nameW / 2, Math.min(cssH - 8, plotBottom + 12));
+
+  const categoryKey = $('categoryKey');
+  if (categoryKey) {
+    categoryKey.hidden = true;
+    categoryKey.replaceChildren();
+  }
+  const scaleNote = $('scaleNote');
+  if (scaleNote) {
+    scaleNote.hidden = false;
+    scaleNote.textContent = positiveOnTop()
+      ? 'Zero is neutral. Happier is above.'
+      : 'Zero is neutral. Harder is above.';
+  }
+
+  chartHits = [{ id: 'combined', points: points.map((point) => ({ x: point.x, y: yAt(point.net), day: point.day, value: point.net })) }];
+  chartGeom = {
+    zoom,
+    padL: 0,
+    dayW,
+    start: byDay ? start : viewDate,
+    count: columns.length,
+    cssW,
+    overview: true,
+    byDay,
+    combinedPoints: points
+  };
+  chartAxisInfo = {
+    nameW,
+    height: axisH,
+    zoom,
+    accent,
+    items: chartAxisItems(columns, zoom, today, cssW),
+    marks: !byDay ? columns.filter((column) => column.entry).map((column) => column.x) : [],
+    now: !byDay && viewDate === today ? Math.min(cssW, ((new Date().getHours() * 60 + new Date().getMinutes()) / 1440) * cssW) : null,
+    caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
+    strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
+    stripOn
+  };
+  renderMarksRail(markLines);
+  renderChartViewTabs();
+  renderChartNote();
+  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  if (zoom === 'week') {
+    ignoreScrollUntil = performance.now() + 200;
+    scroll.scrollLeft = 0;
+    pinned = true;
+    weekScrollPad = 0;
+  } else if (!byDay) {
+    if (dayBlockFor !== viewDate) {
+      dayBlockFor = viewDate;
+      pinned = false;
+      userScrolled = false;
+    }
+    if (!pinned && !userScrolled) {
+      ignoreScrollUntil = performance.now() + 300;
+      const firstTimed = columns.find((column) => column.entry);
+      const focusMinutes = firstTimed ? firstTimed.minutes : (viewDate === today ? nowMinutes : 0);
+      scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
+      pinned = true;
+    }
+  } else if (zoom !== 'week' && (zoom === 'month' || landscape || zoom !== 'year')) {
+    scroll.scrollLeft = 0;
+  } else if (!pinned && !userScrolled) {
+    ignoreScrollUntil = performance.now() + 300;
+    const todayIndex = Math.max(0, diffDays(start, today));
+    const todayX = nameW + (todayIndex + 0.5) * dayW;
+    const keep = zoom === 'year' ? dayW * 16 : zoom === 'month' ? dayW * 3 : dayW * 6;
+    scroll.scrollLeft = Math.max(0, todayX - (scroll.clientWidth - keep));
+    pinned = true;
+  }
+  if (!points.length) {
+    ctx.fillStyle = softColor;
+    ctx.font = '12px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    const visibleMid = (scroll.scrollLeft || 0) + viewW / 2;
+    ctx.fillText('No feelings saved in this view', Math.min(cssW - 8, Math.max(8, visibleMid)), lanesTop + 28);
+  }
+  drawAxisStrip();
+}
+
 function drawChart() {
   if ($('app').hidden) return;
   const section = document.querySelector('#overviewPage .chart-section');
@@ -7391,11 +7950,16 @@ function drawChart() {
       });
     });
   }
+  if (chartView === 'combined') {
+    drawCombinedView(scroll, canvas, names, columns, start, end, today, byDay);
+    return;
+  }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
   const overviewModeEarly = chartView !== 'bymood';
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
-  const padB = overviewModeEarly ? 22 : 8;
-  const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
+  const padB = (overviewModeEarly ? 22 : 8) + 10;
+  const stripOn = periodPaint() !== 'background';
+  const axisH = (zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30) + (stripOn ? 12 : 0);
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -7447,24 +8011,7 @@ function drawChart() {
         });
         colors.push(score.color);
       });
-      if (!byDay && points.length && points[points.length - 1].x < dayEndX - 1) {
-        const last = points[points.length - 1];
-        const tailAt = viewDate === today ? nowStamp : `${viewDate}T23:59`;
-        const hours = hoursBetweenPoints(last, { at: tailAt, day: viewDate });
-        points.push({
-          x: dayEndX,
-          value: last.value,
-          rated: false,
-          pale: true,
-          fade: hours > CHART_GAP_HOURS,
-          baseline: last.baseline,
-          day: viewDate,
-          meta: last.meta,
-          column: null,
-          at: tailAt
-        });
-        colors.push(colors[colors.length - 1]);
-      }
+      // Lines join real logs only. A day-end tail is not a log.
       if (points.length) {
         feelings.push({
           id: `cat-${group.id}`,
@@ -7533,6 +8080,7 @@ function drawChart() {
         x: i0 * dayW,
         w: (i1 - i0 + 1) * dayW,
         color: span.color,
+        ink: span.ink,
         phase,
         label: span.label,
         startDay: span.start,
@@ -7549,7 +8097,7 @@ function drawChart() {
   } else if (!byDay) {
     for (const span of shadeList(viewDate, viewDate)) {
       const phase = span.label === 'Period' || span.label === 'Ovulation';
-      shadeRects.push({ x: 0, w: cssW, color: span.color, phase, label: span.label, startDay: span.start, endDay: span.end });
+      shadeRects.push({ x: 0, w: cssW, color: span.color, ink: span.ink, phase, label: span.label, startDay: span.start, endDay: span.end });
     }
     columns.forEach((column) => {
       if (!column.mark) return;
@@ -7629,8 +8177,11 @@ function drawChart() {
   nx.fillStyle = paper;
   nx.fillRect(0, 0, nameW, cssH);
   const plotBottom = lanesTop + laneCount * laneH;
+  const paintMode = periodPaint();
   shadeRects.forEach((rect) => {
-    ctx.fillStyle = rect.color;
+    const band = !!(rect.label || rect.phase);
+    if (band && paintMode === 'strip') return;
+    ctx.fillStyle = band ? hexAlpha(rect.ink || '#ce766c', 0.07) : rect.color;
     ctx.fillRect(rect.x, lanesTop, rect.w, Math.max(0, plotBottom - lanesTop));
   });
   markLines.forEach((line) => {
@@ -7756,8 +8307,6 @@ function drawChart() {
         const a = pts[i];
         const b = pts[i + 1];
         const hours = hoursBetweenPoints(a, b);
-        const fade = !!(a.fade || b.fade || hours > CHART_GAP_HOURS);
-        const pale = fade || a.pale || b.pale || hours > 20;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -7769,8 +8318,8 @@ function drawChart() {
         } else {
           ctx.strokeStyle = feeling.color;
         }
-        ctx.globalAlpha = fade ? 0.28 : pale ? 0.62 : 1;
-        ctx.lineWidth = fade ? Math.max(1.6, strokeW - 1.2) : pale ? Math.max(2, strokeW - 0.6) : strokeW;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = strokeW;
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -7814,7 +8363,10 @@ function drawChart() {
     }
   }
   const scaleNote = $('scaleNote');
-  if (scaleNote) scaleNote.hidden = !overviewMode;
+  if (scaleNote) {
+    scaleNote.hidden = !overviewMode;
+    scaleNote.textContent = '1 = barely or none';
+  }
 
   if (overviewMode && stripH > 0) {
     const sy = plotBottom + 4;
@@ -7879,13 +8431,11 @@ function drawChart() {
       const posPt = feelings.find((f) => f.tone === 'light');
       const negAt = negPt && negPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
       const posAt = posPt && posPt.points.find((p) => p.column === scrubCol || p.day === scrubCol.day);
-      updateScrubUI(
-        scrubCol,
-        valencePeak(scrubCol.day, byDay ? null : scrubCol.entry, 'heavy'),
-        valencePeak(scrubCol.day, byDay ? null : scrubCol.entry, 'light')
-      );
+      const peaks = peaksWithFallback(scrubCol, byDay);
+      updateScrubUI(scrubCol, peaks.neg, peaks.pos);
     } else {
-      updateScrubUI(null, null, null);
+      const peaks = peaksWithFallback({ day: viewDate, entry: null }, true);
+      updateScrubUI(null, peaks.neg, peaks.pos);
     }
   } else {
     updateScrubUI(null, null, null);
@@ -7896,7 +8446,7 @@ function drawChart() {
   markLines.forEach((line) => {
     // Quiet L2 ticks: hairline + small anchor at the bottom of the plot.
     ctx.beginPath();
-    ctx.arc(line.x, plotBottom - 1.5, 2.2, 0, Math.PI * 2);
+    ctx.arc(line.x, plotBottom + 5, 2.2, 0, Math.PI * 2);
     ctx.fillStyle = line.color;
     ctx.fill();
     ctx.lineWidth = 1;
@@ -7968,7 +8518,9 @@ function drawChart() {
     items: axisItems,
     marks: !byDay ? columns.filter((column) => column.entry).map((column) => column.x) : [],
     now: !byDay && viewDate === today ? dayEndX : null,
-    caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day'
+    caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
+    strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
+    stripOn
   };
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
     ctx.fillStyle = softColor;
@@ -8281,6 +8833,7 @@ function renderLineDetail() {
   const emotion = linePick && linePick !== 'weight' ? state.emotions.find((item) => item.id === linePick) : null;
   if (!linePick || (linePick !== 'weight' && !emotion)) {
     linePick = null;
+    if (chartView === 'combined') return;
     note.hidden = true;
     note.replaceChildren();
     return;
@@ -8377,7 +8930,9 @@ function renderChartNote() {
   const host = $('chartHint');
   if (!note) return;
   let text = '';
-  if (chartView !== 'bymood') {
+  if (chartView === 'combined' && zoom !== 'day') {
+    text = zoom === 'year' ? 'Tap a week to open it' : 'Tap a day to open it';
+  } else if (chartView !== 'bymood') {
     text = 'Tap / drag · cards follow';
   } else if (chartView === 'bymood') {
     text = 'Each row: 1 low to 10 high';
@@ -8596,7 +9151,10 @@ function renderDayScore() {
     const avg = scores.length
       ? Math.round((scores.reduce((sum, score) => sum + score.value, 0) / scores.length) * 10) / 10
       : null;
-    line.textContent = avg == null ? `${label} · ${rest}` : `${label} · ${rest} · ${avg}`;
+    const tone = dayToneLabel(viewDate);
+    line.textContent = avg == null
+      ? `${label} · ${rest}${tone ? ` · ${tone}` : ''}`
+      : `${label} · ${rest} · ${avg}${tone ? ` · ${tone}` : ''}`;
     const hint = $('scoreExplain');
     const explain = $('scoreExplainText');
     if (hint) hint.hidden = false;
@@ -9922,6 +10480,8 @@ function applyPreset(presetId, customName, influences, reminder) {
   const next = blankState();
   next.setupComplete = true;
   next.lineName = String(customName || preset.lineName).trim().slice(0, 32) || preset.lineName;
+  next.graphTop = presetId === 'mood' && !customName ? 'positive' : 'negative';
+  next.periodStyle = 'strip';
   next.groups = preset.groups.map((group) => ({ id: group.id, name: group.name, tone: group.tone }));
   let colorIndex = 0;
   next.emotions = [];
@@ -10744,6 +11304,21 @@ function renderSettings() {
     periodsSorted().length ? h('p', { text: cycleSummary() }) : null,
     h('label', { class: 'field', text: 'Last period started' }, [lastStartInput]),
     h('label', { class: 'field', text: 'Last period ended' }, [lastEndInput]),
+    h('div', { class: 'setting-row' }, [
+      h('span', { class: 'name', text: 'Period display' }),
+      h('button', {
+        class: 'btn secondary',
+        type: 'button',
+        text: periodPaint() === 'background' ? 'Background' : periodPaint() === 'both' ? 'Both' : 'Bottom strip',
+        onClick: () => {
+          const order = ['strip', 'background', 'both'];
+          state.periodStyle = order[(order.indexOf(periodPaint()) + 1) % order.length];
+          persist();
+          renderSettings();
+          renderMain();
+        }
+      })
+    ]),
     h('p', { class: 'also', text: 'Cycle' }),
     h('label', { class: 'field', text: 'Cycle length in days' }, [length]),
     cycleGaps().length && !state.manualCycle
@@ -10933,7 +11508,22 @@ function renderSettings() {
   const eventRows = cleanBands(state.bands);
   const eventsBlocks = [];
   eventsBlocks.push(
-    settingsInfo('About events', 'A visit, a work stretch, or anything else that might affect how you feel. It shades those dates on the chart. The time of day does not matter. A reminder, if you add one, repeats only when the event itself repeats.'),
+    settingsInfo('About events', 'A visit, a work stretch, or anything else that might affect how you feel. It marks those dates on the chart. The time of day does not matter. A reminder, if you add one, repeats only when the event itself repeats.'),
+    h('div', { class: 'setting-row' }, [
+      h('span', { class: 'name', text: 'Period display' }),
+      h('button', {
+        class: 'btn secondary',
+        type: 'button',
+        text: periodPaint() === 'background' ? 'Background' : periodPaint() === 'both' ? 'Both' : 'Bottom strip',
+        onClick: () => {
+          const order = ['strip', 'background', 'both'];
+          state.periodStyle = order[(order.indexOf(periodPaint()) + 1) % order.length];
+          persist();
+          renderSettings();
+          renderMain();
+        }
+      })
+    ]),
     h('label', { class: 'field', text: 'Name' }, [bandName]),
     h('label', { class: 'field', text: 'Color' }, [bandColor]),
     h('label', { class: 'field', text: 'From' }, [bandStart]),
@@ -11018,6 +11608,20 @@ function renderSettings() {
   track.push(
     h('h3', { text: groupsHeading() }),
     h('label', { class: 'field', text: 'Main line name' }, [lineInput]),
+    h('div', { class: 'setting-row' }, [
+      h('span', { class: 'name', text: 'Top of the graph' }),
+      h('button', {
+        class: 'btn secondary',
+        type: 'button',
+        text: state.graphTop === 'negative' ? 'Negative' : 'Positive',
+        onClick: () => {
+          state.graphTop = state.graphTop === 'negative' ? 'positive' : 'negative';
+          persist();
+          renderSettings();
+          renderMain();
+        }
+      })
+    ]),
     settingsInfo('About groups and feelings', 'Rename the main line, a group, or a feeling. Use the arrows beside a group name to reorder categories. Tap Edit to delete or drag. Add a feeling at the top of its category.'),
     h('div', { class: 'list-toolbar' }, [
       h('button', {
@@ -11930,7 +12534,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 191;
+const APP_VERSION = 192;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -12227,7 +12831,7 @@ function extendWeekScroll() {
 }
 
 function openSummary() {
-  chartView = 'overview';
+  chartView = 'combined';
   scrubIndex = null;
   renderChartViewTabs();
   setZoom('day');
@@ -12298,6 +12902,25 @@ function nearestSeries(x, y) {
 
 function onChartClick(event) {
   if (!chartGeom || chartGeom.zoom === 'day') return;
+  if (chartView === 'combined' && chartGeom.byDay) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (chartGeom.cssW / Math.max(rect.width, 1));
+    const points = chartGeom.combinedPoints || [];
+    if (!points.length) return;
+    let best = points[0];
+    points.forEach((point) => {
+      if (Math.abs(point.x - x) < Math.abs(best.x - x)) best = point;
+    });
+    if (!best || best.day > todayISO()) return;
+    viewDate = best.openDay || best.day;
+    zoom = chartGeom.zoom === 'year' ? 'week' : 'day';
+    scrubIndex = null;
+    pinned = false;
+    userScrolled = false;
+    logError = '';
+    renderMain();
+    return;
+  }
   if (chartView !== 'bymood') return; // scrub handles overview taps
   const rect = event.currentTarget.getBoundingClientRect();
   const x = event.clientX - rect.left;
@@ -12640,11 +13263,13 @@ function bind() {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * (chartGeom.cssW / Math.max(rect.width, 1));
-    const pool = (chartColumns || []).filter((column) => {
-      if (column.future) return false;
-      if (!chartGeom.byDay) return !!column.entry;
-      return true;
-    });
+    const pool = chartView === 'combined' && chartGeom.combinedPoints
+      ? chartGeom.combinedPoints
+      : (chartColumns || []).filter((column) => {
+        if (column.future) return false;
+        if (!chartGeom.byDay) return !!column.entry;
+        return true;
+      });
     if (!pool.length) return;
     let best = 0;
     let bestDist = Infinity;
