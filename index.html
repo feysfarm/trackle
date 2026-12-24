@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="205">
+  <meta name="trackle-build" content="206">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2288,6 +2288,13 @@ p,
   box-shadow: inset 0 -2px 0 var(--salmon);
 }
 
+#overviewPage .tracking-label {
+  margin: 8px 12px 0;
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .scrub-panel {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4288,8 +4295,9 @@ html[data-theme="dark"] #logPage .dial-hint-text {
           <button type="button" id="zoomSleep" aria-pressed="false">Sleep</button>
         </div>
         <div class="chart-view-tabs" role="group" aria-label="Chart view">
-          <button type="button" id="viewOverview" class="on" aria-pressed="true">Overview</button>
-          <button type="button" id="viewByMood" aria-pressed="false">By mood</button>
+          <button type="button" id="viewCombined" class="on" aria-pressed="true">Combined</button>
+          <button type="button" id="viewOverview" aria-pressed="false">Categories</button>
+          <button type="button" id="viewByMood" aria-pressed="false">By Mood</button>
         </div>
         <div class="scrub-panel" id="scrubPanel" hidden>
           <div class="scrub-card neg">
@@ -4318,7 +4326,8 @@ html[data-theme="dark"] #logPage .dial-hint-text {
                 <span id="bandKey" class="factor-key"></span>
                 <span id="factorKey" class="factor-key"></span>
               </div>
-              <div class="category-key" id="categoryKey" hidden></div>
+              <p class="tracking-label" id="trackingLabel" hidden></p>
+            <div class="category-key" id="categoryKey" hidden></div>
               <div class="chart-hint" id="chartHint" hidden>
                 <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
                 <button type="button" class="chart-hint-close" id="chartHintClose" aria-label="Dismiss hint">×</button>
@@ -4458,7 +4467,7 @@ let colorByHand = false;
 let viewDate = todayISO();
 let armTimer = 0;
 let zoom = 'day';
-let chartView = 'overview';
+let chartView = 'combined';
 let moodFilter = 'sad';
 let byMoodHidden = 0;
 let scrubIndex = null;
@@ -4804,7 +4813,9 @@ function cleanGroups(list) {
     const id = String(item && item.id || '').trim().slice(0, 40);
     if (!name || !id || seen.has(id)) continue;
     seen.add(id);
-    groups.push({ id, name, tone: item.tone === 'light' ? 'light' : 'heavy' });
+    const group = { id, name, tone: item.tone === 'light' ? 'light' : 'heavy' };
+    if (item.logOnly === true) group.logOnly = true;
+    groups.push(group);
   }
   return groups.length ? groups : defaultGroupList();
 }
@@ -4812,6 +4823,85 @@ function cleanGroups(list) {
 function activeGroups() {
   const list = state.setupComplete ? state.groups : draftGroups;
   return list && list.length ? list : defaultGroupList();
+}
+
+function graphGroups() {
+  return activeGroups().filter((group) => group.logOnly !== true);
+}
+
+function mainGroup() {
+  return graphGroups()[0] || null;
+}
+
+function otherGraphGroups() {
+  const main = mainGroup();
+  return graphGroups().filter((group) => !main || group.id !== main.id);
+}
+
+function groupPeak(entry, day, groups) {
+  const ids = new Set((groups || []).map((group) => group.id));
+  const emotions = state.emotions.filter((emotion) => ids.has(emotionGroupId(emotion)));
+  const entries = entry ? [entry] : dayEntries(day);
+  let top = null;
+  for (const item of entries) {
+    for (const emotion of emotions) {
+      const n = ratedValue(item.ratings, emotion.id);
+      if (n == null) continue;
+      if (!top || n > top.value) top = { value: n, color: cleanColor(emotion.color), name: emotion.name };
+    }
+  }
+  return top;
+}
+
+function checkinScore(entry) {
+  if (!entry) return null;
+  const main = mainGroup();
+  const mainPeak = main ? groupPeak(entry, null, [main]) : null;
+  const otherPeak = groupPeak(entry, null, otherGraphGroups());
+  const hasM = !!(mainPeak && mainPeak.value != null);
+  const hasO = !!(otherPeak && otherPeak.value != null);
+  if (!hasM && !hasO) return null;
+  const M = hasM ? mainPeak.value : null;
+  const O = hasO ? otherPeak.value : null;
+  let score;
+  if (hasM && hasO) score = (2 * M + (10 - O)) / 3;
+  else if (hasM) score = M;
+  else score = 10 - O;
+  score = Math.max(1, Math.min(10, Math.round(score * 10) / 10));
+  return { score, net: score, main: hasM ? mainPeak : null, other: hasO ? otherPeak : null };
+}
+
+function dayCheckinScores(day) {
+  return dayEntries(day).map(checkinScore).filter(Boolean);
+}
+
+function dayCombined(day) {
+  const scores = dayCheckinScores(day);
+  if (!scores.length) return null;
+  const nets = scores.map((score) => score.net);
+  const avg = nets.reduce((sum, n) => sum + n, 0) / nets.length;
+  return { net: Math.round(avg * 10) / 10, scores };
+}
+
+function dayScoreValue(day) {
+  const combined = dayCombined(day);
+  return combined ? combined.net : null;
+}
+
+function dayToneLabel(day) {
+  const combined = dayCombined(day);
+  if (!combined) return '';
+  const main = mainGroup();
+  if (lineName() === 'Mood') {
+    if (combined.net > 3 && combined.net < 7) return 'Mixed';
+    return combined.net >= 7 ? 'Mostly good' : 'Mostly hard';
+  }
+  const word = combined.net <= 3 ? 'Low' : combined.net <= 6 ? 'Moderate' : 'High';
+  return `${main ? main.name : lineName()} ${word}`;
+}
+
+function overviewChart() {
+  return chartView === 'overview' || (chartView === 'combined' && zoom !== 'day');
 }
 
 function emotionGroup(emotion) {
@@ -6752,7 +6842,7 @@ function strokeGradient(ctx, pts, colors) {
 function updateScrubUI(column, neg, pos) {
   const panel = $('scrubPanel');
   if (!panel) return;
-  panel.hidden = chartView !== 'overview';
+  panel.hidden = !(chartView === 'overview' || chartView === 'combined');
   const nv = $('scrubNegVal');
   const pv = $('scrubPosVal');
   const nf = $('scrubNegFeel');
@@ -6770,8 +6860,13 @@ function updateScrubUI(column, neg, pos) {
 }
 
 function renderChartViewTabs() {
+  const combined = $('viewCombined');
   const ov = $('viewOverview');
   const bm = $('viewByMood');
+  if (combined) {
+    combined.classList.toggle('on', chartView === 'combined');
+    combined.setAttribute('aria-pressed', chartView === 'combined' ? 'true' : 'false');
+  }
   if (ov) {
     ov.classList.toggle('on', chartView === 'overview');
     ov.setAttribute('aria-pressed', chartView === 'overview' ? 'true' : 'false');
@@ -6807,7 +6902,32 @@ function renderChartViewTabs() {
     more.textContent = showMore ? `${byMoodHidden} more with no logs` : '';
   }
   const panel = $('scrubPanel');
-  if (panel) panel.hidden = chartView !== 'overview';
+  if (panel) panel.hidden = !(chartView === 'overview' || chartView === 'combined');
+  if (chartView === 'combined') {
+    const main = mainGroup();
+    const others = otherGraphGroups();
+    const negLab = document.querySelector('#scrubPanel .scrub-card.neg .lab');
+    const posLab = document.querySelector('#scrubPanel .scrub-card.pos .lab');
+    if (negLab) negLab.textContent = main ? main.name : 'Main';
+    if (posLab) posLab.textContent = others.length === 1 ? others[0].name : 'Other';
+    const day = viewDate || todayISO();
+    updateScrubUI(null, groupPeak(null, day, main ? [main] : []), groupPeak(null, day, others));
+  } else {
+    const negLab = document.querySelector('#scrubPanel .scrub-card.neg .lab');
+    const posLab = document.querySelector('#scrubPanel .scrub-card.pos .lab');
+    if (negLab) negLab.textContent = 'NEGATIVE';
+    if (posLab) posLab.textContent = 'POSITIVE';
+  }
+  if (chartView !== 'combined' || zoom !== 'day') showCombinedDetail(null);
+  const tracking = $('trackingLabel');
+  if (tracking) {
+    const show = chartView === 'combined' && zoom === 'day';
+    tracking.hidden = !show;
+    if (show) {
+      const main = mainGroup();
+      tracking.textContent = `Tracking: ${main ? main.name : 'Score'} · 10 = most`;
+    }
+  }
 }
 
 function renderMarksRail(markLines) {
@@ -6862,19 +6982,217 @@ function renderMarksRail(markLines) {
 }
 
 function setChartView(next) {
-  chartView = next === 'bymood' ? 'bymood' : 'overview';
+  chartView = next === 'bymood' || next === 'combined' ? next : 'overview';
   scrubIndex = null;
   renderChartViewTabs();
+  renderDayScore();
   kickChart();
+}
+
+function showCombinedDetail(score) {
+  const detail = $('lineDetail');
+  if (!detail) return;
+  if (chartView !== 'combined' || zoom !== 'day' || !score) {
+    detail.hidden = true;
+    detail.textContent = '';
+    return;
+  }
+  const main = mainGroup();
+  const others = otherGraphGroups();
+  const mainName = main ? main.name : 'main';
+  const otherName = others.length === 1 ? others[0].name : 'other';
+  const mainText = score.main ? String(score.main.value) : 'none';
+  const otherText = score.other ? String(score.other.value) : 'none';
+  detail.hidden = false;
+  detail.textContent = `Strongest ${mainName}: ${mainText}, strongest ${otherName}: ${otherText}, score ${score.score}`;
+}
+
+function drawCombinedDay() {
+  const scroll = $('chartScroll');
+  const canvas = $('chart');
+  const names = $('laneNames');
+  if (!scroll || !canvas || !names || scroll.clientWidth < 20) return;
+  const section = document.querySelector('#overviewPage .chart-section');
+  if (section) {
+    section.classList.remove('moods');
+    section.classList.add('overview');
+  }
+  const today = todayISO();
+  const columns = [];
+  dayEntries(viewDate).forEach((entry) => {
+    const score = checkinScore(entry);
+    if (!score) return;
+    columns.push({
+      key: entry.id,
+      day: viewDate,
+      minutes: minutesOf(entry.at),
+      entry,
+      score,
+      mark: null,
+      future: false
+    });
+  });
+  const landscape = window.matchMedia('(orientation: landscape)').matches;
+  const nameW = landscape ? 28 : 32;
+  const padB = 22;
+  const axisH = 30;
+  const frameEl = scroll.parentElement;
+  if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
+  const viewW = Math.max(80, scroll.clientWidth - nameW);
+  const cssW = viewW;
+  columns.forEach((column) => {
+    column.x = (column.minutes / 1440) * cssW;
+  });
+  chartColumns = columns;
+  const lanesTop = 10;
+  const room = Math.max(0, (scroll.clientHeight || 0) - lanesTop - padB);
+  const laneH = Math.max(64, room);
+  const cssH = Math.max(scroll.clientHeight || 0, lanesTop + laneH + padB);
+  const plotBottom = lanesTop + laneH;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  prepareCanvas(canvas, Math.max(cssW, 40), cssH, dpr);
+  prepareCanvas(names, nameW, cssH, dpr);
+  const ctx = canvas.getContext('2d');
+  const nx = names.getContext('2d');
+  const rootStyle = getComputedStyle(document.documentElement);
+  const paper = rootStyle.getPropertyValue('--cream').trim() || '#fff9ef';
+  const inkColor = rootStyle.getPropertyValue('--espresso').trim() || '#000000';
+  const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(42, 88, 98, 0.18)';
+  const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
+  const yAt = (value) => {
+    const n = Number(value);
+    const v = Math.max(1, Math.min(10, Number.isFinite(n) ? n : 1));
+    return lanesTop + ((10 - v) / 9) * laneH;
+  };
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, cssW, cssH);
+  nx.fillStyle = paper;
+  nx.fillRect(0, 0, nameW, cssH);
+  [1, 5, 10].forEach((tick) => {
+    const y = Math.round(yAt(tick)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(cssW, y);
+    ctx.strokeStyle = tick === 5 ? inkColor : lineColor;
+    ctx.lineWidth = tick === 5 ? 1.5 : 1;
+    ctx.stroke();
+  });
+  for (let hour = 0; hour <= 24; hour += 1) {
+    const x = (hour / 24) * cssW;
+    ctx.beginPath();
+    ctx.moveTo(x, lanesTop);
+    ctx.lineTo(x, plotBottom);
+    ctx.strokeStyle = lineColor;
+    ctx.globalAlpha = hour % 6 === 0 ? 1 : 0.45;
+    ctx.lineWidth = hour % 6 === 0 ? 1.5 : 1;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  if (columns.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(columns[0].x, yAt(columns[0].score.net));
+    for (let i = 1; i < columns.length; i += 1) ctx.lineTo(columns[i].x, yAt(columns[i].score.net));
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+  }
+  columns.forEach((column) => {
+    ctx.beginPath();
+    ctx.arc(column.x, yAt(column.score.net), 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#344e6c';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = paper;
+    ctx.stroke();
+  });
+  if (scrubIndex != null && columns[scrubIndex]) {
+    const scrub = columns[scrubIndex];
+    ctx.beginPath();
+    ctx.moveTo(scrub.x, lanesTop);
+    ctx.lineTo(scrub.x, plotBottom);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    showCombinedDetail(scrub.score);
+  } else {
+    showCombinedDetail(null);
+  }
+  if (!columns.length) {
+    ctx.fillStyle = inkColor;
+    ctx.textAlign = 'center';
+    ctx.font = '700 12px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.fillText('No scored check-ins today', cssW / 2, lanesTop + 24);
+  }
+  nx.fillStyle = inkColor;
+  nx.font = '700 10px "Avenir Next", "Segoe UI", sans-serif';
+  nx.textAlign = 'center';
+  nx.textBaseline = 'middle';
+  [1, 5, 10].forEach((tick) => {
+    nx.fillText(String(tick), nameW / 2, yAt(tick));
+  });
+  nx.strokeStyle = 'rgba(63, 56, 96, 0.08)';
+  nx.beginPath();
+  nx.moveTo(nameW - 0.5, 0);
+  nx.lineTo(nameW - 0.5, cssH);
+  nx.stroke();
+  const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  const axisItems = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    const major = hour % 6 === 0;
+    axisItems.push({
+      x: (hour / 24) * cssW,
+      tick: major ? 'major' : 'minor',
+      today: false,
+      strong: major,
+      rows: major ? [{ text: hourLabel(hour), row: 0, align: hour === 0 ? 'left' : 'center' }] : []
+    });
+  }
+  chartAxisInfo = {
+    nameW,
+    height: axisH,
+    zoom,
+    accent,
+    items: axisItems,
+    marks: columns.map((column) => column.x),
+    now: viewDate === today ? Math.min(cssW, ((new Date().getHours() * 60 + new Date().getMinutes()) / 1440) * cssW) : null,
+    caption: 'Time'
+  };
+  chartGeom = {
+    zoom,
+    padL: 0,
+    dayW: cssW / 24,
+    start: viewDate,
+    count: columns.length,
+    cssW,
+    overview: true,
+    combined: true,
+    byDay: false
+  };
+  const markLines = quickLogsOn(viewDate).filter((mark) => markVisible(mark, 'day')).map((mark) => ({
+    x: (minutesOf(mark.at) / 1440) * cssW,
+    color: mark.color || '#3f3860',
+    name: mark.name || 'Mark'
+  }));
+  renderMarksRail(markLines);
+  renderChartViewTabs();
+  renderChartNote();
+  scroll.scrollLeft = 0;
+  drawAxisStrip();
 }
 
 function drawChart() {
   if ($('app').hidden) return;
+  if (chartView === 'combined' && zoom === 'day') {
+    drawCombinedDay();
+    return;
+  }
   const section = document.querySelector('#overviewPage .chart-section');
   if (section) {
     // By mood still draws the main chart (filtered lanes) — do not use .moods (hides the frame).
     section.classList.remove('moods');
-    section.classList.toggle('overview', chartView === 'overview');
+    section.classList.toggle('overview', overviewChart());
   }
   const scroll = $('chartScroll');
   const canvas = $('chart');
@@ -6912,7 +7230,7 @@ function drawChart() {
     });
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
-  const overviewModeEarly = chartView === 'overview';
+  const overviewModeEarly = overviewChart();
   const nameW = overviewModeEarly ? (landscape ? 28 : 32) : (landscape ? 96 : 112);
   const padB = overviewModeEarly ? 22 : 8;
   const axisH = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
@@ -6942,7 +7260,7 @@ function drawChart() {
   chartColumns = columns;
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const dayEndX = viewDate === today ? Math.min(cssW, (nowMinutes / 1440) * cssW) : cssW;
-  const overviewMode = chartView === 'overview';
+  const overviewMode = overviewChart();
   if (overviewMode) byMoodHidden = 0;
   const feelings = [];
   const nowStamp = `${today}T${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
@@ -7895,7 +8213,11 @@ function renderChartNote() {
   const host = $('chartHint');
   if (!note) return;
   let text = '';
-  if (chartView === 'overview') {
+  if (chartView === 'combined' && zoom !== 'day') {
+    text = 'Combined is Day view. This range shows Categories.';
+  } else if (chartView === 'combined') {
+    text = '';
+  } else if (chartView === 'overview') {
     text = 'Tap / drag · cards follow';
   } else if (chartView === 'bymood') {
     text = 'Each row: 1 low to 10 high';
@@ -8080,6 +8402,19 @@ function renderDayScore() {
     const avg = scores.length
       ? Math.round((scores.reduce((sum, score) => sum + score.value, 0) / scores.length) * 10) / 10
       : null;
+    if (chartView === 'combined') {
+      const combinedAvg = dayScoreValue(viewDate);
+      const tone = dayToneLabel(viewDate);
+      line.textContent = combinedAvg == null ? `${label} · ${rest}` : `${combinedAvg}/10${tone ? ` · ${tone}` : ''}`;
+      const hintCombined = $('scoreExplain');
+      if (hintCombined) {
+        hintCombined.hidden = false;
+        hintCombined.textContent = hintCombined.dataset.open === '1'
+          ? 'Average of this day’s check-in scores.'
+          : 'Tap to explain this score';
+      }
+      return;
+    }
     line.textContent = avg == null ? `${label} · ${rest}` : `${label} · ${rest} · ${avg}`;
     const hint = $('scoreExplain');
     if (hint) {
@@ -11052,7 +11387,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 205;
+const APP_VERSION = 206;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -11315,7 +11650,7 @@ function extendWeekScroll() {
 }
 
 function openSummary() {
-  chartView = 'overview';
+  chartView = 'combined';
   scrubIndex = null;
   renderChartViewTabs();
   setZoom('day');
@@ -11386,7 +11721,7 @@ function nearestSeries(x, y) {
 
 function onChartClick(event) {
   if (!chartGeom || chartGeom.zoom === 'day') return;
-  if (chartView === 'overview') return; // scrub handles overview taps
+  if (chartView === 'overview' || chartView === 'combined') return; // scrub handles these taps
   const rect = event.currentTarget.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const index = Math.floor((x - chartGeom.padL) / chartGeom.dayW);
@@ -11647,8 +11982,10 @@ function bind() {
   }
   $('zoomWeek').addEventListener('click', () => setZoom('week'));
   $('zoomDay').addEventListener('click', () => setZoom('day'));
+  const viewCombined = $('viewCombined');
   const viewOverview = $('viewOverview');
   const viewByMood = $('viewByMood');
+  if (viewCombined) viewCombined.addEventListener('click', () => setChartView('combined'));
   if (viewOverview) viewOverview.addEventListener('click', () => setChartView('overview'));
   if (viewByMood) viewByMood.addEventListener('click', () => setChartView('bymood'));
   const chartHintClose = $('chartHintClose');
@@ -11670,7 +12007,7 @@ function bind() {
     });
   }
   const scrubFromEvent = (event) => {
-    if (chartView !== 'overview' || !chartGeom) return;
+    if ((chartView !== 'overview' && chartView !== 'combined') || !chartGeom) return;
     const canvas = $('chart');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -11699,13 +12036,13 @@ function bind() {
   if (chartEl) {
     let scrubbing = false;
     chartEl.addEventListener('pointerdown', (event) => {
-      if (chartView !== 'overview') return;
+      if (chartView !== 'overview' && chartView !== 'combined') return;
       scrubbing = true;
       try { chartEl.setPointerCapture(event.pointerId); } catch { /* ok */ }
       scrubFromEvent(event);
     });
     chartEl.addEventListener('pointermove', (event) => {
-      if (!scrubbing || chartView !== 'overview') return;
+      if (!scrubbing || (chartView !== 'overview' && chartView !== 'combined')) return;
       scrubFromEvent(event);
     });
     chartEl.addEventListener('pointerup', () => { scrubbing = false; });
