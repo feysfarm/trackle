@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="197">
+  <meta name="trackle-build" content="198">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4764,10 +4764,20 @@ dialog.time-sheet[open] {
   font: 700 14px "Avenir Next", "Segoe UI", sans-serif;
 }
 
-#overviewPage.head-collapsed .overview-top,
+#overviewPage .overview-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #488088;
+}
+
 #overviewPage.head-collapsed .summary-controls,
 #overviewPage.head-collapsed .score-explain-text {
-  display: none;
+  display: none !important;
+}
+
+#overviewPage.head-collapsed .overview-top {
+  padding-bottom: 4px !important;
 }
 
 #overviewPage .line-detail { display: none !important; }
@@ -8213,10 +8223,16 @@ function bindSummaryChrome() {
   if (scroll && page && !scroll.dataset.collapse) {
     scroll.dataset.collapse = '1';
     let last = 0;
+    let collapsedAt = 0;
     scroll.addEventListener('scroll', () => {
       const y = scroll.scrollTop;
-      if (y > last + 8 && y > 24) page.classList.add('head-collapsed');
-      else if (y < last - 8) page.classList.remove('head-collapsed');
+      const collapsed = page.classList.contains('head-collapsed');
+      if (!collapsed && y > 28 && y > last) {
+        page.classList.add('head-collapsed');
+        collapsedAt = performance.now();
+      } else if (collapsed && y <= 4 && y < last && performance.now() - collapsedAt > 400) {
+        page.classList.remove('head-collapsed');
+      }
       last = y;
     }, { passive: true });
   }
@@ -13515,7 +13531,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 197;
+const APP_VERSION = 198;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -13817,6 +13833,10 @@ function openSummary() {
   renderChartViewTabs();
   setZoom('day');
   showScreen('chart');
+  const page = $('overviewPage');
+  const scroll = $('summaryScroll');
+  if (page) page.classList.remove('head-collapsed');
+  if (scroll) scroll.scrollTop = 0;
   renderDayScore();
 }
 
