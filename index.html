@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="192">
+  <meta name="trackle-build" content="193">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -5161,7 +5161,7 @@ const PRESETS = {
     lineName: 'Mood',
     influences: { period: true, sleep: true, ate: false, activity: false, medications: true },
     groups: [
-      { id: 'sad', name: 'Sad feelings', tone: 'heavy', items: ['Sad', 'Depressed', 'Lonely', 'Like crying'] },
+      { id: 'sad', name: 'Sad feelings', tone: 'heavy', items: ['Sad', 'Depressed', 'Lonely'] },
       { id: 'anxious', name: 'Anxious feelings', tone: 'heavy', items: ['Anxious', 'Dread', 'On edge'] },
       { id: 'low', name: 'Low energy', tone: 'heavy', items: ['Numb', 'Tired'] },
       { id: 'good', name: 'Good feelings', tone: 'light', items: ['Calm', 'Content', 'Happy', 'Hopeful'] }
@@ -5409,6 +5409,74 @@ function bindGroupDrag(board, commit) {
         clearMarks();
         if (!spot) return;
         reorderGroups(section.dataset.group, spot.beforeId);
+        commit();
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', finish);
+      document.addEventListener('pointercancel', finish);
+    });
+  });
+}
+
+function bindListDrag(board, list, commit) {
+  if (!board) return;
+  board.querySelectorAll('[data-row] .grip').forEach((grip) => {
+    grip.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      event.preventDefault();
+      const row = grip.closest('[data-row]');
+      if (!row || !board.contains(row)) return;
+      const rect = row.getBoundingClientRect();
+      const ghost = row.cloneNode(true);
+      ghost.classList.add('feel-ghost');
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      const host = board.closest('dialog') || document.body;
+      host.append(ghost);
+      row.classList.add('feel-source');
+      const scroller = board.closest('.sheet-body');
+      let spot = null;
+      const place = (x, y) => {
+        const hit = document.elementFromPoint(x, y);
+        const over = hit && hit.closest('[data-row]');
+        if (!over || !board.contains(over) || over.dataset.row === row.dataset.row) return null;
+        const box = over.getBoundingClientRect();
+        const before = y < box.top + box.height / 2;
+        const peers = [...board.querySelectorAll('[data-row]')].filter((item) => item.dataset.row !== row.dataset.row);
+        const index = peers.indexOf(over);
+        const beforeId = before ? over.dataset.row : (peers[index + 1] ? peers[index + 1].dataset.row : null);
+        return { beforeId, mark: over };
+      };
+      const clearMarks = () => board.querySelectorAll('.feel-drop').forEach((node) => node.classList.remove('feel-drop'));
+      const move = (ev) => {
+        if (ev.pointerId !== event.pointerId) return;
+        ev.preventDefault();
+        ghost.style.top = `${ev.clientY - (event.clientY - rect.top)}px`;
+        if (scroller) {
+          const bounds = scroller.getBoundingClientRect();
+          if (ev.clientY < bounds.top + 40) scroller.scrollTop -= 14;
+          else if (ev.clientY > bounds.bottom - 40) scroller.scrollTop += 14;
+        }
+        clearMarks();
+        spot = place(ev.clientX, ev.clientY);
+        if (spot && spot.mark) spot.mark.classList.add('feel-drop');
+      };
+      const finish = (ev) => {
+        if (ev.pointerId !== event.pointerId) return;
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', finish);
+        document.removeEventListener('pointercancel', finish);
+        ghost.remove();
+        row.classList.remove('feel-source');
+        clearMarks();
+        if (!spot) return;
+        const from = list.findIndex((item) => item.id === row.dataset.row);
+        if (from < 0) return;
+        const [item] = list.splice(from, 1);
+        let to = spot.beforeId ? list.findIndex((entry) => entry.id === spot.beforeId) : list.length;
+        if (to < 0) to = list.length;
+        list.splice(to, 0, item);
         commit();
       };
       document.addEventListener('pointermove', move);
@@ -7114,9 +7182,7 @@ function isBaselineValue(n) {
 
 function feelingAtCheckin(emotion, entry) {
   if (!entry) return null;
-  const n = ratedValue(entry.ratings, emotion.id);
-  if (n != null) return n;
-  return CHART_BASELINE;
+  return ratedValue(entry.ratings, emotion.id);
 }
 
 function categoryAtCheckin(group, entry) {
@@ -7128,14 +7194,7 @@ function categoryAtCheckin(group, entry) {
     if (n == null) continue;
     if (!top || n > top.n) top = { n, emotion };
   }
-  if (!top) {
-    return {
-      value: CHART_BASELINE,
-      color: cleanColor(items[0].color),
-      name: group.name,
-      baseline: true
-    };
-  }
+  if (!top) return null;
   return {
     value: top.n,
     color: cleanColor(top.emotion.color),
@@ -7147,12 +7206,8 @@ function categoryAtCheckin(group, entry) {
 function categoryOnDay(group, day) {
   const entries = dayEntries(day);
   if (!entries.length) return null;
-  const scores = entries.map((entry) => categoryAtCheckin(group, entry)).filter(Boolean);
-  const present = scores.filter((score) => !score.baseline);
-  if (!present.length) {
-    const last = scores[scores.length - 1];
-    return { value: CHART_BASELINE, color: last.color, name: last.name, baseline: true };
-  }
+  const present = entries.map((entry) => categoryAtCheckin(group, entry)).filter(Boolean);
+  if (!present.length) return null;
   const avg = present.reduce((sum, score) => sum + score.value, 0) / present.length;
   present.sort((a, b) => b.value - a.value);
   return {
@@ -7187,7 +7242,7 @@ function feelingOnDay(id, day) {
   const entries = dayEntries(day);
   if (!entries.length) return null;
   const rated = entries.map((entry) => ratedValue(entry.ratings, id)).filter((n) => n != null);
-  if (!rated.length) return { value: CHART_BASELINE, rated: false, baseline: true };
+  if (!rated.length) return null;
   const avg = rated.reduce((sum, n) => sum + n, 0) / rated.length;
   return { value: Math.round(avg * 10) / 10, rated: true, baseline: false };
 }
@@ -7815,8 +7870,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     showCombinedDetail(null);
   }
 
-  const topWord = positiveOnTop() ? 'Happier' : 'Harder';
-  const botWord = positiveOnTop() ? 'Harder' : 'Happier';
+  const topWord = positiveOnTop() ? 'Happier' : 'Worse';
+  const botWord = positiveOnTop() ? 'Harder' : 'Better';
   nx.fillStyle = inkColor;
   nx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
   nx.textAlign = 'center';
@@ -7838,7 +7893,7 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     scaleNote.hidden = false;
     scaleNote.textContent = positiveOnTop()
       ? 'Zero is neutral. Happier is above.'
-      : 'Zero is neutral. Harder is above.';
+      : 'Zero is neutral. Worse is above.';
   }
 
   chartHits = [{ id: 'combined', points: points.map((point) => ({ x: point.x, y: yAt(point.net), day: point.day, value: point.net })) }];
@@ -8034,7 +8089,7 @@ function drawChart() {
       columns.forEach((column) => {
         if (column.future) return;
         if (!byDay && !column.entry) return;
-        if (byDay && !dayEntries(column.day).length) return;
+        // Omitted feelings get no point. The line continues to the next real log.
         let value;
         let rated;
         if (byDay) {
@@ -11854,9 +11909,11 @@ function renderSettings() {
       }
     })
   ]));
+  const medBoard = h('div', { class: 'list-board', id: 'medBoard' });
   for (const medication of state.medications) {
     const label = medication.dose ? `${medication.name} · ${medication.dose}` : medication.name;
-    meds.push(h('div', { class: 'setting-row' }, [
+    medBoard.append(h('div', { class: 'setting-row', 'data-row': medication.id }, [
+      listEdit.meds ? h('button', { class: 'grip', type: 'button', 'aria-label': `Drag ${medication.name}` }) : null,
       h('span', { class: 'name', text: label }),
       listEdit.meds ? h('button', {
         class: 'link-danger',
@@ -11877,6 +11934,7 @@ function renderSettings() {
       }) : null
     ]));
   }
+  meds.push(medBoard);
 
   const shortcutEditor = (group) => {
     const nameField = h('input', { type: 'text', maxlength: '32', placeholder: group ? 'Name a shortcut' : 'Such as emergency medication' });
@@ -12006,9 +12064,11 @@ function renderSettings() {
       }
     })
   ]));
+  const factorBoard = h('div', { class: 'list-board', id: 'factorBoard' });
   for (const factor of state.factors) {
     const swatch = h('i', { class: 'dot', style: `background:${cleanColor(factor.color)}` });
-    factorBlock.push(h('div', { class: 'setting-row' }, [
+    factorBoard.append(h('div', { class: 'setting-row', 'data-row': factor.id }, [
+      listEdit.factors ? h('button', { class: 'grip', type: 'button', 'aria-label': `Drag ${factor.name}` }) : null,
       swatch,
       h('span', { class: 'name', text: factor.name }),
       h('button', {
@@ -12033,6 +12093,7 @@ function renderSettings() {
       }) : null
     ]));
   }
+  factorBlock.push(factorBoard);
   const missingFactors = BASIC_FACTORS.filter(([name]) => !state.factors.some((factor) => factor.name.toLowerCase() === name.toLowerCase()));
   if (missingFactors.length) {
     factorBlock.push(h('div', { class: 'chips' }, missingFactors.map(([name, color]) => h('button', {
@@ -12444,9 +12505,7 @@ function renderSettings() {
     renderMain();
     renderSettings();
   };
-  const periodBody = trackPeriod()
-    ? [...blocks, fold('periodHistory', 'Earlier periods', history, '', true)]
-    : [];
+  const periodBody = [...blocks, fold('periodHistory', 'Earlier periods', history, '', true)];
   const periodSummary = (() => {
     if (!trackPeriod()) return 'Off';
     const active = periodOn(todayISO());
@@ -12467,10 +12526,6 @@ function renderSettings() {
       renderMain();
       renderSettings();
     }, periodBody, periodSummary),
-    switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
-      settingsInfo('About sleep', 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.'),
-      ...shortcutEditor('sleep')
-    ], sectionOn('sleep') ? 'On' : 'Off'),
     switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
       settingsInfo('About diet', 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.'),
       ...shortcutEditor('ate')
@@ -12479,6 +12534,10 @@ function renderSettings() {
       settingsInfo('About activity', 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.'),
       ...shortcutEditor('activity')
     ], sectionOn('activity') ? 'On' : 'Off'),
+    switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
+      settingsInfo('About sleep', 'Fell asleep, Woke up, and Crash show on the log. Summary then shows how long you slept and how soon the crash came.'),
+      ...shortcutEditor('sleep')
+    ], sectionOn('sleep') ? 'On' : 'Off'),
     h('p', { class: 'options-label', text: 'Log and list' }),
     switchCard('meds', 'Medications', sectionOn('medications'), sectionToggle('medications'), meds, sectionOn('medications') ? `${state.medications.length} medication${state.medications.length === 1 ? '' : 's'}` : 'Off'),
     fold('events', 'Events', eventsBlocks, `${cleanBands(state.bands).length} event${cleanBands(state.bands).length === 1 ? '' : 's'}`),
@@ -12532,9 +12591,11 @@ function renderSettings() {
     renderMain();
   };
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
+  bindListDrag($('medBoard'), state.medications, onFeelBoardChange);
+  bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 192;
+const APP_VERSION = 193;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
