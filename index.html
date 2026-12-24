@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="201">
+  <meta name="trackle-build" content="202">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1128,7 +1128,14 @@ input[type="range"].scale::-moz-range-thumb {
   bottom: 0;
   display: block;
   max-width: none;
-  pointer-events: none;
+  pointer-events: auto;
+}
+
+#overviewPage .breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .chart-row {
@@ -4806,7 +4813,12 @@ dialog.time-sheet[open] {
   padding-bottom: 4px !important;
 }
 
-#overviewPage .line-detail { display: none !important; }
+#overviewPage .line-detail {
+  display: block !important;
+  margin: 8px 0 0 !important;
+  color: #000000 !important;
+  font-size: 13px !important;
+}
 
 /* Summary: one scroll, slim pinned title bar, shared control sizes */
 #overviewPage {
@@ -4842,7 +4854,26 @@ dialog.time-sheet[open] {
 #overviewPage .summary-line {
   min-height: var(--summary-bar);
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+#overviewPage .summary-line .summary,
+#overviewPage #dayScore {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+#overviewPage .scrub-panel.slim .scrub-card .feel,
+#overviewPage .scrub-panel.slim .scrub-card .feel i {
+  display: none !important;
+}
+
+#overviewPage .chart-hint {
+  display: none !important;
 }
 
 #overviewPage .summary-scroll {
@@ -4932,6 +4963,7 @@ dialog.time-sheet[open] {
 #overviewPage .scrub-panel.slim .scrub-card .lab { font-size: 10px !important; line-height: 1.1 !important; }
 #overviewPage .scrub-panel.slim .scrub-card .val { font-size: 16px !important; line-height: 1.1 !important; }
 #overviewPage .scrub-panel.slim .scrub-card .feel { font-size: 11px !important; line-height: 1.1 !important; }
+#overviewPage .scrub-panel.slim .scrub-card .feel:empty { display: none !important; }
 
 #overviewPage .summary-body,
 #overviewPage .summary-chart-block {
@@ -4965,14 +4997,33 @@ dialog.time-sheet[open] {
 
 #overviewPage .summary-chart-block .marks-rail,
 #overviewPage .chart-section .marks-rail {
-  order: 0;
-  align-self: center !important;
-  display: inline-flex !important;
-  justify-content: center !important;
+  align-self: stretch !important;
+  display: flex !important;
+  justify-content: flex-start !important;
   width: auto !important;
-  max-width: calc(100% - 24px) !important;
-  margin: 8px auto 4px !important;
+  max-width: none !important;
+  margin: 8px 8px 4px !important;
+  overflow: hidden !important;
 }
+
+#overviewPage .marks-rail .chips {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  flex-wrap: nowrap !important;
+}
+
+#overviewPage.bar-hidden .overview-top {
+  display: none !important;
+}
+
+#overviewPage .pattern-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 8px;
+}
+
+#overviewPage .pattern-pick[hidden] { display: none !important; }
 
 #overviewPage .summary-chart-block .marks-rail[hidden],
 #overviewPage .chart-section .marks-rail[hidden] {
@@ -5008,9 +5059,9 @@ dialog.time-sheet[open] {
 
 @media (max-height: 740px) {
   #overviewPage .chart-frame {
-    height: 24dvh !important;
-    min-height: 24dvh !important;
-    max-height: 24dvh !important;
+    height: 28dvh !important;
+    min-height: 160px !important;
+    max-height: 28dvh !important;
   }
 }
 
@@ -5451,19 +5502,6 @@ dialog.time-sheet[open] {
         <div class="summary-body">
           <div class="summary-chart-block">
             <section class="chart-section" aria-label="Emotion chart">
-              <div class="marks-rail" id="marksRail" hidden>
-                <div class="chips" id="marksRailChips"></div>
-              </div>
-              <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
-              <div class="chart-legend">
-                <div class="phase-key" id="phaseKey">
-                  <span id="periodKey"><i class="period"></i>Period</span>
-                  <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
-                  <span id="bandKey" class="factor-key"></span>
-                  <span id="factorKey" class="factor-key"></span>
-                </div>
-                <div class="category-key" id="categoryKey" hidden></div>
-              </div>
               <div class="chart-toolbar">
                 <div class="month-nav" id="monthNav" hidden>
                   <button type="button" class="icon-btn" id="monthPrev" aria-label="Previous month">‹</button>
@@ -5477,7 +5515,21 @@ dialog.time-sheet[open] {
                 </div>
                 <button type="button" class="chart-expand" id="chartExpand" aria-label="Expand chart">⤢</button>
               </div>
+              <div class="marks-rail" id="marksRail" hidden>
+                <div class="chips" id="marksRailChips"></div>
+              </div>
+              <div class="marks-key" id="marksRailTitle" hidden>Today's marks</div>
+              <div class="chart-legend">
+                <div class="phase-key" id="phaseKey">
+                  <span id="periodKey"><i class="period"></i>Period</span>
+                  <span id="ovulationKey"><i class="ovu"></i>Ovulation</span>
+                  <span id="bandKey" class="factor-key"></span>
+                  <span id="factorKey" class="factor-key"></span>
+                </div>
+                <div class="category-key" id="categoryKey" hidden></div>
+              </div>
               <button type="button" class="tracking-label" id="trackingLabel" hidden>Tracking</button>
+              <div class="pattern-pick" id="patternPick" hidden></div>
               <p class="scale-note" id="scaleNote" hidden>1 = barely or none</p>
               <div class="chart-hint" id="chartHint" hidden>
                 <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
@@ -5681,6 +5733,7 @@ let weekScrollPad = 0;
 let markFocus = '';
 let marksExpanded = false;
 let breakdownOpen = false;
+let breakdownEdit = false;
 const CHART_BASELINE = 0.45;
 const MAIN_WEIGHT = 2;
 const CHART_GAP_HOURS = 36;
@@ -6470,6 +6523,8 @@ function normalize(next) {
     next.graphTop = next.lineName === 'Mood' ? 'positive' : 'negative';
   }
   if (!['strip', 'background', 'both'].includes(next.periodStyle)) next.periodStyle = 'strip';
+  if (!Array.isArray(next.patternIds)) next.patternIds = [];
+  next.patternIds = next.patternIds.filter((id) => typeof id === 'string').slice(0, 3);
   next.starterBanner = next.starterBanner === true;
   if (next.theme !== 'dark' && next.theme !== 'auto') next.theme = 'light';
   if (next.quickPlace !== 'bottom') next.quickPlace = 'top';
@@ -6759,10 +6814,17 @@ function updateFactorLog(id, patch) {
 }
 
 function deleteFactorLog(id) {
-  if (!confirm('Delete this saved time?')) return;
-  state.factorLogs = factorLogs().filter((log) => log.id !== id);
+  const logs = factorLogs();
+  const removed = logs.find((log) => log.id === id);
+  if (!removed) return;
+  state.factorLogs = logs.filter((log) => log.id !== id);
   persist();
   renderMain();
+  showUndo(`Deleted ${removed.name}`, () => {
+    state.factorLogs = factorLogs().concat([removed]);
+    persist();
+    renderMain();
+  });
 }
 
 function factorLogsOnDay(day) {
@@ -6795,6 +6857,87 @@ function factorLaneRows(startDay, endDay) {
     return { ...log, row };
   });
   return { logs: placed, rows: rowEnds.length };
+}
+
+function logOnlyEmotions() {
+  return state.emotions.filter((emotion) => {
+    const group = (state.groups || []).find((item) => item.id === emotionGroup(emotion));
+    return !!(group && group.logOnly);
+  });
+}
+
+function patternEmotions() {
+  const all = logOnlyEmotions();
+  const picked = (state.patternIds || []).map((id) => all.find((emotion) => emotion.id === id)).filter(Boolean);
+  return (picked.length ? picked : all).slice(0, 3);
+}
+
+function patternStripHeight() {
+  if (zoom === 'day' || !patternEmotions().length) return 0;
+  return patternEmotions().length * 8;
+}
+
+function sensationPeak(day, emotionId) {
+  const values = dayEntries(day).map((entry) => ratedValue(entry.ratings, emotionId)).filter((n) => n != null);
+  if (!values.length) return null;
+  return Math.max(...values);
+}
+
+function drawPatternStrip(ctx, info, left, width) {
+  if (!chartGeom || !chartGeom.byDay) return;
+  const rows = patternEmotions();
+  const base = info.height - info.patternH;
+  const { start, end } = chartWindow();
+  rows.forEach((emotion, row) => {
+    let day = start;
+    let index = 0;
+    const step = zoom === 'year' ? 7 : 1;
+    while (day <= end && index < 400) {
+      const spanEnd = zoom === 'year' ? addDays(day, 6) : day;
+      let peak = null;
+      for (let cursor = day; cursor <= spanEnd && cursor <= end; cursor = addDays(cursor, 1)) {
+        const value = sensationPeak(cursor, emotion.id);
+        if (value != null) peak = peak == null ? value : Math.max(peak, value);
+      }
+      if (peak != null) {
+        const x = info.nameW + (diffDays(start, day) + 0.15) * chartGeom.dayW - left;
+        const w = Math.max(2, chartGeom.dayW * (zoom === 'year' ? 6.7 : 0.7));
+        ctx.fillStyle = hexAlpha(cleanColor(emotion.color), 0.25 + (peak / 10) * 0.75);
+        ctx.fillRect(x, base + row * 8 + 1, w, 6);
+      }
+      day = addDays(day, step);
+      index += 1;
+    }
+    ctx.fillStyle = '#000000';
+    ctx.font = '700 7px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(emotion.name, 4, base + row * 8 + 5);
+  });
+}
+
+function renderPatternPick() {
+  const host = $('patternPick');
+  if (!host) return;
+  const show = zoom !== 'day' && logOnlyEmotions().length > 0;
+  host.hidden = !show;
+  if (!show) {
+    host.replaceChildren();
+    return;
+  }
+  const selected = new Set(patternEmotions().map((emotion) => emotion.id));
+  host.replaceChildren(...logOnlyEmotions().map((emotion) => h('button', {
+    class: selected.has(emotion.id) ? 'chip on' : 'chip',
+    type: 'button',
+    text: emotion.name,
+    'aria-pressed': selected.has(emotion.id) ? 'true' : 'false',
+    onClick: () => {
+      const current = patternEmotions().map((item) => item.id);
+      if (current.includes(emotion.id)) state.patternIds = current.filter((id) => id !== emotion.id);
+      else state.patternIds = current.concat(emotion.id).slice(-3);
+      persist();
+      kickChart();
+    }
+  })));
 }
 
 function factorLaneHeight(startDay, endDay) {
@@ -8211,6 +8354,14 @@ function drawAxisStrip() {
     });
     ctx.restore();
   }
+  if (info.marksCaption && (info.markTicks || []).length) {
+    ctx.fillStyle = inkColor;
+    ctx.font = '700 8px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.marksCaption, 4, info.height - (info.factorH || 0) - (info.patternH || 0) - (info.stripOn ? 6 : 4));
+  }
+  if (info.patternH) drawPatternStrip(ctx, info, left, width);
   if (info.factorH && chartGeom) {
     const lane = factorLaneRows(chartGeom.start, chartGeom.byDay ? (chartWindow().end) : chartGeom.start);
     const base = info.height - info.factorH;
@@ -8489,12 +8640,14 @@ function dayCombined(day) {
 function dayToneLabel(day) {
   const combined = dayCombined(day);
   if (!combined) return '';
-  if (combined.mixed) return 'Mixed';
   const main = mainGroup();
-  const positive = main && main.tone === 'light';
-  if (combined.net >= 6) return positive ? 'Mostly high' : 'Mostly hard';
-  if (combined.net <= 4) return positive ? 'Mostly low' : 'Mostly good';
-  return 'Mixed';
+  const mood = lineName() === 'Mood';
+  if (mood) {
+    if (combined.mixed || (combined.net > 3 && combined.net < 7)) return 'Mixed';
+    return combined.net >= 7 ? 'Mostly good' : 'Mostly hard';
+  }
+  const word = combined.net <= 3 ? 'Low' : combined.net <= 6 ? 'Moderate' : 'High';
+  return `${main ? main.name : lineName()} ${word}`;
 }
 
 function dayScoreValue(day) {
@@ -8521,8 +8674,21 @@ function peaksWithFallback(column, byDay) {
 function showCombinedDetail(score, day) {
   const note = $('lineDetail');
   if (!note) return;
-  note.hidden = true;
-  note.replaceChildren();
+  if (!score || chartView !== 'combined') {
+    note.hidden = true;
+    note.replaceChildren();
+    return;
+  }
+  const main = mainGroup();
+  const other = otherGraphGroups()[0];
+  const mainName = main ? main.name : 'main';
+  const otherName = other ? other.name : 'other';
+  const mainBit = score.main && score.main.name ? score.main.name : 'none';
+  const otherBit = score.other && score.other.name ? score.other.name : 'none';
+  note.hidden = false;
+  note.textContent = score.nothing
+    ? 'Nothing today, score 1'
+    : `Strongest ${mainName}: ${mainBit}, strongest ${otherName}: ${otherBit}, score ${score.score}`;
 }
 
 function periodPaint() {
@@ -8568,10 +8734,10 @@ function updateScrubUI(column, neg, pos) {
   const posLab = document.querySelector('#scrubPanel .scrub-card.pos .lab');
   if (negLab) negLab.textContent = main ? main.name : 'Main';
   if (posLab) posLab.textContent = others.length === 1 ? others[0].name : (others.length ? 'Other' : 'Other');
-  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : 'none';
-  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : 'none';
-  if (nf) nf.textContent = neg && neg.name ? neg.name : 'none';
-  if (pf) pf.textContent = pos && pos.name ? pos.name : 'none';
+  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : '—';
+  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : '—';
+  if (nf) nf.textContent = '';
+  if (pf) pf.textContent = '';
   if (nd) nd.style.background = neg && neg.color ? neg.color : 'var(--teal)';
   if (pd) {
     pd.style.background = pos && pos.color ? pos.color : 'var(--sage)';
@@ -8716,6 +8882,53 @@ function setChartView(next) {
 
 function bindSummaryChrome() {
   const page = $('overviewPage');
+  const scroll = $('summaryScroll');
+  if (scroll && !scroll.dataset.bar) {
+    scroll.dataset.bar = '1';
+    let last = 0;
+    let lockUntil = 0;
+    const onScroll = () => {
+      const y = scroll.scrollTop;
+      const prev = Number(scroll.dataset.lastY || 0);
+      if (performance.now() < lockUntil) {
+        scroll.dataset.lastY = String(y);
+        return;
+      }
+      let hidden = page.classList.contains('bar-hidden');
+      if (y <= 8) hidden = false;
+      else if (y > prev + 8) hidden = true;
+      else if (y < prev - 8) hidden = false;
+      if (hidden !== page.classList.contains('bar-hidden')) {
+        page.classList.toggle('bar-hidden', hidden);
+        lockUntil = performance.now() + 350;
+      }
+      scroll.dataset.lastY = String(y);
+    };
+    scroll.addEventListener('scroll', onScroll, { passive: true });
+  }
+  const axis = $('chartAxis');
+  if (axis && !axis.dataset.pattern) {
+    axis.dataset.pattern = '1';
+    axis.style.pointerEvents = 'auto';
+    axis.addEventListener('click', (event) => {
+      if (!chartAxisInfo || !chartAxisInfo.patternH || !chartGeom || !chartGeom.byDay) return;
+      const rect = axis.getBoundingClientRect();
+      const y = event.clientY - rect.top;
+      const base = chartAxisInfo.height - chartAxisInfo.patternH;
+      if (y < base) return;
+      const row = Math.floor((y - base) / 8);
+      const emotion = patternEmotions()[row];
+      if (!emotion) return;
+      const x = event.clientX - rect.left - chartAxisInfo.nameW + ($('chartScroll').scrollLeft || 0);
+      const index = Math.max(0, Math.floor(x / chartGeom.dayW));
+      const day = addDays(chartGeom.start, index);
+      const times = dayEntries(day).flatMap((entry) => {
+        const value = ratedValue(entry.ratings, emotion.id);
+        return value == null ? [] : [`${clockLabel(entry.at)} ${value}`];
+      });
+      flash(times.length ? `${emotion.name}: ${times.join(', ')}` : `${emotion.name}: no log`);
+    });
+  }
   const expand = $('chartExpand');
   if (expand && !expand.dataset.bound) {
     expand.dataset.bound = '1';
@@ -8814,7 +9027,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   const stripOn = periodPaint() !== 'background';
   const axisBase = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
   const factorH = factorLaneHeight(byDay ? start : viewDate, byDay ? end : viewDate);
-  const axisH = axisBase + (stripOn ? 12 : 0) + factorH;
+  const patternH = patternStripHeight();
+  const axisH = axisBase + (stripOn ? 12 : 0) + factorH + patternH;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -8822,7 +9036,7 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   let dayW = viewW / count;
   let cssW = viewW;
   if (!byDay) {
-    cssW = viewW * 4;
+    cssW = viewW;
     dayW = cssW / 24;
   } else if (columns.length && zoom === 'week') {
     dayW = viewW / 7;
@@ -8965,7 +9179,12 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
       ctx.stroke();
     }
   });
+  points.sort((a, b) => a.x - b.x);
+  for (let i = 1; i < points.length; i += 1) {
+    if (points[i].x - points[i - 1].x < 12) points[i].x = Math.min(cssW - 6, points[i - 1].x + 12);
+  }
   const linePts = [];
+  let fromYesterday = false;
   if (!byDay) {
     const readCombined = (entry) => {
       const score = checkinScore(entry);
@@ -8974,6 +9193,7 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     const prev = neighborLog(viewDate, -1, readCombined);
     const next = viewDate < today ? neighborLog(viewDate, 1, readCombined) : null;
     if (prev && points.length) {
+      fromYesterday = true;
       linePts.push({
         x: 0,
         net: valueAtTime(prev, { at: points[0].at, value: points[0].net }, `${viewDate}T00:00`)
@@ -8999,6 +9219,16 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
+  }
+  if (fromYesterday && linePts.length) {
+    ctx.beginPath();
+    ctx.arc(0, yAt(linePts[0].net), 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#344e6c';
+    ctx.fill();
+    ctx.fillStyle = inkColor;
+    ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('from yesterday', 8, Math.max(12, yAt(linePts[0].net) - 8));
   }
   const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 3.4 : zoom === 'week' ? 4.4 : 5.4;
   points.forEach((point) => {
@@ -9106,11 +9336,14 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     markTicks: markLines.map((line) => ({ x: line.x, color: line.color })),
     now: null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
+    marksCaption: 'Marks',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
     stripOn,
-    factorH
+    factorH,
+    patternH
   };
   renderMarksRail(markLines);
+  renderPatternPick();
   renderChartViewTabs();
   renderChartNote();
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
@@ -9125,13 +9358,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
       pinned = false;
       userScrolled = false;
     }
-    if (!pinned && !userScrolled) {
-      ignoreScrollUntil = performance.now() + 300;
-      const firstTimed = columns.find((column) => column.entry);
-      const focusMinutes = firstTimed ? firstTimed.minutes : (viewDate === today ? nowMinutes : 0);
-      scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
-      pinned = true;
-    }
+    scroll.scrollLeft = 0;
+    pinned = true;
   } else if (zoom !== 'week' && (zoom === 'month' || landscape || zoom !== 'year')) {
     scroll.scrollLeft = 0;
   } else if (!pinned && !userScrolled) {
@@ -9205,7 +9433,8 @@ function drawChart() {
   const padB = (overviewModeEarly ? 22 : 8) + 10;
   const stripOn = periodPaint() !== 'background';
   const factorH = factorLaneHeight(byDay ? start : viewDate, byDay ? end : viewDate);
-  const axisH = (zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30) + (stripOn ? 12 : 0) + factorH;
+  const patternH = patternStripHeight();
+  const axisH = (zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30) + (stripOn ? 12 : 0) + factorH + patternH;
   const frameEl = scroll.parentElement;
   if (frameEl && frameEl.style.getPropertyValue('--axis-h') !== `${axisH}px`) frameEl.style.setProperty('--axis-h', `${axisH}px`);
   const viewW = Math.max(80, scroll.clientWidth - nameW);
@@ -9213,7 +9442,7 @@ function drawChart() {
   let dayW = viewW / count;
   let cssW = viewW;
   if (!byDay) {
-    cssW = viewW * 4;
+    cssW = viewW;
     dayW = cssW / 24;
   } else if (columns.length && zoom === 'week') {
     dayW = viewW / 7;
@@ -9764,9 +9993,11 @@ function drawChart() {
     markTicks: markLines.map((line) => ({ x: line.x, color: line.color })),
     now: null,
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day',
+    marksCaption: 'Marks',
     strips: stripOn ? periodStripsFor(columns, start, end, dayW, cssW, byDay) : [],
     stripOn,
-    factorH
+    factorH,
+    patternH
   };
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
     ctx.fillStyle = softColor;
@@ -9848,13 +10079,8 @@ function drawChart() {
       pinned = false;
       userScrolled = false;
     }
-    if (!pinned && !userScrolled) {
-      ignoreScrollUntil = performance.now() + 300;
-      const firstTimed = columns.find((column) => column.entry);
-      const focusMinutes = firstTimed ? firstTimed.minutes : (viewDate === today ? nowMinutes : 0);
-      scroll.scrollLeft = Math.min(3, Math.floor(focusMinutes / 360)) * viewW;
-      pinned = true;
-    }
+    scroll.scrollLeft = 0;
+    pinned = true;
   } else if (zoom !== 'week' && (zoom === 'month' || landscape || zoom !== 'year')) {
     scroll.scrollLeft = 0;
   } else if (!pinned && !userScrolled) {
@@ -10224,16 +10450,27 @@ function renderDayBreakdown(note) {
   ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const blocks = [
-    h('button', {
-      class: 'breakdown-toggle',
-      type: 'button',
-      text: breakdownOpen ? 'Day breakdown ▾' : 'Day breakdown ▸',
-      'aria-expanded': breakdownOpen ? 'true' : 'false',
-      onClick: () => {
-        breakdownOpen = !breakdownOpen;
-        renderZoomDetail();
-      }
-    }),
+    h('div', { class: 'breakdown-head' }, [
+      h('button', {
+        class: 'breakdown-toggle',
+        type: 'button',
+        text: breakdownOpen ? 'Day breakdown ▾' : 'Day breakdown ▸',
+        'aria-expanded': breakdownOpen ? 'true' : 'false',
+        onClick: () => {
+          breakdownOpen = !breakdownOpen;
+          renderZoomDetail();
+        }
+      }),
+      breakdownOpen ? h('button', {
+        class: 'text-btn',
+        type: 'button',
+        text: breakdownEdit ? 'Done' : 'Edit',
+        onClick: () => {
+          breakdownEdit = !breakdownEdit;
+          renderZoomDetail();
+        }
+      }) : null
+    ]),
     h('p', { class: 'breakdown-count', text: [
       entries.length ? count(entries.length, 'check-in') : '',
       marks.length ? count(marks.length, 'shortcut') : '',
@@ -10344,7 +10581,14 @@ function renderDayBreakdown(note) {
     ]));
   });
   if (!breakdownOpen) note.replaceChildren(blocks[0]);
-  else note.replaceChildren(...blocks);
+  else {
+    if (!breakdownEdit) {
+      blocks.forEach((node) => {
+        if (node && node.querySelectorAll) node.querySelectorAll('.link-danger').forEach((button) => button.remove());
+      });
+    }
+    note.replaceChildren(...blocks);
+  }
 }
 
 function renderZoomDetail() {
@@ -10475,9 +10719,8 @@ function renderDayScore() {
     const rest = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const avg = dayScoreValue(viewDate);
     const tone = dayToneLabel(viewDate);
-    line.textContent = avg == null
-      ? `${label} · ${rest}${tone ? ` · ${tone}` : ''}`
-      : `${label} · ${rest} · ${avg}${tone ? ` · ${tone}` : ''}`;
+    line.textContent = avg == null ? `${label} · ${rest}` : `${avg}/10`;
+    line.title = tone ? `${label} · ${rest} · ${tone}` : `${label} · ${rest}`;
     const hint = $('scoreExplain');
     const explain = $('scoreExplainText');
     if (hint) hint.hidden = false;
@@ -11220,10 +11463,17 @@ function onQuick() {
 }
 
 function deleteQuick(id) {
-  if (!confirm('Delete this saved time?')) return;
-  state.quickLogs = cleanQuickLogs(state.quickLogs).filter((item) => item.id !== id);
+  const logs = cleanQuickLogs(state.quickLogs);
+  const removed = logs.find((item) => item.id === id);
+  if (!removed) return;
+  state.quickLogs = logs.filter((item) => item.id !== id);
   persist();
   renderMain();
+  showUndo(`Deleted ${removed.name}`, () => {
+    state.quickLogs = cleanQuickLogs(state.quickLogs).concat([removed]);
+    persist();
+    renderMain();
+  });
 }
 
 function renderPeriodButton() {
@@ -11545,7 +11795,8 @@ function saveEntry() {
 
 function deleteEntry(id, day) {
   const when = day || viewDate;
-  if (!confirm('Delete this saved time?')) return;
+  const removed = (state.entries[when] || []).find((entry) => entry.id === id);
+  if (!removed) return;
   state.entries[when] = (state.entries[when] || []).filter((entry) => entry.id !== id);
   if (state.entries[when] && !state.entries[when].length) delete state.entries[when];
   if (composer.id === id) {
@@ -11563,6 +11814,13 @@ function deleteEntry(id, day) {
   renderDayScore();
   renderZoomDetail();
   kickChart();
+  showUndo('Deleted check-in', () => {
+    if (!state.entries[when]) state.entries[when] = [];
+    state.entries[when].push(removed);
+    state.entries[when].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    persist();
+    renderMain();
+  });
 }
 
 function renderLog() {
@@ -14072,7 +14330,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 201;
+const APP_VERSION = 202;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
