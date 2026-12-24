@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="193">
+  <meta name="trackle-build" content="194">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -7247,6 +7247,71 @@ function feelingOnDay(id, day) {
   return { value: Math.round(avg * 10) / 10, rated: true, baseline: false };
 }
 
+function valueAtTime(a, b, at) {
+  const t0 = stampOf(a.at);
+  const t1 = stampOf(b.at);
+  const t = stampOf(at);
+  if (!(t1 > t0)) return b.value;
+  const f = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+  return Math.round((a.value + (b.value - a.value) * f) * 10) / 10;
+}
+
+function neighborLog(day, direction, read) {
+  const days = Object.keys(state.entries || {}).sort();
+  if (direction < 0) {
+    for (let i = days.length - 1; i >= 0; i -= 1) {
+      if (days[i] >= day) continue;
+      const entries = dayEntries(days[i]);
+      for (let j = entries.length - 1; j >= 0; j -= 1) {
+        const hit = read(entries[j]);
+        if (hit) return { at: entries[j].at, day: days[i], value: hit.value, color: hit.color };
+      }
+    }
+    return null;
+  }
+  for (const nextDay of days) {
+    if (nextDay <= day) continue;
+    for (const entry of dayEntries(nextDay)) {
+      const hit = read(entry);
+      if (hit) return { at: entry.at, day: nextDay, value: hit.value, color: hit.color };
+    }
+  }
+  return null;
+}
+
+function attachDayCarry(points, colors, prev, next, day, cssW) {
+  const out = points.slice();
+  const cols = colors ? colors.slice() : null;
+  if (prev && out.length) {
+    const value = valueAtTime(prev, { at: out[0].at, value: out[0].value }, `${day}T00:00`);
+    out.unshift({
+      x: 0,
+      value,
+      rated: false,
+      edge: true,
+      day,
+      at: `${day}T00:00`,
+      column: null
+    });
+    if (cols) cols.unshift(prev.color || cols[0]);
+  }
+  if (next && day < todayISO() && points.length) {
+    const last = points[points.length - 1];
+    const value = valueAtTime({ at: last.at, value: last.value }, next, `${addDays(day, 1)}T00:00`);
+    out.push({
+      x: cssW,
+      value,
+      rated: false,
+      edge: true,
+      day,
+      at: `${addDays(day, 1)}T00:00`,
+      column: null
+    });
+    if (cols) cols.push(next.color || cols[cols.length - 1]);
+  }
+  return { points: out, colors: cols };
+}
+
 function hoursBetweenPoints(a, b) {
   if (a && a.at && b && b.at) return Math.abs(stampOf(b.at) - stampOf(a.at)) / 3600000;
   if (a && a.day && b && b.day) return Math.abs(diffDays(a.day, b.day)) * 24;
@@ -7790,10 +7855,35 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
       ctx.stroke();
     }
   });
-  if (points.length > 1) {
+  const linePts = [];
+  if (!byDay) {
+    const readCombined = (entry) => {
+      const score = checkinScore(entry);
+      return score ? { value: score.net } : null;
+    };
+    const prev = neighborLog(viewDate, -1, readCombined);
+    const next = viewDate < today ? neighborLog(viewDate, 1, readCombined) : null;
+    if (prev && points.length) {
+      linePts.push({
+        x: 0,
+        net: valueAtTime(prev, { at: points[0].at, value: points[0].net }, `${viewDate}T00:00`)
+      });
+    }
+    points.forEach((point) => linePts.push(point));
+    if (next && points.length) {
+      const last = points[points.length - 1];
+      linePts.push({
+        x: cssW,
+        net: valueAtTime({ at: last.at, value: last.net }, next, `${addDays(viewDate, 1)}T00:00`)
+      });
+    }
+  } else {
+    points.forEach((point) => linePts.push(point));
+  }
+  if (linePts.length > 1) {
     ctx.beginPath();
-    ctx.moveTo(points[0].x, yAt(points[0].net));
-    for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, yAt(points[i].net));
+    ctx.moveTo(linePts[0].x, yAt(linePts[0].net));
+    for (let i = 1; i < linePts.length; i += 1) ctx.lineTo(linePts[i].x, yAt(linePts[i].net));
     ctx.strokeStyle = inkColor;
     ctx.lineWidth = zoom === 'year' ? 2.2 : 3;
     ctx.lineJoin = 'round';
@@ -8068,12 +8158,30 @@ function drawChart() {
       });
       // Lines join real logs only. A day-end tail is not a log.
       if (points.length) {
+        let drawPoints = points;
+        let drawColors = colors;
+        if (!byDay) {
+          const readCategory = (entry) => {
+            const hit = categoryAtCheckin(group, entry);
+            return hit ? { value: hit.value, color: hit.color } : null;
+          };
+          const carried = attachDayCarry(
+            points,
+            colors,
+            neighborLog(viewDate, -1, readCategory),
+            neighborLog(viewDate, 1, readCategory),
+            viewDate,
+            cssW
+          );
+          drawPoints = carried.points;
+          drawColors = carried.colors;
+        }
         feelings.push({
           id: `cat-${group.id}`,
           name: group.name,
-          color: colors[colors.length - 1] || '#344e6c',
-          points,
-          colors,
+          color: drawColors[drawColors.length - 1] || '#344e6c',
+          points: drawPoints,
+          colors: drawColors,
           category: true,
           groupId: group.id
         });
@@ -8117,7 +8225,22 @@ function drawChart() {
         hidden += 1;
         continue;
       }
-      feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points });
+      let drawPoints = points;
+      if (!byDay) {
+        const readFeeling = (entry) => {
+          const n = ratedValue(entry.ratings, emotion.id);
+          return n == null ? null : { value: n, color: cleanColor(emotion.color) };
+        };
+        drawPoints = attachDayCarry(
+          points,
+          null,
+          neighborLog(viewDate, -1, readFeeling),
+          neighborLog(viewDate, 1, readFeeling),
+          viewDate,
+          cssW
+        ).points;
+      }
+      feelings.push({ id: emotion.id, name: emotion.name, color: cleanColor(emotion.color), points: drawPoints });
     }
     byMoodHidden = hidden;
   }
@@ -12595,7 +12718,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 193;
+const APP_VERSION = 194;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
