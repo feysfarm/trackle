@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="195">
+  <meta name="trackle-build" content="196">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4208,6 +4208,33 @@ html[data-theme="dark"] #settings p.opt-summary {
   min-width: 44px;
 }
 
+.tracking-label {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #000000;
+  font: 600 12px/1.2 "Avenir Next", "Segoe UI", sans-serif;
+  padding: 2px 8px 4px;
+  min-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tracking-label[hidden] { display: none; }
+
+.group-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+
+.group-flags .btn {
+  min-height: 36px;
+  font-size: 13px;
+}
+
 .factor-prompt {
   margin: 0 0 8px;
   color: #000000;
@@ -4716,7 +4743,7 @@ dialog.time-sheet[open] {
               <span id="dayScore" class="summary"></span>
               <button type="button" class="score-explain" id="scoreExplain" hidden aria-label="Explain this score">i</button>
             </p>
-            <p class="score-explain-text" id="scoreExplainText" hidden>Highest in each category, averaged across the day</p>
+            <p class="score-explain-text" id="scoreExplainText" hidden>Average of this day’s check-in scores.</p>
           </div>
         </header>
         <div class="summary-controls" id="summaryControls">
@@ -4776,6 +4803,7 @@ dialog.time-sheet[open] {
                 </div>
                 <button type="button" class="chart-expand" id="chartExpand" aria-label="Expand chart">⤢</button>
               </div>
+              <button type="button" class="tracking-label" id="trackingLabel" hidden>Tracking</button>
               <p class="scale-note" id="scaleNote" hidden>1 = barely or none</p>
               <div class="chart-hint" id="chartHint" hidden>
                 <p class="phase-note" id="phaseNote">Tap / drag · cards follow</p>
@@ -4979,7 +5007,7 @@ let weekScrollPad = 0;
 let markFocus = '';
 let marksExpanded = false;
 const CHART_BASELINE = 0.45;
-const NEGATIVE_WEIGHT = 1.0;
+const MAIN_WEIGHT = 2;
 const CHART_GAP_HOURS = 36;
 const MARK_CHIP_LIMIT = 4;
 
@@ -5277,6 +5305,43 @@ let onboard = {
   remindTime: '20:00'
 };
 
+function physicalStyleGroup(group) {
+  const name = String(group && group.name || '').toLowerCase();
+  const id = String(group && group.id || '');
+  return id === 'body' || id === 'physical' || id === 'where' || /physical|sensation/.test(name) || name === 'where' || name === 'whole body';
+}
+
+function graphGroups() {
+  return activeGroups().filter((group) => !group.logOnly);
+}
+
+function mainGroup() {
+  return graphGroups()[0] || null;
+}
+
+function otherGraphGroups() {
+  const main = mainGroup();
+  return graphGroups().filter((group) => !main || group.id !== main.id);
+}
+
+function groupPeak(entry, day, groups) {
+  const ids = new Set((groups || []).map((group) => group.id));
+  const emotions = state.emotions.filter((emotion) => ids.has(emotionGroup(emotion)));
+  const entries = entry ? [entry] : dayEntries(day);
+  const values = [];
+  for (const item of entries) {
+    for (const emotion of emotions) {
+      const n = ratedValue(item.ratings, emotion.id);
+      if (n == null) continue;
+      values.push({ n, emotion });
+    }
+  }
+  if (!values.length) return null;
+  values.sort((a, b) => b.n - a.n);
+  const top = values[0];
+  return { value: top.n, color: cleanColor(top.emotion.color), name: top.emotion.name };
+}
+
 function cleanGroups(list) {
   const source = Array.isArray(list) && list.length ? list : defaultGroupList();
   const seen = new Set();
@@ -5286,7 +5351,12 @@ function cleanGroups(list) {
     const id = String(item && item.id || '').trim().slice(0, 40);
     if (!name || !id || seen.has(id)) continue;
     seen.add(id);
-    groups.push({ id, name, tone: item.tone === 'light' ? 'light' : 'heavy' });
+    groups.push({
+      id,
+      name,
+      tone: item.tone === 'light' ? 'light' : 'heavy',
+      logOnly: item.logOnly === true || (item.logOnly == null && physicalStyleGroup({ id, name }))
+    });
   }
   return groups.length ? groups : defaultGroupList();
 }
@@ -7668,33 +7738,33 @@ function valenceAverage(day, entry, tone) {
   return valencePeak(day, entry, tone);
 }
 
-function positiveOnTop() {
-  return state.graphTop !== 'negative';
-}
-
 function checkinScore(entry) {
   if (!entry) return null;
-  const neg = valencePeak(null, entry, 'heavy');
-  const pos = valencePeak(null, entry, 'light');
-  const nRated = !!(neg && neg.value != null);
-  const pRated = !!(pos && pos.value != null);
-  if (!nRated && !pRated) return null;
-  const n = nRated ? neg.value : 0;
-  const p = pRated ? pos.value : 0;
-  const weightedN = n * NEGATIVE_WEIGHT;
-  let net = positiveOnTop() ? p - weightedN : weightedN - p;
-  net = Math.max(-10, Math.min(10, Math.round(net * 10) / 10));
-  const low = positiveOnTop()
-    ? (nRated ? -n : 0)
-    : (pRated ? -p : 0);
-  const high = positiveOnTop()
-    ? (pRated ? p : 0)
-    : (nRated ? n : 0);
+  const main = mainGroup();
+  const mainPeak = main ? groupPeak(entry, null, [main]) : null;
+  const otherPeak = groupPeak(entry, null, otherGraphGroups());
+  const hasM = !!(mainPeak && mainPeak.value != null);
+  const hasO = !!(otherPeak && otherPeak.value != null);
+  if (!hasM && !hasO) return null;
+  const M = hasM ? mainPeak.value : null;
+  const O = hasO ? otherPeak.value : null;
+  let score;
+  if (hasM && hasO) score = (MAIN_WEIGHT * M + (10 - O)) / (MAIN_WEIGHT + 1);
+  else if (hasM) score = M;
+  else score = 10 - O;
+  score = Math.max(1, Math.min(10, Math.round(score * 10) / 10));
   return {
-    n, p, net, low, high,
-    neg: nRated ? neg : null,
-    pos: pRated ? pos : null,
-    mixed: n >= 4 && p >= 4
+    n: hasM ? M : 0,
+    p: hasO ? O : 0,
+    net: score,
+    score,
+    low: score,
+    high: score,
+    main: hasM ? mainPeak : null,
+    other: hasO ? otherPeak : null,
+    neg: hasM ? mainPeak : null,
+    pos: hasO ? otherPeak : null,
+    mixed: hasM && hasO && M >= 4 && O >= 4
   };
 }
 
@@ -7720,11 +7790,16 @@ function dayToneLabel(day) {
   const combined = dayCombined(day);
   if (!combined) return '';
   if (combined.mixed) return 'Mixed';
-  const avgN = combined.scores.reduce((sum, score) => sum + score.n, 0) / combined.scores.length;
-  const avgP = combined.scores.reduce((sum, score) => sum + score.p, 0) / combined.scores.length;
-  if (avgP > avgN) return 'Mostly good';
-  if (avgN > avgP) return 'Mostly hard';
+  const main = mainGroup();
+  const positive = main && main.tone === 'light';
+  if (combined.net >= 6) return positive ? 'Mostly high' : 'Mostly hard';
+  if (combined.net <= 4) return positive ? 'Mostly low' : 'Mostly good';
   return 'Mixed';
+}
+
+function dayScoreValue(day) {
+  const combined = dayCombined(day);
+  return combined ? combined.net : null;
 }
 
 function peaksWithFallback(column, byDay) {
@@ -7753,12 +7828,16 @@ function showCombinedDetail(score, day) {
     }
     return;
   }
-  const negName = score.neg ? score.neg.name : 'none';
-  const posName = score.pos ? score.pos.name : 'none';
+  const main = mainGroup();
+  const others = otherGraphGroups();
+  const mainLabel = main ? main.name : 'Main';
+  const otherLabel = others.length === 1 ? others[0].name : (others.length ? 'Other' : 'Other');
+  const mainVal = score.main ? plainNumber(score.main.value) : 'none';
+  const otherVal = score.other ? plainNumber(score.other.value) : 'none';
   const when = day ? pretty(day) : '';
   note.hidden = false;
   note.replaceChildren(h('p', {
-    text: `${when ? `${when}. ` : ''}Net ${plainNumber(score.net)}. Strongest negative: ${negName}. Strongest positive: ${posName}.`
+    text: `${when ? `${when}. ` : ''}Strongest ${mainLabel}: ${mainVal}, strongest ${otherLabel}: ${otherVal}, score ${plainNumber(score.net)}.`
   }));
 }
 
@@ -7799,19 +7878,60 @@ function updateScrubUI(column, neg, pos) {
   const pf = $('scrubPosFeel');
   const nd = $('scrubNegDot');
   const pd = $('scrubPosDot');
-  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : (neg && neg.none ? 'none' : '—');
-  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : (pos && pos.none ? 'none' : '—');
-  if (nf) nf.textContent = neg && neg.name ? neg.name : '—';
-  if (pf) pf.textContent = pos && pos.name ? pos.name : '—';
+  const main = mainGroup();
+  const others = otherGraphGroups();
+  const negLab = document.querySelector('#scrubPanel .scrub-card.neg .lab');
+  const posLab = document.querySelector('#scrubPanel .scrub-card.pos .lab');
+  if (negLab) negLab.textContent = main ? main.name : 'Main';
+  if (posLab) posLab.textContent = others.length === 1 ? others[0].name : (others.length ? 'Other' : 'Other');
+  if (nv) nv.textContent = neg && neg.value != null ? String(neg.value) : 'none';
+  if (pv) pv.textContent = pos && pos.value != null ? String(pos.value) : 'none';
+  if (nf) nf.textContent = neg && neg.name ? neg.name : 'none';
+  if (pf) pf.textContent = pos && pos.name ? pos.name : 'none';
   if (nd) nd.style.background = neg && neg.color ? neg.color : 'var(--teal)';
   if (pd) {
     pd.style.background = pos && pos.color ? pos.color : 'var(--sage)';
   }
 }
 
+function renderTrackingLabel(label) {
+  const button = $('trackingLabel');
+  if (!button) return;
+  const show = chartView === 'combined' && !!label;
+  button.hidden = !show;
+  if (!show) return;
+  button.textContent = `Tracking: ${label} · 10 = most`;
+  button.onclick = () => {
+    closeInfoPopover();
+    const pop = h('div', { id: 'infoPopover', class: 'info-popover', role: 'dialog' }, [
+      h('p', { text: 'Your graph follows the group at the top of your list. Higher means more of that. Good feelings from your other group lower the score a little.' }),
+      h('button', {
+        class: 'text-btn',
+        type: 'button',
+        text: 'Change in Mood settings',
+        onClick: () => {
+          closeInfoPopover();
+          settingsPane = 'track';
+          const settings = $('settings');
+          if (settings && !settings.open) settings.showModal();
+          renderSettings();
+        }
+      })
+    ]);
+    document.body.append(pop);
+    const box = button.getBoundingClientRect();
+    const width = Math.min(280, window.innerWidth - 24);
+    pop.style.width = `${width}px`;
+    pop.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, box.left))}px`;
+    pop.style.top = `${box.bottom + 8}px`;
+  };
+}
+
 function renderChartViewTabs() {
   const combined = $('viewCombined');
   const ov = $('viewOverview');
+  const tracking = $('trackingLabel');
+  if (tracking && chartView !== 'combined') tracking.hidden = true;
   const bm = $('viewByMood');
   if (combined) {
     combined.classList.toggle('on', chartView === 'combined');
@@ -8016,7 +8136,7 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     section.classList.add('overview');
   }
   const landscape = window.matchMedia('(orientation: landscape)').matches;
-  const nameW = landscape ? 58 : 64;
+  const nameW = landscape ? 92 : 108;
   const tickH = 10;
   const stripOn = periodPaint() !== 'background';
   const axisBase = zoom === 'week' ? 34 : zoom === 'month' ? 40 : zoom === 'year' ? 36 : 30;
@@ -8064,18 +8184,16 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   const negColor = '#344e6c';
   const posColor = '#849e58';
   const yAt = (value) => {
-    const v = Math.max(-10, Math.min(10, Number(value) || 0));
-    return lanesTop + ((10 - v) / 20) * laneH;
+    const n = Number(value);
+    const v = Math.max(1, Math.min(10, Number.isFinite(n) ? n : 1));
+    return lanesTop + ((10 - v) / 9) * laneH;
   };
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cssW, cssH);
   nx.fillStyle = paper;
   nx.fillRect(0, 0, nameW, cssH);
-  const zeroY = yAt(0);
-  ctx.fillStyle = positiveOnTop() ? hexAlpha(posColor, 0.07) : hexAlpha(negColor, 0.07);
-  ctx.fillRect(0, lanesTop, cssW, Math.max(0, zeroY - lanesTop));
-  ctx.fillStyle = positiveOnTop() ? hexAlpha(negColor, 0.07) : hexAlpha(posColor, 0.07);
-  ctx.fillRect(0, zeroY, cssW, Math.max(0, plotBottom - zeroY));
+  ctx.fillStyle = hexAlpha('#344e6c', 0.04);
+  ctx.fillRect(0, lanesTop, cssW, Math.max(0, plotBottom - lanesTop));
   const paintMode = periodPaint();
   if (paintMode !== 'strip') {
     periodStripsFor(columns, start, end, dayW, cssW, byDay).forEach((strip) => {
@@ -8083,21 +8201,15 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
       ctx.fillRect(strip.x, lanesTop, strip.w, plotBottom - lanesTop);
     });
   }
-  [-10, -5, 5, 10].forEach((tick) => {
+  [1, 5, 10].forEach((tick) => {
     const y = Math.round(yAt(tick)) + 0.5;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(cssW, y);
-    ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = tick === 5 ? inkColor : lineColor;
+    ctx.lineWidth = tick === 5 ? 1.5 : 1;
     ctx.stroke();
   });
-  ctx.beginPath();
-  ctx.moveTo(0, Math.round(zeroY) + 0.5);
-  ctx.lineTo(cssW, Math.round(zeroY) + 0.5);
-  ctx.strokeStyle = inkColor;
-  ctx.lineWidth = 2;
-  ctx.stroke();
 
   const points = [];
   if (!byDay) {
@@ -8115,8 +8227,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
         net: score.net,
         low: score.low,
         high: score.high,
-        mixed: score.mixed,
-        stem: true
+        mixed: false,
+        stem: false
       });
     });
   } else if (zoom === 'year') {
@@ -8171,29 +8283,7 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   const rangeW = zoom === 'month' || zoom === 'year' ? 1.4 : 2.2;
   const rangeA = zoom === 'month' || zoom === 'year' ? 0.28 : 0.42;
   points.forEach((point) => {
-    if (point.stem) {
-      const y0 = yAt(0);
-      const yLow = yAt(point.low);
-      const yHigh = yAt(point.high);
-      const negEnd = positiveOnTop() ? yLow : yHigh;
-      const posEnd = positiveOnTop() ? yHigh : yLow;
-      if (point.score.n > 0) {
-        ctx.beginPath();
-        ctx.moveTo(point.x, y0);
-        ctx.lineTo(point.x, negEnd);
-        ctx.strokeStyle = negColor;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-      if (point.score.p > 0) {
-        ctx.beginPath();
-        ctx.moveTo(point.x, y0);
-        ctx.lineTo(point.x, posEnd);
-        ctx.strokeStyle = posColor;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-    } else if (point.high !== point.low) {
+    if (point.high !== point.low) {
       ctx.beginPath();
       ctx.moveTo(point.x, yAt(point.low));
       ctx.lineTo(point.x, yAt(point.high));
@@ -8242,18 +8332,11 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     const y = yAt(point.net);
     ctx.beginPath();
     ctx.arc(point.x, y, dotR, 0, Math.PI * 2);
-    ctx.fillStyle = point.net >= 0 ? (positiveOnTop() ? posColor : negColor) : (positiveOnTop() ? negColor : posColor);
+    ctx.fillStyle = '#344e6c';
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = paper;
     ctx.stroke();
-    if (point.mixed) {
-      ctx.beginPath();
-      ctx.arc(point.x, y, dotR + 3.2, 0, Math.PI * 2);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    }
   });
 
   const markLines = [];
@@ -8297,28 +8380,28 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    const peaks = peaksWithFallback(scrub.column, byDay);
-    updateScrubUI(scrub.column, peaks.neg, peaks.pos);
     const detail = byDay ? (dayCombined(scrub.day) && dayCombined(scrub.day).scores.slice(-1)[0]) : scrub.score;
-    showCombinedDetail(detail || scrub.score, scrub.day);
+    const shown = detail || scrub.score;
+    updateScrubUI(scrub.column, shown && shown.main, shown && shown.other);
+    showCombinedDetail(shown, scrub.day);
   } else {
-    const peaks = peaksWithFallback({ day: viewDate, entry: null }, true);
-    updateScrubUI(null, peaks.neg, peaks.pos);
+    const main = mainGroup();
+    updateScrubUI(null, groupPeak(null, viewDate, main ? [main] : []), groupPeak(null, viewDate, otherGraphGroups()));
     showCombinedDetail(null);
   }
 
-  const topWord = positiveOnTop() ? 'Happier' : 'Worse';
-  const botWord = positiveOnTop() ? 'Harder' : 'Better';
+  const mainLabel = mainGroup() ? mainGroup().name : 'Score';
   nx.fillStyle = inkColor;
   nx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
   nx.textAlign = 'center';
   nx.textBaseline = 'middle';
-  [-10, -5, 0, 5, 10].forEach((tick) => {
+  [1, 5, 10].forEach((tick) => {
     nx.fillText(String(tick), nameW / 2, yAt(tick));
   });
   nx.font = '700 8px "Avenir Next", "Segoe UI", sans-serif';
-  nx.fillText(topWord, nameW / 2, 10);
-  nx.fillText(botWord, nameW / 2, Math.min(cssH - 8, plotBottom + 12));
+  nx.fillText(`${mainLabel}: most`, nameW / 2, 10);
+  nx.fillText('least', nameW / 2, Math.min(cssH - 8, plotBottom + 12));
+  renderTrackingLabel(mainLabel);
 
   const categoryKey = $('categoryKey');
   if (categoryKey) {
@@ -8328,9 +8411,8 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   const scaleNote = $('scaleNote');
   if (scaleNote) {
     scaleNote.hidden = false;
-    scaleNote.textContent = positiveOnTop()
-      ? 'Zero is neutral. Happier is above.'
-      : 'Zero is neutral. Worse is above.';
+    scaleNote.hidden = true;
+    scaleNote.textContent = '';
   }
 
   chartHits = [{ id: 'combined', points: points.map((point) => ({ x: point.x, y: yAt(point.net), day: point.day, value: point.net })) }];
@@ -9720,10 +9802,7 @@ function renderDayScore() {
     const date = parseISO(viewDate || todayISO());
     const label = viewDate === todayISO() ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' });
     const rest = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const scores = activeGroups().map((group) => categoryOnDay(group, viewDate)).filter((score) => score && !score.baseline);
-    const avg = scores.length
-      ? Math.round((scores.reduce((sum, score) => sum + score.value, 0) / scores.length) * 10) / 10
-      : null;
+    const avg = dayScoreValue(viewDate);
     const tone = dayToneLabel(viewDate);
     line.textContent = avg == null
       ? `${label} · ${rest}${tone ? ` · ${tone}` : ''}`
@@ -11190,7 +11269,7 @@ function applyPreset(presetId, customName, influences, reminder) {
   next.lineName = String(customName || preset.lineName).trim().slice(0, 32) || preset.lineName;
   next.graphTop = presetId === 'mood' && !customName ? 'positive' : 'negative';
   next.periodStyle = 'strip';
-  next.groups = preset.groups.map((group) => ({ id: group.id, name: group.name, tone: group.tone }));
+  next.groups = preset.groups.map((group) => ({ id: group.id, name: group.name, tone: group.tone, logOnly: physicalStyleGroup(group) }));
   let colorIndex = 0;
   next.emotions = [];
   preset.groups.forEach((group) => {
@@ -12316,21 +12395,7 @@ function renderSettings() {
   track.push(
     h('h3', { text: groupsHeading() }),
     h('label', { class: 'field', text: 'Main line name' }, [lineInput]),
-    h('div', { class: 'setting-row' }, [
-      h('span', { class: 'name', text: 'Top of the graph' }),
-      h('button', {
-        class: 'btn secondary',
-        type: 'button',
-        text: state.graphTop === 'negative' ? 'Negative' : 'Positive',
-        onClick: () => {
-          state.graphTop = state.graphTop === 'negative' ? 'positive' : 'negative';
-          persist();
-          renderSettings();
-          renderMain();
-        }
-      })
-    ]),
-    settingsInfo('About groups and feelings', 'Rename the main line, a group, or a feeling. Use the arrows beside a group name to reorder categories. Tap Edit to delete or drag. Add a feeling at the top of its category.'),
+    settingsInfo('About groups and feelings', 'The first group set to On the graph line is the main metric. Log-only groups stay on the log screen and do not change the score. Polarity sets the Mostly hard or Mostly low label. Use the arrows to reorder. Tap Edit to delete or drag.'),
     h('div', { class: 'list-toolbar' }, [
       h('button', {
         class: listEdit.feelings ? 'btn' : 'btn secondary',
@@ -12358,7 +12423,7 @@ function renderSettings() {
             message.textContent = `${name} is already a group.`;
             return;
           }
-          const group = { id: uid(), name, tone: 'heavy' };
+          const group = { id: uid(), name, tone: 'heavy', logOnly: physicalStyleGroup({ name }) };
           state.groups.push(group);
           addGroup = group.id;
           persist();
@@ -12432,6 +12497,33 @@ function renderSettings() {
             renderMain();
           }
         }) : null
+      ]),
+      h('div', { class: 'group-flags' }, [
+        h('button', {
+          class: group.logOnly ? 'btn secondary' : 'btn',
+          type: 'button',
+          text: group.logOnly ? 'Log only' : 'On the graph line',
+          'aria-pressed': group.logOnly ? 'false' : 'true',
+          onClick: () => {
+            group.logOnly = !group.logOnly;
+            persist();
+            renderSettings();
+            renderMain();
+          }
+        }),
+        h('button', {
+          class: 'btn secondary',
+          type: 'button',
+          text: group.tone === 'light' ? 'Positive' : 'Negative',
+          'aria-label': `${group.name} polarity`,
+          onClick: () => {
+            group.tone = group.tone === 'light' ? 'heavy' : 'light';
+            for (const emotion of state.emotions) if (emotion.group === group.id) emotion.tone = group.tone;
+            persist();
+            renderSettings();
+            renderMain();
+          }
+        })
       ])
     ]);
     const groupAdd = h('input', { type: 'text', maxlength: '32', placeholder: 'Add a feeling' });
@@ -13248,7 +13340,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 195;
+const APP_VERSION = 196;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
