@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="198">
+  <meta name="trackle-build" content="199">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,6 +53,10 @@
   --serif: "Avenir Next", "Segoe UI", sans-serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
   color-scheme: light;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
 }
 
 * { box-sizing: border-box; }
@@ -4781,6 +4785,142 @@ dialog.time-sheet[open] {
 }
 
 #overviewPage .line-detail { display: none !important; }
+
+/* Log screen alignment */
+#logPage .log-bar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  align-items: center !important;
+  column-gap: var(--space-2) !important;
+  padding-right: var(--space-3) !important;
+  padding-left: var(--space-3) !important;
+  padding-bottom: var(--space-2) !important;
+  position: relative !important;
+}
+
+#logPage .log-bar .cog-btn,
+#logPage .log-bar .icon-btn {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+}
+
+#logPage .log-bar .log-date {
+  height: 48px !important;
+  min-height: 48px !important;
+  line-height: 46px !important;
+  padding: 0 var(--space-1) !important;
+}
+
+#logPage .log-bar .overview-btn {
+  height: 48px !important;
+  min-height: 48px !important;
+  margin-left: 0 !important;
+  padding: 0 var(--space-1) !important;
+  line-height: 46px !important;
+  font-size: 14px !important;
+  justify-self: end !important;
+}
+
+#logPage .date-nav {
+  position: static !important;
+  left: auto !important;
+  transform: none !important;
+  justify-self: center !important;
+  gap: 0 !important;
+}
+
+#logPage .log-bar .log-date {
+  font-size: 14px !important;
+  max-width: 92px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#logPage .log-scroll {
+  padding: 0 var(--space-3) var(--space-2) !important;
+}
+
+#logPage .quick-row,
+#logPage #quickTop {
+  justify-content: center !important;
+  gap: var(--space-2) !important;
+  padding-left: var(--space-3) !important;
+  padding-right: var(--space-3) !important;
+}
+
+#logPage .quick-chip,
+#logPage #quickTop .chip {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 var(--space-3) !important;
+  box-sizing: border-box !important;
+}
+
+#logPage .group-toggle {
+  display: block !important;
+  width: 100% !important;
+  margin: var(--space-2) 0 !important;
+  text-align: center !important;
+}
+
+#logPage .dial-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: var(--space-3) 0 !important;
+  padding: var(--space-3) !important;
+  margin: 0 0 var(--space-3) !important;
+}
+
+#logPage .dial-cell {
+  width: 33.333% !important;
+  align-items: center !important;
+}
+
+#logPage .dial {
+  width: 88px !important;
+  height: 88px !important;
+}
+
+#logPage .save-dock {
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--space-2) !important;
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+#logPage .save-dock .btn,
+#logPage .save-dock .time-choice,
+#logPage .save-dock .time-choice input,
+#logPage .save-dock .text-btn {
+  height: 52px !important;
+  min-height: 52px !important;
+}
+
+#logPage .save-dock .time-choice,
+#logPage .save-dock .text-btn {
+  flex: 0 0 108px !important;
+  width: 108px !important;
+  min-width: 108px !important;
+}
+
+#logPage .save-dock .time-choice input {
+  width: 100% !important;
+}
+
+#logPage .save-dock .btn.ghost {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 88px !important;
+}
+
+#logPage .save-dock .btn:not(.ghost) {
+  flex: 1.35 1 0 !important;
+  min-width: 120px !important;
+}
 
 </style>
   <script>
@@ -13531,7 +13671,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 198;
+const APP_VERSION = 199;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
