@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="203">
+  <meta name="trackle-build" content="204">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4422,30 +4422,37 @@ dialog.time-sheet[open] {
 #overviewPage .range-tabs.segment button,
 #sleepPage .range-tabs.segment button {
   flex: 1;
-  height: 28px;
+  height: var(--ctrl-tab);
+  min-height: var(--ctrl-tab);
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #fff9ef;
+  border-radius: 0;
+  background: #fff9ef;
+  color: #000000;
   font-size: 12px;
   font-weight: 700;
 }
 
 #overviewPage .range-tabs.segment button.on,
 #overviewPage .range-tabs.segment button[aria-pressed="true"],
+#sleepPage .range-tabs.segment button + button {
+  border-left: var(--ctrl-border) solid #000000;
+}
+
 #sleepPage .range-tabs.segment button.on,
 #sleepPage .range-tabs.segment button[aria-pressed="true"] {
-  background: #fff9ef;
-  color: #000000;
+  background: #488088;
+  color: #fff9ef;
 }
 
 #sleepPage .range-tabs.segment {
   display: flex;
   gap: 0;
-  margin: 4px 12px 8px;
-  padding: 2px;
-  border: 1.5px solid #fff9ef;
-  border-radius: 10px;
+  margin: 4px 16px 8px;
+  padding: 0;
+  border: var(--ctrl-border) solid #000000;
+  border-radius: var(--ctrl-radius);
+  background: #fff9ef;
+  overflow: hidden;
 }
 
 #overviewPage .chart-view-tabs.text-tabs {
@@ -5309,6 +5316,36 @@ dialog.time-sheet[open] {
   min-width: 120px !important;
 }
 
+#settings .settings-tabs {
+  gap: 0 !important;
+  padding: 0 !important;
+  border: var(--ctrl-border) solid #000000 !important;
+  border-radius: var(--ctrl-radius) !important;
+  background: #fff9ef !important;
+  overflow: hidden;
+}
+
+#settings .settings-tabs .chip {
+  height: var(--ctrl-tab) !important;
+  min-height: var(--ctrl-tab) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff9ef !important;
+  color: #000000 !important;
+}
+
+#settings .settings-tabs .chip + .chip {
+  border-left: var(--ctrl-border) solid #000000 !important;
+}
+
+#settings .settings-tabs .chip.on,
+html[data-theme="dark"] #settings .settings-tabs .chip.on {
+  background: #488088 !important;
+  background-color: #488088 !important;
+  color: #fff9ef !important;
+  border-color: #000000 !important;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -5701,7 +5738,7 @@ let screen = 'log';
 let settingsPane = 'track';
 const settingsOpen = new Set();
 const settingsCollapsed = new Set();
-const listEdit = { feelings: false, factors: false, meds: false, events: false };
+const listEdit = { feelings: false, factors: false, meds: false, events: false, shortcuts: false };
 let undoTimer = 0;
 let undoRestore = null;
 let editingBandId = null;
@@ -9227,10 +9264,17 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
     ctx.arc(0, yAt(linePts[0].net), 4, 0, Math.PI * 2);
     ctx.fillStyle = '#344e6c';
     ctx.fill();
-    ctx.fillStyle = inkColor;
     ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('from yesterday', 8, Math.max(12, yAt(linePts[0].net) - 8));
+    ctx.textBaseline = 'middle';
+    const note = 'from yesterday';
+    const noteW = ctx.measureText(note).width;
+    const noteY = lanesTop + 12;
+    ctx.fillStyle = paper;
+    ctx.fillRect(6, noteY - 7, noteW + 6, 14);
+    ctx.fillStyle = inkColor;
+    ctx.fillText(note, 8, noteY);
+    ctx.textBaseline = 'alphabetic';
   }
   const dotR = zoom === 'year' ? 2.8 : zoom === 'month' ? 3.4 : zoom === 'week' ? 4.4 : 5.4;
   points.forEach((point) => {
@@ -9299,9 +9343,6 @@ function drawCombinedView(scroll, canvas, names, columns, start, end, today, byD
   [1, 5, 10].forEach((tick) => {
     nx.fillText(String(tick), nameW / 2, yAt(tick));
   });
-  nx.font = '700 8px "Avenir Next", "Segoe UI", sans-serif';
-  nx.fillText(`${mainLabel}: most`, nameW / 2, 10);
-  nx.fillText('least', nameW / 2, Math.min(cssH - 8, plotBottom + 12));
   renderTrackingLabel(mainLabel);
 
   const categoryKey = $('categoryKey');
@@ -9468,7 +9509,7 @@ function drawChart() {
   const feelings = [];
   const nowStamp = `${today}T${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
   if (overviewMode) {
-    for (const group of activeGroups()) {
+    for (const group of graphGroups()) {
       const points = [];
       const colors = [];
       columns.forEach((column) => {
@@ -9834,6 +9875,30 @@ function drawChart() {
     }
     ctx.restore();
   });
+  const carriedIn = feelings.some((feeling) => feeling.points.some((point) => point.edge && point.x === 0));
+  if (!byDay && carriedIn) {
+    feelings.forEach((feeling) => {
+      const edge = feeling.points.find((point) => point.edge && point.x === 0);
+      if (!edge) return;
+      ctx.beginPath();
+      ctx.arc(0, edge.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = feeling.color || '#344e6c';
+      ctx.fill();
+    });
+    if (overviewMode) {
+      ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const note = 'from yesterday';
+      const noteW = ctx.measureText(note).width;
+      const noteY = lanesTop + 12;
+      ctx.fillStyle = paper;
+      ctx.fillRect(6, noteY - 7, noteW + 6, 14);
+      ctx.fillStyle = inkColor;
+      ctx.fillText(note, 8, noteY);
+      ctx.textBaseline = 'alphabetic';
+    }
+  }
   const categoryKey = $('categoryKey');
   if (categoryKey) {
     if (overviewMode && feelings.length) {
@@ -9849,8 +9914,8 @@ function drawChart() {
   }
   const scaleNote = $('scaleNote');
   if (scaleNote) {
-    scaleNote.hidden = !overviewMode;
-    scaleNote.textContent = '1 = barely or none';
+    scaleNote.hidden = true;
+    scaleNote.textContent = '';
   }
 
   if (overviewMode && stripH > 0) {
@@ -10726,7 +10791,13 @@ function renderDayScore() {
     const hint = $('scoreExplain');
     const explain = $('scoreExplainText');
     if (hint) hint.hidden = false;
-    if (explain) explain.hidden = !hint || hint.dataset.open !== '1';
+    if (explain) {
+      const open = hint && hint.dataset.open === '1';
+      explain.textContent = open
+        ? (tone ? `${tone}. Average of this day’s check-in scores.` : 'Average of this day’s check-in scores.')
+        : tone;
+      explain.hidden = !(tone || open);
+    }
     return;
   }
   const hint = $('scoreExplain');
@@ -10942,8 +11013,6 @@ function builtInQuicks() {
   if (sectionOn('medications')) {
     buttons.push({ id: 'med-emergency', name: 'Emergency medication', color: '#6e3b4a', kind: 'mark', views: ['day'] });
   }
-  if (sectionOn('activity')) buttons.push({ id: 'activity', name: 'Activity', color: '#849e58', kind: 'activity', views: ['day', 'week'] });
-  if (sectionOn('ate')) buttons.push({ id: 'ate', name: 'Diet', color: '#ba9648', kind: 'ate', views: ['day', 'week'] });
   return buttons;
 }
 
@@ -11242,7 +11311,7 @@ function bindQuickHold(button, action) {
     timer = setTimeout(() => {
       held = true;
       holdLock = true;
-      haptic('strong');
+      haptic();
       openTimeSheet({ mode: 'new', button: action });
     }, 500);
   });
@@ -13722,6 +13791,17 @@ function renderSettings() {
         ]));
       });
     }
+    nodes.push(h('div', { class: 'list-toolbar' }, [
+      h('button', {
+        class: listEdit.shortcuts ? 'btn' : 'btn secondary',
+        type: 'button',
+        text: listEdit.shortcuts ? 'Done' : 'Edit',
+        onClick: () => {
+          listEdit.shortcuts = !listEdit.shortcuts;
+          renderSettings();
+        }
+      })
+    ]));
     cleanQuickButtons(state.quickButtons).filter((button) => (button.group || '') === group).forEach((button) => {
       nodes.push(h('div', { class: 'setting-row' }, [
         h('i', { class: 'dot', style: `background:${button.color}` }),
@@ -13738,17 +13818,24 @@ function renderSettings() {
             renderSettings();
           }
         }),
-        h('button', {
+        listEdit.shortcuts ? h('button', {
           class: 'link-danger',
           type: 'button',
           text: 'Delete',
           onClick: () => {
+            const removed = button;
             state.quickButtons = cleanQuickButtons(state.quickButtons).filter((item) => item.id !== button.id);
             persist();
             renderMain();
             renderSettings();
+            showUndo(`Deleted ${removed.name}`, () => {
+              state.quickButtons = cleanQuickButtons(state.quickButtons).concat(removed);
+              persist();
+              renderMain();
+              if ($('settings').open) renderSettings();
+            });
           }
-        })
+        }) : null
       ]));
     });
     nodes.push(
@@ -14295,11 +14382,11 @@ function renderSettings() {
       renderSettings();
     }, periodBody, periodSummary),
     switchCard('ate', 'Diet', sectionOn('ate'), sectionToggle('ate'), [
-      settingsInfo('About diet', 'Diet shows as a shortcut on the log. Add your own for a meal, a craving, or anything about food.'),
+      settingsInfo('About diet', 'Add a shortcut for a meal, a craving, or anything about food.'),
       ...shortcutEditor('ate')
     ], sectionOn('ate') ? 'On' : 'Off'),
     switchCard('activity', 'Physical activity', sectionOn('activity'), sectionToggle('activity'), [
-      settingsInfo('About activity', 'Activity shows as a shortcut on the log. Add your own for a walk, a workout, or a rest day.'),
+      settingsInfo('About activity', 'Add a shortcut for a walk, a workout, or a rest day.'),
       ...shortcutEditor('activity')
     ], sectionOn('activity') ? 'On' : 'Off'),
     switchCard('sleep', 'Sleep', sectionOn('sleep'), sectionToggle('sleep'), [
@@ -14369,7 +14456,7 @@ function renderSettings() {
   bindListDrag($('factorBoard'), state.factors, onFeelBoardChange);
 }
 
-const APP_VERSION = 203;
+const APP_VERSION = 204;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
