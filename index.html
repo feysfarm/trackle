@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="209">
+  <meta name="trackle-build" content="210">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2182,8 +2182,6 @@ p,
   height: 36px;
   padding: 0 8px;
   font-family: var(--sans);
-  font-size: 15px;
-  font-weight: 700;
   line-height: 36px;
 }
 
@@ -2201,8 +2199,6 @@ p,
   height: 32px;
   min-height: 32px;
   padding: 0 10px;
-  font-size: 13px;
-  font-weight: 700;
   line-height: 30px;
   margin-left: 12px;
 }
@@ -2533,8 +2529,6 @@ p,
   background: var(--cream) !important;
   color: var(--espresso) !important;
   height: auto;
-  min-height: 34px;
-  padding: 6px 12px;
 }
 
 /* Period quick = Mood chip swatch (#ce766c); black type + black border; same size */
@@ -2766,31 +2760,25 @@ p,
 
 #logPage .dial-core {
   inset: 11px;
-  font-size: 22px;
 }
 
 #logPage .dial.dial-on .dial-core {
   inset: 13px;
-  font-size: 24px;
-  font-weight: 800;
   color: #000000;
 }
 
 #logPage .dial-name {
   min-height: 22px;
-  font-size: 12px;
 }
 
 #logPage .group-toggle {
   margin: 4px 0 2px;
   padding: 2px 0;
-  font-size: 11px;
 }
 
 #logPage .also,
 #logPage .quick-label {
   margin: 4px 0 4px !important;
-  font-size: 11px;
 }
 
 /* Quick Actions label→chips tuned below for #quickTop */
@@ -2841,7 +2829,6 @@ p,
 
 #logPage .dial-hint {
   margin: 0 12px 4px;
-  font-size: 11px;
 }
 
 #logPage .save-dock {
@@ -3301,8 +3288,6 @@ p,
 }
 
 #logPage .day-block .sub,
-#logPage .day-block .backup,
-#logPage .dial-hint,
 #settings .opt-body p,
 #settings .sheet-body > p,
 #settings .setting-row .name,
@@ -3313,9 +3298,6 @@ p,
   text-transform: none;
 }
 
-#logPage .also,
-#logPage .quick-label,
-#logPage .group-toggle,
 #settings .also,
 #settings .opt-title {
   font-size: 11px;
@@ -3324,8 +3306,6 @@ p,
   text-transform: uppercase;
 }
 
-#logPage .dial-name,
-#logPage .quick-chip,
 #settings .chip {
   font-size: 12px;
   font-weight: 600;
@@ -3333,21 +3313,10 @@ p,
   text-transform: none;
 }
 
-#logPage .log-date,
 #settings .home-btn,
 #settings .settings-tabs .chip {
   font-size: 15px;
   font-weight: 700;
-}
-
-#logPage .overview-btn {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-#logPage .dial-core {
-  font-size: 22px;
-  font-weight: 600;
 }
 
 /* Keep Summary on-teal cream too (same ink). */
@@ -3959,14 +3928,14 @@ html[data-theme="dark"] #settings .feel-board .group-move {
 /* Home header lock: compact Today + smaller Summary with gap from day nav */
 #logPage .log-bar .log-date {
   min-width: 0 !important;
-  padding: 0 8px !important;
+  padding: 0 4px !important;
+  white-space: nowrap;
 }
 
 #logPage .log-bar .overview-btn {
   height: 32px !important;
   min-height: 32px !important;
   padding: 0 10px !important;
-  font-size: 13px !important;
   line-height: 30px !important;
   margin-left: 12px !important;
 }
@@ -4223,6 +4192,94 @@ html[data-theme="dark"] #logPage .dial-hint-text {
     margin: 0 auto;
     border-radius: 18px 18px 0 0;
   }
+}
+
+/* Home type scale: each size is defined once and used only on the Log screen. */
+#logPage {
+  --home-header-size: 17px;
+  --home-header-weight: 700;
+  --home-arrow-size: 24px;
+  --home-arrow-weight: 700;
+  --home-section-size: 13px;
+  --home-section-weight: 700;
+  --home-chip-size: 14px;
+  --home-chip-weight: 600;
+  --home-chip-pad-y: 6px;
+  --home-chip-pad-x: 12px;
+  --home-chip-min-height: calc(var(--home-chip-size) + var(--home-chip-pad-y) + var(--home-chip-pad-y) + 6px);
+  --home-label-size: 14px;
+  --home-label-weight: 600;
+  --home-dock-size: 18px;
+  --home-dock-weight: 600;
+  --home-dial-size: 24px;
+  --home-dial-weight: 600;
+  --home-dial-rated-size: 26px;
+  --home-dial-rated-weight: 800;
+  --home-hint-size: 15px;
+  --home-hint-weight: 500;
+}
+
+#logPage .log-bar .log-date,
+#logPage .log-bar .overview-btn {
+  font-size: var(--home-header-size);
+  font-weight: var(--home-header-weight);
+}
+
+#logPage .log-bar #prevDay,
+#logPage .log-bar #nextDay {
+  font-size: var(--home-arrow-size);
+  font-weight: var(--home-arrow-weight);
+  color: #000000;
+}
+
+#logPage .also,
+#logPage .quick-label,
+#logPage .group-toggle {
+  font-size: var(--home-section-size);
+  font-weight: var(--home-section-weight);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#logPage .quick-chip,
+#logPage #emotions .chip {
+  font-size: var(--home-chip-size);
+  font-weight: var(--home-chip-weight);
+  letter-spacing: 0;
+  text-transform: none;
+  height: auto;
+  min-height: var(--home-chip-min-height);
+  padding: var(--home-chip-pad-y) var(--home-chip-pad-x);
+  border-radius: 999px;
+}
+
+#logPage .dial-name {
+  font-size: var(--home-label-size);
+  font-weight: var(--home-label-weight);
+  letter-spacing: 0;
+}
+
+#logPage .save-dock .btn,
+#logPage .save-dock .now-label {
+  font-size: var(--home-dock-size);
+  font-weight: var(--home-dock-weight);
+}
+
+#logPage .dial-core {
+  font-size: var(--home-dial-size);
+  font-weight: var(--home-dial-weight);
+}
+
+#logPage .dial.dial-on .dial-core {
+  font-size: var(--home-dial-rated-size);
+  font-weight: var(--home-dial-rated-weight);
+}
+
+#logPage .dial-hint,
+#logPage .dial-hint-text,
+#logPage .day-block .backup {
+  font-size: var(--home-hint-size);
+  font-weight: var(--home-hint-weight);
 }
 
 </style>
@@ -11618,7 +11675,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 209;
+const APP_VERSION = 210;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
