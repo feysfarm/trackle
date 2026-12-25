@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="208">
+  <meta name="trackle-build" content="209">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3481,6 +3481,13 @@ p,
 #settings textarea {
   background: #fff9ef !important;
   background-color: #fff9ef !important;
+}
+
+#logPage .chip.on {
+  background: rgba(206, 118, 108, 0.35) !important;
+  background-color: rgba(206, 118, 108, 0.35) !important;
+  border-color: var(--salmon) !important;
+  color: #000000 !important;
 }
 
 #settings .chip,
@@ -9193,12 +9200,13 @@ function saveEntry() {
   const at = `${viewDate}T${time}`;
   if (!state.entries[viewDate]) state.entries[viewDate] = [];
   const existing = composer.id && state.entries[viewDate].find((entry) => entry.id === composer.id);
+  const savedId = existing ? existing.id : (composer.id || uid());
   if (existing) {
     existing.at = at;
     existing.ratings = ratings;
     existing.factors = factors;
   } else {
-    state.entries[viewDate].push({ id: composer.id || uid(), at, ratings, factors });
+    state.entries[viewDate].push({ id: savedId, at, ratings, factors });
   }
   state.entries[viewDate].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   state.pending = null;
@@ -9211,7 +9219,16 @@ function saveEntry() {
     renderPeriodButton();
   }
   flash('Saved');
-  persist();
+  try {
+    persist();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw || !raw.includes(savedId)) throw new Error('save');
+  } catch (err) {
+    console.error(err);
+    logError = 'Could not save. Try again.';
+    renderLog();
+    return;
+  }
   renderMain();
 }
 
@@ -11601,7 +11618,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 208;
+const APP_VERSION = 209;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
