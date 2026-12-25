@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="211">
+  <meta name="trackle-build" content="212">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4289,8 +4289,8 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   --home-top-gap: 8px;
   --home-top-pad-x: 16px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: var(--home-top-gap);
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 0;
   align-items: center;
 }
 
@@ -9120,12 +9120,18 @@ function renderCycleLine() {
   line.hidden = true;
 }
 
+function homeTopDateLabel(short) {
+  const today = todayISO();
+  if (viewDate === today) return 'Today';
+  if (viewDate === addDays(today, -1)) return 'Yesterday';
+  const date = parseISO(viewDate);
+  if (short) return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 function renderLogDate() {
   const today = todayISO();
-  let label = parseISO(viewDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  if (viewDate === today) label = 'Today';
-  else if (viewDate === addDays(today, -1)) label = 'Yesterday';
-  $('logDate').textContent = label;
+  $('logDate').textContent = homeTopDateLabel(false);
   $('nextDay').disabled = viewDate >= today;
   $('prevDay').disabled = viewDate <= addDays(today, -180);
   fitHomeTopBar();
@@ -9136,12 +9142,14 @@ function fitHomeTopBar() {
   const bar = page && page.querySelector('.log-bar');
   if (!bar || page.hidden) return;
   const gapMin = 4;
-  const padMin = 8;
+  const padMin = 0;
   let gap = 8;
   let pad = 16;
+  let short = false;
   const apply = () => {
     bar.style.setProperty('--home-top-gap', `${gap}px`);
     bar.style.setProperty('--home-top-pad-x', `${pad}px`);
+    $('logDate').textContent = homeTopDateLabel(short);
   };
   const tight = () => {
     const gear = bar.querySelector('.cog-btn').getBoundingClientRect();
@@ -9152,6 +9160,7 @@ function fitHomeTopBar() {
     const card = page.querySelector('.dial-grid');
     const left = card ? card.getBoundingClientRect().left : 12;
     const right = card ? card.getBoundingClientRect().right : window.innerWidth - 12;
+    const groupCenter = (prev.left + next.right) / 2;
     const gaps = [
       prev.left - gear.right,
       date.left - prev.right,
@@ -9160,16 +9169,29 @@ function fitHomeTopBar() {
     ];
     return summary.right > right + 0.5
       || gear.left < left - 0.5
-      || gaps.some((value) => value < gap - 0.75);
+      || Math.abs(groupCenter - window.innerWidth / 2) > 0.75
+      || gaps.some((value) => value < gap - 0.4)
+      || date.scrollWidth > date.clientWidth + 0.5
+      || summary.scrollWidth > summary.clientWidth + 0.5;
+  };
+  const shrink = () => {
+    while (tight() && gap > gapMin) {
+      gap -= 1;
+      apply();
+    }
+    while (tight() && pad > padMin) {
+      pad -= 1;
+      apply();
+    }
   };
   apply();
-  while (tight() && gap > gapMin) {
-    gap -= 1;
+  shrink();
+  if (tight() && homeTopDateLabel(true) !== homeTopDateLabel(false)) {
+    short = true;
+    gap = 8;
+    pad = 16;
     apply();
-  }
-  while (tight() && pad > padMin) {
-    pad -= 1;
-    apply();
+    shrink();
   }
 }
 
@@ -11764,7 +11786,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 211;
+const APP_VERSION = 212;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
