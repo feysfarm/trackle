@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="206">
+  <meta name="trackle-build" content="207">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2805,10 +2805,14 @@ p,
 
 /* Quick Actions 10px below Today header/date row (chip bottom → label). */
 #logPage #quickTop {
-  flex: none;
   margin: 0;
   padding-top: 0;
   padding-bottom: 6px;
+}
+
+#logPage .log-scroll > #quickTop {
+  margin-left: -12px;
+  margin-right: -12px;
 }
 
 #logPage #quickTop:empty {
@@ -4245,8 +4249,8 @@ html[data-theme="dark"] #logPage .dial-hint-text {
           </div>
           <button type="button" class="overview-btn" id="openOverview">Summary</button>
         </header>
-        <div id="quickTop" class="quick-row"></div>
         <div class="log-scroll" id="logScroll">
+        <div id="quickTop" class="quick-row"></div>
         <div class="day-block">
           <h1 id="dayTitle">Today</h1>
           <p id="daySub" class="sub"></p>
@@ -8536,7 +8540,9 @@ function renderInstallHint() {
       }
     })
   ]);
-  host.prepend(hint);
+  const quick = $('quickTop');
+  if (quick && quick.parentElement === host) quick.after(hint);
+  else host.prepend(hint);
 }
 
 function renderLogReminder() {
@@ -9032,6 +9038,14 @@ function deleteEntry(id, day) {
   kickChart();
 }
 
+function syncLogScrollPad() {
+  const scroll = $('logScroll');
+  const dock = $('saveDock');
+  if (!scroll || !dock) return;
+  const height = Math.round(dock.getBoundingClientRect().height);
+  if (height > 0) scroll.style.paddingBottom = `${height}px`;
+}
+
 function renderLog() {
   if (!composer || composer.day !== viewDate) composer = blankComposer();
   stashPending();
@@ -9250,6 +9264,7 @@ function renderLog() {
       })
     );
   }
+  syncLogScrollPad();
 }
 
 function showScreen(next) {
@@ -11387,7 +11402,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 206;
+const APP_VERSION = 207;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -12145,6 +12160,7 @@ function bind() {
   }, { passive: true });
   window.addEventListener('resize', () => {
     if (!userScrolled) pinned = false;
+    syncLogScrollPad();
     requestDraw();
   });
   window.addEventListener('online', () => syncNow());
