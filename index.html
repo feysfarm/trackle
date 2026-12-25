@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="207">
+  <meta name="trackle-build" content="208">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4132,6 +4132,92 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   color: #000000 !important;
 }
 
+#logPage .quick-chip {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+#quickTimeSheet[open] {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: min(480px, 100%);
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: #fff9ef;
+  color: #000000;
+  overflow: auto;
+}
+
+#quickTimeSheet h2 {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #000000;
+}
+
+#quickTimeSheet .chips {
+  margin: 12px 0;
+}
+
+#quickTimeSheet .chip {
+  border: 1.5px solid #000000;
+  background: #fff9ef;
+  color: #000000;
+}
+
+#quickTimeSheet #quickTimeDay {
+  display: block;
+  margin: 4px auto 8px;
+  padding: 4px 0;
+  color: #000000;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+#quickTimeSheet #quickTimeDate {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#quickTimeSheet .quick-time-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#quickTimeSheet .quick-time-actions .btn {
+  flex: 1;
+}
+
+#quickTimeSheet .btn {
+  background: #ce766c;
+  border: 1.5px solid #000000;
+  color: #ffffff;
+}
+
+#quickTimeSheet .btn.ghost {
+  background: #fff9ef;
+  color: #000000;
+}
+
+@media (min-width: 720px) {
+  #quickTimeSheet[open] {
+    height: fit-content;
+    margin: 0 auto;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -4417,6 +4503,23 @@ html[data-theme="dark"] #logPage .dial-hint-text {
     </div>
     <div id="calGrid" class="cal-grid"></div>
     <button type="button" class="home-btn cal-close" id="closeDayPicker">Home</button>
+  </dialog>
+
+  <dialog id="quickTimeSheet" aria-labelledby="quickTimeTitle">
+    <h2 id="quickTimeTitle">Quick action</h2>
+    <input type="time" id="quickTimeValue" aria-label="Time">
+    <div class="chips" id="quickTimeChips">
+      <button type="button" class="chip" data-quick-ago="0">Now</button>
+      <button type="button" class="chip" data-quick-ago="15">15 min ago</button>
+      <button type="button" class="chip" data-quick-ago="60">1 hour ago</button>
+    </div>
+    <button type="button" class="text-btn" id="quickTimeDay">Change day</button>
+    <input type="date" id="quickTimeDate" aria-label="Day">
+    <p class="error" id="quickTimeError" role="alert"></p>
+    <div class="quick-time-actions">
+      <button type="button" class="btn" id="quickTimeLog">Log</button>
+      <button type="button" class="btn ghost" id="quickTimeCancel">Cancel</button>
+    </div>
   </dialog>
 
   <script>
@@ -8690,8 +8793,8 @@ function renderQuickButton() {
       class: 'quick-chip',
       type: 'button',
       text: button.name,
-      onClick: () => pressQuick(button)
     }));
+    bindQuickPress(chips[chips.length - 1], button);
   }
   host.replaceChildren(
     h('p', { class: 'also quick-label', text: 'Quick Actions' }),
@@ -8717,13 +8820,16 @@ function flash(text) {
   flashTimer = setTimeout(() => bubble.classList.remove('show'), 1300);
 }
 
-function pressQuick(button) {
-  const day = todayISO();
+function pressQuick(button, when) {
+  const at = typeof when === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)
+    ? when
+    : `${todayISO()}T${nowTime()}`;
+  const day = at.slice(0, 10);
   if (!Array.isArray(state.quickLogs)) state.quickLogs = [];
   state.quickLogs.push({
     id: uid(),
     day,
-    at: `${day}T${nowTime()}`,
+    at,
     name: button.name,
     kind: button.kind || 'mark',
     color: cleanColor(button.color || '#6e3b4a')
@@ -8732,6 +8838,99 @@ function pressQuick(button) {
   flash('Saved');
   persist();
   renderMain();
+}
+
+let quickPressTimer = 0;
+let quickPressOpened = false;
+let quickTimeButton = null;
+
+function bindQuickPress(chip, button) {
+  if (!chip) return;
+  let startX = 0;
+  let startY = 0;
+  const clearPress = () => {
+    clearTimeout(quickPressTimer);
+    quickPressTimer = 0;
+  };
+  chip.addEventListener('pointerdown', (event) => {
+    if (chip.disabled || (event.button && event.button !== 0)) return;
+    quickPressOpened = false;
+    startX = event.clientX;
+    startY = event.clientY;
+    clearPress();
+    quickPressTimer = setTimeout(() => {
+      quickPressTimer = 0;
+      quickPressOpened = true;
+      haptic();
+      openQuickTime(button);
+    }, 500);
+  });
+  chip.addEventListener('pointermove', (event) => {
+    if (!quickPressTimer) return;
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 12) clearPress();
+  });
+  chip.addEventListener('pointerup', clearPress);
+  chip.addEventListener('pointercancel', clearPress);
+  chip.addEventListener('touchmove', (event) => {
+    if (quickPressOpened && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  chip.addEventListener('contextmenu', (event) => event.preventDefault());
+  chip.addEventListener('click', (event) => {
+    if (quickPressOpened) {
+      event.preventDefault();
+      event.stopPropagation();
+      quickPressOpened = false;
+      return;
+    }
+    pressQuick(button);
+  });
+}
+
+function quickStamp(day, time) {
+  return `${day}T${time}`;
+}
+
+function setQuickTimeAgo(minutes) {
+  const when = new Date(Date.now() - minutes * 60000);
+  const day = isoDate(when);
+  const time = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+  $('quickTimeDate').value = day;
+  $('quickTimeValue').value = time;
+  $('quickTimeError').textContent = '';
+}
+
+function openQuickTime(button) {
+  const sheet = $('quickTimeSheet');
+  if (!sheet || !button) return;
+  quickTimeButton = button;
+  $('quickTimeTitle').textContent = button.name;
+  $('quickTimeDate').value = viewDate || todayISO();
+  $('quickTimeDate').max = todayISO();
+  $('quickTimeDate').min = addDays(todayISO(), -180);
+  $('quickTimeValue').value = nowTime();
+  $('quickTimeError').textContent = '';
+  if (!sheet.open) sheet.showModal();
+}
+
+function closeQuickTime() {
+  const sheet = $('quickTimeSheet');
+  quickTimeButton = null;
+  if (sheet && sheet.open) sheet.close();
+}
+
+function logQuickTime() {
+  const button = quickTimeButton;
+  const day = $('quickTimeDate').value;
+  const time = $('quickTimeValue').value;
+  const error = $('quickTimeError');
+  if (!button || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return;
+  const at = quickStamp(day, time);
+  if (stampOf(at) > Date.now()) {
+    error.textContent = "Time can't be in the future";
+    return;
+  }
+  closeQuickTime();
+  pressQuick(button, at);
 }
 
 function onQuick() {
@@ -11402,7 +11601,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 207;
+const APP_VERSION = 208;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -11931,6 +12130,30 @@ function bind() {
   $('closeDayPicker').addEventListener('click', () => $('dayPicker').close());
   $('dayPicker').addEventListener('click', (event) => {
     if (event.target === $('dayPicker')) $('dayPicker').close();
+  });
+  $('quickTimeLog').addEventListener('click', logQuickTime);
+  $('quickTimeCancel').addEventListener('click', closeQuickTime);
+  $('quickTimeDay').addEventListener('click', () => {
+    const input = $('quickTimeDate');
+    if (input.showPicker) {
+      try { input.showPicker(); return; } catch { /* fall through to the visible picker */ }
+    }
+    input.focus();
+    input.click();
+  });
+  $('quickTimeDate').addEventListener('change', () => { $('quickTimeError').textContent = ''; });
+  $('quickTimeValue').addEventListener('change', () => { $('quickTimeError').textContent = ''; });
+  $('quickTimeChips').addEventListener('click', (event) => {
+    const chip = event.target.closest('button[data-quick-ago]');
+    if (!chip) return;
+    setQuickTimeAgo(Number(chip.getAttribute('data-quick-ago')) || 0);
+  });
+  $('quickTimeSheet').addEventListener('click', (event) => {
+    if (event.target === $('quickTimeSheet')) closeQuickTime();
+  });
+  $('quickTimeSheet').addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeQuickTime();
   });
   document.addEventListener('dblclick', (event) => event.preventDefault());
   document.addEventListener('contextmenu', (event) => {
