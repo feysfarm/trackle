@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="210">
+  <meta name="trackle-build" content="211">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4280,6 +4280,52 @@ html[data-theme="dark"] #logPage .dial-hint-text {
 #logPage .day-block .backup {
   font-size: var(--home-hint-size);
   font-weight: var(--home-hint-weight);
+}
+
+/* Home top bar: one height, shared date/Summary padding, equal date-group gaps.
+   Older Home locks set Summary to 32px and the gear to 36px with !important, so these sizes use !important to win. */
+#logPage .log-bar {
+  --home-top-height: 44px;
+  --home-top-gap: 8px;
+  --home-top-pad-x: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--home-top-gap);
+  align-items: center;
+}
+
+#logPage .log-bar .date-nav {
+  justify-self: center;
+  gap: var(--home-top-gap);
+}
+
+#logPage .log-bar .cog-btn,
+#logPage .log-bar .icon-btn,
+#logPage .log-bar .log-date,
+#logPage .log-bar .overview-btn {
+  height: var(--home-top-height) !important;
+  min-height: var(--home-top-height) !important;
+  box-sizing: border-box;
+}
+
+#logPage .log-bar .cog-btn,
+#logPage .log-bar .icon-btn {
+  width: var(--home-top-height) !important;
+  min-width: var(--home-top-height);
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#logPage .log-bar .log-date,
+#logPage .log-bar .overview-btn {
+  padding: 0 var(--home-top-pad-x) !important;
+  line-height: calc(var(--home-top-height) - 2px) !important;
+}
+
+#logPage .log-bar .overview-btn {
+  margin-left: 0 !important;
 }
 
 </style>
@@ -9082,6 +9128,49 @@ function renderLogDate() {
   $('logDate').textContent = label;
   $('nextDay').disabled = viewDate >= today;
   $('prevDay').disabled = viewDate <= addDays(today, -180);
+  fitHomeTopBar();
+}
+
+function fitHomeTopBar() {
+  const page = $('logPage');
+  const bar = page && page.querySelector('.log-bar');
+  if (!bar || page.hidden) return;
+  const gapMin = 4;
+  const padMin = 8;
+  let gap = 8;
+  let pad = 16;
+  const apply = () => {
+    bar.style.setProperty('--home-top-gap', `${gap}px`);
+    bar.style.setProperty('--home-top-pad-x', `${pad}px`);
+  };
+  const tight = () => {
+    const gear = bar.querySelector('.cog-btn').getBoundingClientRect();
+    const prev = $('prevDay').getBoundingClientRect();
+    const date = $('logDate').getBoundingClientRect();
+    const next = $('nextDay').getBoundingClientRect();
+    const summary = bar.querySelector('.overview-btn').getBoundingClientRect();
+    const card = page.querySelector('.dial-grid');
+    const left = card ? card.getBoundingClientRect().left : 12;
+    const right = card ? card.getBoundingClientRect().right : window.innerWidth - 12;
+    const gaps = [
+      prev.left - gear.right,
+      date.left - prev.right,
+      next.left - date.right,
+      summary.left - next.right
+    ];
+    return summary.right > right + 0.5
+      || gear.left < left - 0.5
+      || gaps.some((value) => value < gap - 0.75);
+  };
+  apply();
+  while (tight() && gap > gapMin) {
+    gap -= 1;
+    apply();
+  }
+  while (tight() && pad > padMin) {
+    pad -= 1;
+    apply();
+  }
 }
 
 function entrySummary(entry) {
@@ -11675,7 +11764,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 210;
+const APP_VERSION = 211;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -12458,8 +12547,10 @@ function bind() {
   window.addEventListener('resize', () => {
     if (!userScrolled) pinned = false;
     syncLogScrollPad();
+    fitHomeTopBar();
     requestDraw();
   });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHomeTopBar());
   window.addEventListener('online', () => syncNow());
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pagehide', () => { flushSave(); leftApp(); });
