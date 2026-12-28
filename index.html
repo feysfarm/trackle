@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="214">
+  <meta name="trackle-build" content="215">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4390,6 +4390,35 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   opacity: 0.8;
 }
 
+/* Saved entry time: tap to change it; a clock marks a backdated entry. */
+#overviewPage .summary-breakdown .entry-time {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#overviewPage .summary-breakdown .backdated-icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
+#overviewPage .summary-breakdown .breakdown-row .entry-time {
+  align-self: center;
+}
+
 </style>
   <script>
     // Wake stuck PWAs: refresh SW and reload once when a new worker claims the page.
@@ -8538,6 +8567,7 @@ function renderDayBreakdown(note) {
   ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const blocks = [
+    editTimeHint(),
     h('p', { class: 'also', text: 'Day breakdown' }),
     h('p', { class: 'breakdown-count', text: [
       entries.length ? count(entries.length, 'check-in') : '',
@@ -8548,7 +8578,7 @@ function renderDayBreakdown(note) {
     if (item.entry) {
       blocks.push(h('div', { class: 'breakdown-row' }, [
         h('i', { class: 'breakdown-dot', style: 'background:#3f3860' }),
-        h('span', { class: 'when', text: clockLabel(item.entry.at) }),
+        entryTimeButton(item.entry, 'Check-in', viewDate),
         h('span', { class: 'what' }, [
           h('strong', { text: 'Check-in' }),
           h('span', { class: 'detail', text: entrySummary(item.entry) })
@@ -8573,7 +8603,7 @@ function renderDayBreakdown(note) {
         : '';
     blocks.push(h('div', { class: 'breakdown-row' }, [
       h('i', { class: 'breakdown-dot', style: `background:${mark.color || '#3f3860'}` }),
-      h('span', { class: 'when', text: clockLabel(mark.at) }),
+      entryTimeButton(mark, mark.name, mark.day, true),
       h('span', { class: 'what' }, [
         h('strong', { text: mark.name }),
         extra ? h('span', { class: 'detail', text: extra }) : null
@@ -8587,7 +8617,80 @@ function renderDayBreakdown(note) {
       })
     ]));
   });
-  note.replaceChildren(...blocks);
+  note.replaceChildren(...blocks.filter(Boolean));
+}
+
+function editTimeHint() {
+  return dismissibleGuide('editTime', 'Tap a time to change when it was saved.');
+}
+
+function isBackdated(item) {
+  return !!item.savedAt && item.savedAt !== item.at;
+}
+
+function clockIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('class', 'backdated-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM8 4.5V8l2.5 1.5');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.6');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.append(path);
+  return svg;
+}
+
+function entryTimeButton(item, name, day, quick) {
+  const label = clockLabel(item.at);
+  const backdated = isBackdated(item);
+  return h('button', {
+    class: 'when entry-time',
+    type: 'button',
+    'aria-label': `${label}${backdated ? ', backdated' : ''}. Change time`,
+    onClick: () => {
+      dismissGuide('editTime');
+      const hint = document.querySelector('[data-guide="editTime"]');
+      if (hint) hint.remove();
+      openQuickTime({ name, edit: { id: item.id, day, at: String(item.at).slice(0, 16), quick: !!quick } });
+    }
+  }, [label, backdated ? clockIcon() : null]);
+}
+
+function moveEntryTime(edit, at) {
+  if (at === edit.at) return;
+  const day = at.slice(0, 10);
+  const stamp = (item) => {
+    const original = item.savedAt || String(item.at).slice(0, 16);
+    item.at = at;
+    if (at !== original) item.savedAt = original;
+    else delete item.savedAt;
+  };
+  if (edit.quick) {
+    const logs = cleanQuickLogs(state.quickLogs);
+    const mark = logs.find((item) => item.id === edit.id);
+    if (!mark) return;
+    stamp(mark);
+    mark.day = day;
+    state.quickLogs = logs;
+  } else {
+    const list = state.entries[edit.day] || [];
+    const entry = list.find((item) => item.id === edit.id);
+    if (!entry) return;
+    stamp(entry);
+    if (day !== edit.day) {
+      state.entries[edit.day] = list.filter((item) => item.id !== edit.id);
+      if (!state.entries[edit.day].length) delete state.entries[edit.day];
+      if (!state.entries[day]) state.entries[day] = [];
+      state.entries[day].push(entry);
+    }
+    state.entries[day].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  }
+  persist();
+  renderMain();
 }
 
 function renderZoomDetail() {
@@ -8623,7 +8726,7 @@ function renderZoomDetail() {
     return;
   }
   note.hidden = false;
-  const blocks = [h('p', { class: 'also', text: zoom === 'day' ? 'Saved times' : 'Saved logs' })];
+  const blocks = [editTimeHint(), h('p', { class: 'also', text: zoom === 'day' ? 'Saved times' : 'Saved logs' })].filter(Boolean);
   for (const day of days) {
     const moments = dayEntries(day);
     if (!moments.length) continue;
@@ -8631,7 +8734,7 @@ function renderZoomDetail() {
     for (const entry of moments.slice().reverse()) {
       blocks.push(h('div', { class: 'moment' }, [
         h('div', { class: 'moment-open' }, [
-          h('span', { class: 'when', text: clockLabel(entry.at) }),
+          entryTimeButton(entry, 'Check-in', day),
           h('span', { class: 'detail', text: entrySummary(entry) })
         ]),
         h('button', {
@@ -8874,7 +8977,8 @@ function cleanQuickLogs(list) {
       at: String(item.at).slice(0, 16),
       name: name || 'Mark',
       kind,
-      color: cleanColor(item.color || '#6e3b4a')
+      color: cleanColor(item.color || '#6e3b4a'),
+      ...(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(item.savedAt || '') ? { savedAt: item.savedAt } : {})
     }];
   });
 }
@@ -8992,7 +9096,7 @@ function flash(text) {
   flashTimer = setTimeout(() => bubble.classList.remove('show'), 1300);
 }
 
-function pressQuick(button, when) {
+function pressQuick(button, when, savedAt) {
   const at = typeof when === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)
     ? when
     : `${todayISO()}T${nowTime()}`;
@@ -9004,7 +9108,8 @@ function pressQuick(button, when) {
     at,
     name: button.name,
     kind: button.kind || 'mark',
-    color: cleanColor(button.color || '#6e3b4a')
+    color: cleanColor(button.color || '#6e3b4a'),
+    ...(savedAt ? { savedAt } : {})
   });
   viewDate = day;
   flash('Saved');
@@ -9015,6 +9120,7 @@ function pressQuick(button, when) {
 let quickPressTimer = 0;
 let quickPressOpened = false;
 let quickTimeButton = null;
+let quickTimeOpenedAt = '';
 
 function bindQuickPress(chip, button) {
   if (!chip) return;
@@ -9076,11 +9182,13 @@ function openQuickTime(button) {
   if (!sheet || !button) return;
   quickTimeButton = button;
   $('quickTimeTitle').textContent = button.name;
-  $('quickTimeLog').textContent = button.entry ? 'Save' : 'Log';
-  $('quickTimeDate').value = viewDate || todayISO();
+  $('quickTimeLog').textContent = button.entry || button.edit ? 'Save' : 'Log';
+  $('quickTimeDate').value = button.edit ? button.edit.at.slice(0, 10) : (viewDate || todayISO());
   $('quickTimeDate').max = todayISO();
-  $('quickTimeDate').min = addDays(todayISO(), -180);
-  $('quickTimeValue').value = nowTime();
+  const oldest = addDays(todayISO(), -180);
+  $('quickTimeDate').min = button.edit && button.edit.day < oldest ? button.edit.day : oldest;
+  $('quickTimeValue').value = button.edit ? button.edit.at.slice(11, 16) : nowTime();
+  quickTimeOpenedAt = quickStamp(todayISO(), nowTime());
   $('quickTimeError').textContent = '';
   if (!sheet.open) sheet.showModal();
 }
@@ -9103,8 +9211,14 @@ function logQuickTime() {
     return;
   }
   closeQuickTime();
-  if (button.entry) saveEntry(at);
-  else pressQuick(button, at);
+  if (button.edit) {
+    moveEntryTime(button.edit, at);
+    return;
+  }
+  const now = quickStamp(todayISO(), nowTime());
+  const savedAt = at === now || at === quickTimeOpenedAt ? '' : now;
+  if (button.entry) saveEntry(at, savedAt);
+  else pressQuick(button, at, savedAt);
 }
 
 function bindSavePress(button) {
@@ -9408,7 +9522,7 @@ function loadEntry(entry) {
   renderLog();
 }
 
-function saveEntry(when) {
+function saveEntry(when, savedAt) {
   const ratings = {};
   for (const [id, value] of Object.entries(composer.ratings)) {
     const n = Number(value);
@@ -9432,7 +9546,7 @@ function saveEntry(when) {
     existing.ratings = ratings;
     existing.factors = factors;
   } else {
-    state.entries[viewDate].push({ id: savedId, at, ratings, factors });
+    state.entries[viewDate].push({ id: savedId, at, ratings, factors, ...(chosenAt && savedAt ? { savedAt } : {}) });
   }
   state.entries[viewDate].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   state.pending = null;
@@ -11820,7 +11934,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 214;
+const APP_VERSION = 215;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
