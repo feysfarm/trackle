@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="215">
+  <meta name="trackle-build" content="216">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2162,7 +2162,7 @@ p,
 }
 
 .home-btn, .settings-btn, .overview-btn, .icon-btn,
-.log-bar .log-date, .log-bar .cog-btn {
+.log-bar .log-date, .log-bar .cog-btn, #logPage .date-nav .log-date {
   background: #fff9ef !important;
   background-color: #fff9ef !important;
   color: #000000 !important;
@@ -2222,6 +2222,7 @@ p,
 #logPage .log-bar .overview-btn,
 #logPage .log-bar .icon-btn,
 #logPage .log-bar .log-date,
+#logPage .date-nav .log-date,
 #overviewPage .overview-top .home-btn,
 #overviewPage .overview-top .settings-btn,
 #overviewPage .overview-top .icon-btn,
@@ -2815,7 +2816,7 @@ p,
 
 /* Before: Today→QA 10px. After: 20px. */
 #logPage:has(#quickTop:not(:empty)) #quickTop {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 #logPage #quickTop .also.quick-label {
@@ -4196,6 +4197,10 @@ html[data-theme="dark"] #logPage .dial-hint-text {
 
 /* Home type scale: each size is defined once and used only on the Log screen. */
 #logPage {
+  --home-top-height: 36px;
+  --home-top-pad-x: 12px;
+  --home-top-gap: 8px;
+  --home-top-row-gap: 12px;
   --home-header-size: 17px;
   --home-date-size: 15px;
   --home-header-weight: 700;
@@ -4220,7 +4225,7 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   --home-hint-weight: 500;
 }
 
-#logPage .log-bar .log-date {
+#logPage .date-nav .log-date {
   font-size: var(--home-date-size);
   font-weight: var(--home-header-weight);
 }
@@ -4230,8 +4235,8 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   font-weight: var(--home-header-weight);
 }
 
-#logPage .log-bar #prevDay,
-#logPage .log-bar #nextDay {
+#logPage .date-nav #prevDay,
+#logPage .date-nav #nextDay {
   font-size: var(--home-arrow-size);
   font-weight: var(--home-arrow-weight);
   color: #000000;
@@ -4287,68 +4292,74 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   font-weight: var(--home-hint-weight);
 }
 
-/* Home top bar: gear and Summary on row 1, date group centered on row 2.
-   Older Home locks set fixed sizes and padding with !important, so these use !important to win. */
+/* Home top area: fixed gear/Summary row, date row scrolls with the content.
+   Older Home locks set sizes and padding with !important, so these use !important to win. */
 #logPage .log-bar {
-  --home-top-pad: 12px;
-  --home-top-gap: 8px;
-  --home-top-row-gap: 12px;
   flex: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--home-top-gap);
-  row-gap: var(--home-top-row-gap);
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-}
-
-#logPage .log-bar .cog-btn {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-}
-
-#logPage .log-bar .overview-btn {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  margin-left: 0 !important;
-}
-
-#logPage .log-bar .date-nav {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  justify-self: center;
   gap: var(--home-top-gap);
+  padding-bottom: 0 !important;
+}
+
+#logPage .log-scroll > .date-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--home-top-gap);
+  margin-top: var(--home-top-row-gap);
+}
+
+#logPage .log-scroll > .date-nav:has(+ #quickTop:empty) {
+  margin-bottom: 16px;
 }
 
 #logPage .log-bar .cog-btn,
-#logPage .log-bar .icon-btn,
-#logPage .log-bar .log-date,
-#logPage .log-bar .overview-btn {
+#logPage .log-bar .overview-btn,
+#logPage .date-nav .icon-btn,
+#logPage .date-nav .log-date {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto !important;
   min-width: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
-  padding: var(--home-top-pad) !important;
+  height: var(--home-top-height) !important;
+  min-height: var(--home-top-height) !important;
+  margin: 0 !important;
+  padding: 0 var(--home-top-pad-x) !important;
   line-height: 1 !important;
   box-sizing: border-box;
-  flex: none;
   white-space: nowrap;
 }
 
-/* Arrows: a 1em-wide strut makes the content box square around the 24px glyph,
-   and a 1px shift optically centers the glyph. */
-#logPage .log-bar #prevDay,
-#logPage .log-bar #nextDay {
-  flex-direction: column;
-  padding: calc(var(--home-top-pad) - 1px) var(--home-top-pad) calc(var(--home-top-pad) + 1px) !important;
+#logPage .log-bar .cog-btn,
+#logPage .date-nav .icon-btn {
+  width: var(--home-top-height) !important;
+  padding: 0 !important;
 }
 
-#logPage .log-bar #prevDay::before,
-#logPage .log-bar #nextDay::before {
+/* Optically centers the arrow glyph. */
+#logPage .date-nav #prevDay,
+#logPage .date-nav #nextDay {
+  padding-bottom: 2px !important;
+}
+
+#logPage .log-bar .cog-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Invisible hit area: 4px past each edge, so neighbors meet in the middle of the 8px gap. */
+#logPage .log-bar .cog-btn::after,
+#logPage .log-bar .overview-btn::after,
+#logPage .date-nav .icon-btn::after,
+#logPage .date-nav .log-date::after {
   content: "";
-  width: 1em;
-  height: 0;
+  position: absolute;
+  inset: -5px;
 }
 
 /* Home bottom bar: Save on the left, Reset on the right, equal tiles. */
@@ -4529,14 +4540,14 @@ html[data-theme="dark"] #logPage .dial-hint-text {
               <path fill="currentColor" d="M19.4 13.4a7.8 7.8 0 0 0 .1-1.4 7.8 7.8 0 0 0-.1-1.4l2-1.5-2-3.5-2.4.9a7.4 7.4 0 0 0-2.5-1.4L14.1 2h-4.2l-.4 2.6a7.4 7.4 0 0 0-2.5 1.4l-2.4-.9-2 3.5 2 1.5a7.8 7.8 0 0 0-.1 1.4 7.8 7.8 0 0 0 .1 1.4l-2 1.5 2 3.5 2.4-.9a7.4 7.4 0 0 0 2.5 1.4l.4 2.6h4.2l.4-2.6a7.4 7.4 0 0 0 2.5-1.4l2.4.9 2-3.5-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
             </svg>
           </button>
-          <div class="date-nav">
-            <button type="button" class="icon-btn" id="prevDay" aria-label="Previous day">‹</button>
-            <button type="button" class="log-date" id="logDate">Today</button>
-            <button type="button" class="icon-btn" id="nextDay" aria-label="Next day">›</button>
-          </div>
           <button type="button" class="overview-btn" id="openOverview">Summary</button>
         </header>
         <div class="log-scroll" id="logScroll">
+        <div class="date-nav">
+          <button type="button" class="icon-btn" id="prevDay" aria-label="Previous day">‹</button>
+          <button type="button" class="log-date" id="logDate">Today</button>
+          <button type="button" class="icon-btn" id="nextDay" aria-label="Next day">›</button>
+        </div>
         <div id="quickTop" class="quick-row"></div>
         <div class="day-block">
           <h1 id="dayTitle">Today</h1>
@@ -11934,7 +11945,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 215;
+const APP_VERSION = 216;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
