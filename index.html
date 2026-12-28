@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="213">
+  <meta name="trackle-build" content="214">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4349,6 +4349,45 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   content: "";
   width: 1em;
   height: 0;
+}
+
+/* Home bottom bar: Save on the left, Reset on the right, equal tiles. */
+#logPage .save-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+#logPage .save-dock .btn {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+}
+
+#logPage .save-dock .save-hold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+  white-space: nowrap;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+#logPage .save-dock .save-hold.holding {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+}
+
+#logPage .save-dock .save-hint {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.8;
 }
 
 </style>
@@ -9037,6 +9076,7 @@ function openQuickTime(button) {
   if (!sheet || !button) return;
   quickTimeButton = button;
   $('quickTimeTitle').textContent = button.name;
+  $('quickTimeLog').textContent = button.entry ? 'Save' : 'Log';
   $('quickTimeDate').value = viewDate || todayISO();
   $('quickTimeDate').max = todayISO();
   $('quickTimeDate').min = addDays(todayISO(), -180);
@@ -9063,7 +9103,65 @@ function logQuickTime() {
     return;
   }
   closeQuickTime();
-  pressQuick(button, at);
+  if (button.entry) saveEntry(at);
+  else pressQuick(button, at);
+}
+
+function bindSavePress(button) {
+  let timer = 0;
+  let startX = 0;
+  let startY = 0;
+  let held = false;
+  let opened = false;
+  const release = () => {
+    clearTimeout(timer);
+    held = false;
+    button.classList.remove('holding');
+    window.removeEventListener('pointerup', release, true);
+    window.removeEventListener('pointercancel', release, true);
+    window.removeEventListener('pointermove', move, true);
+  };
+  const move = (event) => {
+    if (held && Math.hypot(event.clientX - startX, event.clientY - startY) > 12) release();
+  };
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    release();
+    opened = false;
+    held = true;
+    startX = event.clientX;
+    startY = event.clientY;
+    button.classList.add('holding');
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+    window.addEventListener('pointermove', move, true);
+    timer = setTimeout(() => {
+      release();
+      if (!button.isConnected) return;
+      opened = true;
+      haptic();
+      openQuickTime({ name: 'Save entry', entry: true });
+      const settle = () => {
+        window.removeEventListener('pointerup', settle, true);
+        window.removeEventListener('pointercancel', settle, true);
+        setTimeout(() => { opened = false; }, 400);
+      };
+      window.addEventListener('pointerup', settle, true);
+      window.addEventListener('pointercancel', settle, true);
+    }, 500);
+  });
+  button.addEventListener('touchend', (event) => {
+    if (opened && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+  button.addEventListener('click', (event) => {
+    if (opened && event.detail !== 0) {
+      opened = false;
+      event.preventDefault();
+      return;
+    }
+    saveEntry();
+  });
 }
 
 function onQuick() {
@@ -9310,7 +9408,7 @@ function loadEntry(entry) {
   renderLog();
 }
 
-function saveEntry() {
+function saveEntry(when) {
   const ratings = {};
   for (const [id, value] of Object.entries(composer.ratings)) {
     const n = Number(value);
@@ -9322,8 +9420,10 @@ function saveEntry() {
     renderLog();
     return;
   }
+  const chosenAt = typeof when === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? when : '';
+  if (chosenAt) viewDate = chosenAt.slice(0, 10);
   const time = composer.timeChosen && /^\d{2}:\d{2}$/.test(composer.time) ? composer.time : nowTime();
-  const at = `${viewDate}T${time}`;
+  const at = chosenAt || `${viewDate}T${time}`;
   if (!state.entries[viewDate]) state.entries[viewDate] = [];
   const existing = composer.id && state.entries[viewDate].find((entry) => entry.id === composer.id);
   const savedId = existing ? existing.id : (composer.id || uid());
@@ -9557,39 +9657,21 @@ function renderLog() {
     h('p', { class: 'error', role: 'alert', text: logError })
   );
   wrap.replaceChildren(...nodes.filter(Boolean));
-  const chosen = !!(composer.timeChosen && /^\d{2}:\d{2}$/.test(composer.time));
-  const time = h('input', {
-    type: 'time',
-    value: chosen ? composer.time : '',
-    'aria-label': 'Choose a time. Save uses the current time unless you set one.'
-  });
-  time.addEventListener('change', () => {
-    composer.timeChosen = /^\d{2}:\d{2}$/.test(time.value);
-    composer.time = composer.timeChosen ? time.value : '';
-    stashPending();
-    renderLog();
-  });
   if (dock) {
-    const reset = chosen ? h('button', {
-      class: 'text-btn',
-      type: 'button',
-      text: 'Now',
-      onClick: () => {
-        composer.timeChosen = false;
-        composer.time = '';
-        stashPending();
-        renderLog();
-      }
-    }) : null;
+    const save = h('button', {
+      class: 'btn save-hold',
+      type: 'button'
+    }, [
+      h('span', { class: 'save-label', text: composer.id ? 'Update' : 'Save' }),
+      h('span', { class: 'save-hint', text: 'Hold to set time' })
+    ]);
+    bindSavePress(save);
     dock.replaceChildren(
-      ...[reset, h('label', { class: chosen ? 'time-choice chosen' : 'time-choice' }, [
-        h('span', { class: 'now-label', text: 'Now' }),
-        time
-      ])].filter(Boolean),
+      save,
       h('button', {
         class: 'btn ghost',
         type: 'button',
-        text: 'Clear',
+        text: 'Reset',
         onClick: () => {
           state.pending = null;
           composer = emptyComposer();
@@ -9597,12 +9679,6 @@ function renderLog() {
           persist();
           renderLog();
         }
-      }),
-      h('button', {
-        class: 'btn',
-        type: 'button',
-        text: composer.id ? 'Update' : 'Save',
-        onClick: saveEntry
       })
     );
   }
@@ -11744,7 +11820,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 213;
+const APP_VERSION = 214;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
@@ -11897,7 +11973,7 @@ function goHome() {
 
 const TOUR = [
   ['A blank log', 'Nothing is filled in. Negative emotions start with Depressed, positive emotions with Happy, and physical sensation with Tired. Add the next feeling at the bottom of that category.'],
-  ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Clear puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
+  ['Saving', 'Drag anywhere on a feeling. The number is how strong it is. Reset puts it back. Save uses the current time and says when it was saved. The chart keeps the record, so the log itself stays short.'],
   ['Sections', 'Period is a small button. Sleep, activity, and diet can be turned on in Settings under Influences, and each one lets you add its own shortcuts. Sleep uses Fell asleep, Woke up, and Crash. Summary then shows how long you slept and how soon the crash came.'],
   ['Moving around', 'Swipe from the top or the side edges. Right to left from the log opens Summary, and left to right opens Settings. In Summary, swipe left to right from the top or the left edge to go back, tap Day, Week, Month, Year, or Sleep, and scroll the graph sideways to see all of it. Swiping between the Settings sections works the same way as before. A drag in the center stays on the feeling.']
 ];
@@ -12291,8 +12367,14 @@ function bind() {
     if (!chip) return;
     setQuickTimeAgo(Number(chip.getAttribute('data-quick-ago')) || 0);
   });
+  let sheetPressOutside = false;
+  $('quickTimeSheet').addEventListener('pointerdown', (event) => {
+    sheetPressOutside = event.target === $('quickTimeSheet');
+  });
   $('quickTimeSheet').addEventListener('click', (event) => {
-    if (event.target === $('quickTimeSheet')) closeQuickTime();
+    const outside = sheetPressOutside && event.target === $('quickTimeSheet');
+    sheetPressOutside = false;
+    if (outside) closeQuickTime();
   });
   $('quickTimeSheet').addEventListener('cancel', (event) => {
     event.preventDefault();
@@ -12343,7 +12425,7 @@ function bind() {
     const button = event.target.closest && event.target.closest('button, .chip');
     if (!button || button.disabled || !event.isTrusted) return;
     const label = (button.textContent || '').trim();
-    const strong = button.closest('.quick-row') || label === 'Save' || label === 'Update';
+    const strong = button.closest('.quick-row') || button.classList.contains('save-hold') || label === 'Save' || label === 'Update';
     haptic(strong ? 'strong' : undefined);
   }, true);
   $('zoomYear').addEventListener('click', () => setZoom('year'));
