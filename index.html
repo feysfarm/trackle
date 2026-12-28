@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="219">
+  <meta name="trackle-build" content="220">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2060,7 +2060,7 @@ p,
 @keyframes boot-help-in { to { opacity: 1; } }
 
 .quick-chip.period-on {
-  background: #ce766c;
+  background: var(--salmon);
   color: var(--text-on-salmon);
   border-color: var(--border-color);
 }
@@ -2567,11 +2567,10 @@ p,
   height: auto;
 }
 
-/* Period quick = Mood chip swatch (#ce766c); black type + black border; same size */
-#logPage .quick-chip.period-chip,
+/* Period quick while a period runs: salmon tile. Otherwise it matches the other quick chips. */
 #logPage .quick-chip.period-on {
-  background: #ce766c !important;
-  background-color: #ce766c !important;
+  background: var(--salmon) !important;
+  background-color: var(--salmon) !important;
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
@@ -3511,11 +3510,10 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   border-color: var(--border-color) !important;
 }
 
-/* Period quick: Mood swatch #ce766c + black type + black border (same size as other quick chips) */
-#logPage .quick-chip.period-chip,
+/* Period quick while a period runs: salmon tile, same size as the other quick chips. */
 #logPage .quick-chip.period-chip.period-on {
-  background: #ce766c !important;
-  background-color: #ce766c !important;
+  background: var(--salmon) !important;
+  background-color: var(--salmon) !important;
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
@@ -3784,7 +3782,6 @@ html[data-theme="dark"] #settings .sheet-head .home-btn {
 
 html[data-theme="dark"] #settings .chip.on,
 html[data-theme="dark"] #settings .settings-tabs .chip.on,
-html[data-theme="dark"] #logPage .quick-chip.period-chip,
 html[data-theme="dark"] #logPage .quick-chip.period-chip.period-on {
   background: #d48880 !important;
   background-color: #d48880 !important;
@@ -5768,9 +5765,8 @@ function growOpenPeriods() {
   return changed;
 }
 
-function periodChipLabel() {
+function periodChipLabel(running = ongoingPeriod()) {
   const today = todayISO();
-  const running = ongoingPeriod();
   if (running) return `Period started · day ${diffDays(running.start, today) + 1}`;
   const next = nextStart();
   if (!next) return 'Period';
@@ -9096,10 +9092,12 @@ function renderQuickButton() {
   if (!host) return;
   const chips = [];
   if (trackPeriod()) {
+    // One reading of the running period drives both the label and the salmon style.
+    const running = ongoingPeriod();
     chips.push(h('button', {
-      class: ongoingPeriod() ? 'quick-chip period-chip period-on' : 'quick-chip period-chip',
+      class: running ? 'quick-chip period-chip period-on' : 'quick-chip period-chip',
       type: 'button',
-      text: periodChipLabel(),
+      text: periodChipLabel(running),
       onClick: onPeriod
     }));
   }
@@ -11973,7 +11971,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 219;
+const APP_VERSION = 220;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
