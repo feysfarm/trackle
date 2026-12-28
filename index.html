@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="218">
+  <meta name="trackle-build" content="219">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -98,7 +98,7 @@ img, canvas, a {
   font-size: 13px;
   line-height: 1.35;
 }
-:where(html:not([data-theme="dark"])) .install-hint { border: 1px solid var(--border-color); color: var(--text-on-cream); }
+.install-hint { border: 1px solid var(--border-color); color: var(--text-on-cream); }
 
 .install-hint button {
   margin-top: 6px;
@@ -108,7 +108,6 @@ img, canvas, a {
   font-weight: 600;
   padding: 4px 0;
 }
-:where(html[data-theme="dark"]) .install-hint button { color: var(--soft); }
 
 body {
   margin: 0;
@@ -122,14 +121,13 @@ body {
   display: flex;
   justify-content: center;
 }
-:where(html[data-theme="dark"]) body { color: var(--ink); }
 
 button, input, select { font-family: inherit; color: inherit; }
 
-:where(html:not([data-theme="dark"])) input::placeholder,
-:where(html:not([data-theme="dark"])) textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--text-on-cream);
-  opacity: 1;
+  opacity: 0.5;
 }
 
 button { cursor: pointer; }
@@ -140,7 +138,6 @@ select:focus-visible {
   outline: 2px solid var(--border-color);
   outline-offset: 2px;
 }
-:where(html[data-theme="dark"]) button:focus-visible, :where(html[data-theme="dark"]) input:focus-visible, :where(html[data-theme="dark"]) select:focus-visible { outline: 2px solid var(--ink); }
 
 .shell {
   width: min(480px, 100%);
@@ -180,7 +177,6 @@ select:focus-visible {
   text-transform: uppercase;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) .steps { color: var(--soft); }
 
 #booting {
   padding: calc(28px + env(safe-area-inset-top)) 20px 0;
@@ -191,7 +187,6 @@ select:focus-visible {
   color: inherit;
   font-size: 16px;
 }
-:where(html[data-theme="dark"]) .lede { color: var(--soft); }
 
 .field {
   display: flex;
@@ -201,7 +196,6 @@ select:focus-visible {
   font-size: 13px;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .field { color: var(--soft); }
 
 input[type="date"],
 input[type="number"],
@@ -216,8 +210,7 @@ input[type="time"] {
   padding: 0 12px;
   font-size: 16px;
 }
-:where(html[data-theme="dark"]) input[type="date"], :where(html[data-theme="dark"]) input[type="number"], :where(html[data-theme="dark"]) input[type="text"], :where(html[data-theme="dark"]) input[type="password"], :where(html[data-theme="dark"]) input[type="time"] { border: 1px solid var(--line); }
-:where(html:not([data-theme="dark"])) input[type="date"], :where(html:not([data-theme="dark"])) input[type="number"], :where(html:not([data-theme="dark"])) input[type="text"], :where(html:not([data-theme="dark"])) input[type="password"], :where(html:not([data-theme="dark"])) input[type="time"] { color: var(--text-on-cream); }
+input[type="date"], input[type="number"], input[type="text"], input[type="password"], input[type="time"] { color: var(--text-on-cream); }
 
 .draft input[type="color"],
 .setting-row input[type="color"] {
@@ -245,13 +238,11 @@ textarea {
   word-break: break-all;
   line-height: 1.4;
 }
-:where(html[data-theme="dark"]) textarea { border: 1px solid var(--line); }
-:where(html:not([data-theme="dark"])) textarea { color: var(--text-on-cream); }
+textarea { color: var(--text-on-cream); }
 
 .hint, .phase-note, .scale-hint, .backup, .cycle-line, .nudge {
   color: inherit;
 }
-:where(html[data-theme="dark"]) .hint, :where(html[data-theme="dark"]) .phase-note, :where(html[data-theme="dark"]) .scale-hint, :where(html[data-theme="dark"]) .backup, :where(html[data-theme="dark"]) .cycle-line, :where(html[data-theme="dark"]) .nudge { color: var(--soft); }
 
 .hint, .phase-note, .scale-hint {
   margin: 0 0 16px;
@@ -264,7 +255,6 @@ textarea {
   color: inherit;
   font-size: 14px;
 }
-:where(html[data-theme="dark"]) .error { color: var(--danger); }
 
 .error:empty { display: none; }
 
@@ -286,21 +276,18 @@ textarea {
   font-size: 16px;
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .btn { color: var(--ink); }
 
 .btn.secondary {
   background: transparent;
   color: var(--text-on-cream);
   border: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .btn.secondary { color: var(--ink); border: 1px solid var(--line); }
 
 .btn.ghost {
   background: transparent;
   color: var(--text-on-cream);
   height: 44px;
 }
-:where(html[data-theme="dark"]) .btn.ghost { color: var(--soft); }
 
 .btn:disabled { opacity: 0.6; }
 
@@ -326,7 +313,6 @@ textarea {
   border-radius: 12px;
   background: var(--paper-2);
 }
-:where(html[data-theme="dark"]) .add-row input[type="color"] { border: 1px solid var(--line); }
 
 .chips {
   display: flex;
@@ -356,14 +342,12 @@ textarea {
   padding: 8px 12px;
   font-size: 14px;
 }
-:where(html[data-theme="dark"]) .chip { border: 1px solid var(--line); }
 
 .chip.on {
   background: var(--fill);
   color: var(--text-on-salmon);
   border-color: var(--border-color);
 }
-:where(html[data-theme="dark"]) .chip.on { color: var(--ink); border-color: var(--fill); }
 
 .draft, .emotion-row, .setting-row {
   display: flex;
@@ -417,7 +401,6 @@ textarea {
   text-transform: uppercase;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .kicker { color: var(--soft); }
 
 #dayTitle, #daySub { display: none; }
 
@@ -484,7 +467,6 @@ textarea {
   font-size: 15px;
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .overview-btn { color: var(--ink); }
 
 .day-block {
   padding: 0 20px;
@@ -499,7 +481,6 @@ textarea {
 }
 
 .sub { margin: 4px 0 0; color: inherit; }
-:where(html[data-theme="dark"]) .sub { color: var(--soft); }
 
 .period-slot {
   display: flex;
@@ -538,7 +519,6 @@ textarea {
   font-size: 14px;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .line-detail { color: var(--soft); }
 
 .line-detail .name { font-weight: 600; }
 .line-detail .text-btn { margin-left: auto; padding: 0; }
@@ -562,8 +542,7 @@ textarea {
   color: var(--text-on-cream);
   font-size: 14.5px;
 }
-:where(html[data-theme="dark"]) .alert { color: #8a4d62; }
-:where(html:not([data-theme="dark"])) .alert { border: 1px solid var(--border-color); }
+.alert { border: 1px solid var(--border-color); }
 
 .alert .mini {
   margin-top: 8px;
@@ -574,7 +553,6 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-:where(html[data-theme="dark"]) .alert .mini { color: #8a4d62; }
 
 .get-copy {
   margin: 0 20px 8px;
@@ -582,7 +560,7 @@ textarea {
   border-radius: 16px;
   background: #efe8f8;
 }
-:where(html:not([data-theme="dark"])) .get-copy { border: 1px solid var(--border-color); color: var(--text-on-cream); }
+.get-copy { border: 1px solid var(--border-color); color: var(--text-on-cream); }
 
 .get-copy p {
   margin: 0 0 10px;
@@ -624,7 +602,6 @@ textarea {
   font-size: 13px;
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .quick-chip { color: var(--ink); }
 
 .period-note {
   margin: 6px 0 0;
@@ -632,7 +609,6 @@ textarea {
   font-size: 12px;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) .period-note { color: var(--soft); }
 
 .period-note:empty { display: none; }
 
@@ -644,8 +620,7 @@ textarea {
   font-size: 14px;
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .period-btn { color: var(--ink); }
-:where(html:not([data-theme="dark"])) .period-btn { border: 1px solid var(--border-color); }
+.period-btn { border: 1px solid var(--border-color); }
 
 .band-row {
   display: flex;
@@ -654,7 +629,6 @@ textarea {
   padding: 10px 0;
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .band-row { border-top: 1px solid var(--line); }
 
 .saved-list {
   display: flex;
@@ -671,7 +645,6 @@ textarea {
   border-radius: 16px;
   background: var(--paper);
 }
-:where(html[data-theme="dark"]) .saved-card { border: 1px solid var(--line); }
 
 .saved-card .chips { margin: 0; }
 .saved-card .field { margin: 0; }
@@ -685,14 +658,12 @@ textarea {
 .band-row .copy { flex: 1; min-width: 0; }
 .band-row .name { font-weight: 600; }
 .band-row p { margin: 2px 0 0; color: inherit; font-size: 13px; }
-:where(html[data-theme="dark"]) .band-row p { color: var(--soft); }
 
 .period-btn.quiet {
   background: transparent;
   color: var(--text-on-cream);
   border: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .period-btn.quiet { color: var(--ink); border: 1px solid var(--line); }
 
 .nudge, .cycle-line {
   margin: 6px 20px 0;
@@ -728,10 +699,8 @@ textarea {
   line-height: 1;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .icon-btn { color: var(--ink); }
 
 .icon-btn:disabled { color: var(--text-on-cream); }
-:where(html[data-theme="dark"]) .icon-btn:disabled { color: #c9c0dc; }
 
 .scale-hint {
   margin: 0 20px 4px;
@@ -753,7 +722,6 @@ textarea {
   text-transform: uppercase;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) .also { color: var(--soft); }
 
 .save-bar {
   flex: none;
@@ -778,7 +746,6 @@ textarea {
   padding: 8px 0;
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .moment { border-top: 1px solid var(--line); }
 
 .moment-open {
   appearance: none;
@@ -799,7 +766,6 @@ textarea {
   color: var(--text-on-cream);
   font-size: 14px;
 }
-:where(html[data-theme="dark"]) .moment-open .detail { color: var(--soft); }
 
 .emotion-row { padding: 7px 0; }
 
@@ -825,8 +791,7 @@ textarea {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-:where(html[data-theme="dark"]) .emotion-row select { border: 1px solid var(--line); }
-:where(html:not([data-theme="dark"])) .emotion-row select { color: var(--text-on-cream); }
+.emotion-row select { color: var(--text-on-cream); }
 
 .page {
   flex: 1;
@@ -880,14 +845,12 @@ textarea {
   font-weight: 600;
   padding: 0 4px;
 }
-:where(html[data-theme="dark"]) .range-tabs button { border: 1px solid var(--line); }
 
 .range-tabs button.on {
   background: var(--fill);
   color: var(--text-on-cream);
   border-color: var(--border-color);
 }
-:where(html[data-theme="dark"]) .range-tabs button.on { color: var(--ink); border-color: var(--fill); }
 
 .save-dock {
   flex: none;
@@ -898,7 +861,6 @@ textarea {
   background: var(--paper);
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .save-dock { border-top: 1px solid var(--line); }
 
 .save-dock .btn { flex: 1; }
 
@@ -933,7 +895,6 @@ textarea {
   padding: 12px 0 8px;
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .scale-row { border-top: 1px solid var(--line); }
 
 .scale-top {
   display: flex;
@@ -1010,7 +971,6 @@ input[type="range"].scale::-moz-range-thumb {
   color: inherit;
   text-align: center;
 }
-:where(html[data-theme="dark"]) .ticks { color: var(--soft); }
 
 #overviewPage .summary-chart-block .chart-section {
   height: auto;
@@ -1055,7 +1015,6 @@ input[type="range"].scale::-moz-range-thumb {
   flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
 }
-:where(html[data-theme="dark"]) .chart-section { border-top: 1px solid var(--line); }
 
 .phase-key { display: none; }
 
@@ -1107,14 +1066,12 @@ input[type="range"].scale::-moz-range-thumb {
   font-size: 12px;
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .zoom button { border: 1px solid var(--line); }
 
 .zoom button.on {
   background: var(--fill);
   color: var(--text-on-cream);
   border-color: var(--border-color);
 }
-:where(html[data-theme="dark"]) .zoom button.on { color: var(--ink); border-color: var(--fill); }
 
 .phase-key i {
   display: inline-block;
@@ -1230,7 +1187,6 @@ dialog.day-picker[open] {
   color: var(--text-on-teal);
   padding: 6px 0;
 }
-:where(html[data-theme="dark"]) .cal-dow { color: var(--soft); }
 
 .cal-day {
   appearance: none;
@@ -1246,22 +1202,19 @@ dialog.day-picker[open] {
   background: var(--fill);
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .cal-day.on { color: var(--ink); }
-:where(html:not([data-theme="dark"])) .cal-day.on { border: 1px solid var(--border-color); }
+.cal-day.on { border: 1px solid var(--border-color); }
 
 .cal-day.today:not(.on) {
   box-shadow: inset 0 0 0 1px var(--border-color);
 }
-:where(html[data-theme="dark"]) .cal-day.today:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 .cal-day.logged:not(.on) {
   background: #efe6fa;
 }
-:where(html:not([data-theme="dark"])) .cal-day.logged:not(.on) { color: var(--text-on-cream); border: 1px solid var(--border-color); }
+.cal-day.logged:not(.on) { color: var(--text-on-cream); border: 1px solid var(--border-color); }
 
 .cal-day:disabled { color: var(--text-on-teal); }
-:where(html[data-theme="dark"]) .cal-day:disabled { color: #c9c0dc; }
-:where(html:not([data-theme="dark"])) .cal-day:disabled { opacity: 0.5; }
+.cal-day:disabled { opacity: 0.5; }
 
 .cal-empty { height: 40px; }
 
@@ -1289,7 +1242,6 @@ dialog[open] {
   color: var(--text-on-teal);
   touch-action: pan-y;
 }
-:where(html[data-theme="dark"]) dialog[open] { color: var(--ink); }
 
 dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
 
@@ -1325,7 +1277,6 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   font-weight: 600;
   flex: none;
 }
-:where(html[data-theme="dark"]) .home-btn, :where(html[data-theme="dark"]) .settings-btn { color: var(--ink); }
 
 .sheet-home { margin-top: 22px; }
 
@@ -1337,8 +1288,7 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   color: var(--text-on-cream);
   font-weight: 600;
 }
-:where(html[data-theme="dark"]) .saved-flash { color: var(--ink); }
-:where(html:not([data-theme="dark"])) .saved-flash { border: 1px solid var(--border-color); }
+.saved-flash { border: 1px solid var(--border-color); }
 
 .saved-flash:empty { display: none; }
 
@@ -1357,8 +1307,7 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   background: linear-gradient(90deg, var(--c) var(--p), var(--paper-2) var(--p));
   touch-action: none;
 }
-:where(html[data-theme="dark"]) .mood-bubble { color: var(--ink); }
-:where(html:not([data-theme="dark"])) .mood-bubble { border: 1px solid var(--border-color); }
+.mood-bubble { border: 1px solid var(--border-color); }
 
 .group-toggle {
   appearance: none;
@@ -1373,7 +1322,6 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   text-transform: uppercase;
   padding: 12px 0 4px;
 }
-:where(html[data-theme="dark"]) .group-toggle { color: var(--soft); }
 
 .sleep-row {
   display: flex;
@@ -1382,7 +1330,6 @@ dialog::backdrop { background: rgba(36, 28, 23, 0.4); }
   padding: 10px 0;
   border-bottom: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .sleep-row { border-bottom: 1px solid var(--line); }
 
 html[data-theme="dark"] {
   --paper: #121f24;
@@ -1400,11 +1347,13 @@ html[data-theme="dark"] {
   --cream: #1c2e34;
   --mustard: #c4a45a;
   --espresso: #e8e2d6;
-  /* Night theme keeps its earlier colors until it gets its own pass. */
   --text-on-salmon: #000000;
-  --text-on-teal: #fff9ef;
-  --text-on-cream: #000000;
-  --border-color: #000000;
+  --text-on-teal: var(--text-on-night);
+  --text-on-cream: var(--text-on-night);
+  --border-color: #e8e2d6;
+  /* Night tiles that still have a light fill keep black text. */
+  --text-on-light: #000000;
+  --text-on-night: #e8e2d6;
   color-scheme: dark;
 }
 
@@ -1412,7 +1361,6 @@ html[data-theme="dark"] body {
   background: #121f24;
   background-color: #121f24;
   background-image: none;
-  color: #e8e2d6;
 }
 
 html[data-theme="dark"] .shell,
@@ -1457,7 +1405,6 @@ html[data-theme="dark"] #sleepPage .overview-top {
   font-size: 12px;
   line-height: 1.2;
 }
-:where(html[data-theme="dark"]) .event-preview .when { color: var(--soft); }
 
 #overviewPage .chart-frame {
   min-height: 220px;
@@ -1497,13 +1444,11 @@ html[data-theme="dark"] #sleepPage .overview-top {
   font-size: 12px;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .mood-card .mood-range { color: var(--soft); }
 
 .mood-empty {
   margin: 24px 20px;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .mood-empty { color: var(--soft); }
 
 .zoom-detail {
   margin: 0;
@@ -1554,7 +1499,6 @@ html[data-theme="dark"] #sleepPage .overview-top {
   line-height: 1;
   cursor: pointer;
 }
-:where(html[data-theme="dark"]) .group-move { border: 1.5px solid #000000; }
 
 .group-move:disabled {
   opacity: 0.35;
@@ -1586,7 +1530,6 @@ h2.group-title, h3.group-title {
     radial-gradient(circle, currentColor 1.4px, transparent 1.6px) left 8px top 12px / 8px 8px repeat-y,
     radial-gradient(circle, currentColor 1.4px, transparent 1.6px) left 18px top 12px / 8px 8px repeat-y;
 }
-:where(html[data-theme="dark"]) .grip { color: #b7aed0; }
 
 .feel-source { opacity: 0.35; }
 
@@ -1604,7 +1547,6 @@ h2.group-title, h3.group-title {
 .feel-drop {
   box-shadow: inset 0 2px 0 var(--border-color);
 }
-:where(html[data-theme="dark"]) .feel-drop { box-shadow: inset 0 2px 0 var(--ink); }
 
 .feel-group.feel-drop {
   background: rgba(36, 28, 23, 0.04);
@@ -1616,7 +1558,6 @@ h2.group-title, h3.group-title {
   color: inherit;
   font-size: 13px;
 }
-:where(html[data-theme="dark"]) .feel-empty { color: var(--soft); }
 
 .period-dates {
   display: grid;
@@ -1636,7 +1577,6 @@ h2.group-title, h3.group-title {
   font-size: 12px;
   color: inherit;
 }
-:where(html[data-theme="dark"]) .period-dates label { color: var(--soft); }
 
 .period-dates input[type="date"] {
   width: 100%;
@@ -1652,7 +1592,6 @@ h2.group-title, h3.group-title {
 }
 
 .sheet-body p { margin: 0 0 10px; color: inherit; font-size: 14px; }
-:where(html[data-theme="dark"]) .sheet-body p { color: var(--soft); }
 
 .link-danger, .link-quiet {
   font-weight: 600;
@@ -1670,9 +1609,7 @@ h2.group-title, h3.group-title {
   padding: 6px 10px;
   font-weight: 700;
 }
-:where(html[data-theme="dark"]) .link-danger { border: 1.5px solid #000000; }
 .link-quiet { color: inherit; }
-:where(html[data-theme="dark"]) .link-quiet { color: var(--soft); }
 .link-quiet:disabled, .link-danger:disabled { opacity: 0.35; }
 
 .mini-note { font-size: 13px; }
@@ -1710,8 +1647,7 @@ h2.group-title, h3.group-title {
   background: var(--paper-2);
   overflow: hidden;
 }
-:where(html[data-theme="dark"]) .opt-card { border: 1px solid var(--line); }
-:where(html:not([data-theme="dark"])) .opt-card { color: var(--text-on-cream); }
+.opt-card { color: var(--text-on-cream); }
 
 .opt-head {
   appearance: none;
@@ -1728,7 +1664,6 @@ h2.group-title, h3.group-title {
   text-align: left;
   font: inherit;
 }
-:where(html[data-theme="dark"]) .opt-head { color: var(--ink); }
 
 .opt-title {
   font-size: 17px;
@@ -1739,13 +1674,11 @@ h2.group-title, h3.group-title {
   color: var(--text-on-cream);
   font-size: 18px;
 }
-:where(html[data-theme="dark"]) .opt-chev { color: var(--soft); }
 
 .opt-body {
   padding: 0 14px 14px;
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .opt-body { border-top: 1px solid var(--line); }
 
 .opt-body > :first-child { margin-top: 12px; }
 
@@ -1759,7 +1692,6 @@ h2.group-title, h3.group-title {
   color: var(--text-on-cream);
   font-size: 13px;
 }
-:where(html[data-theme="dark"]) .breakdown-count { color: var(--soft); }
 
 .breakdown-row {
   display: flex;
@@ -1769,7 +1701,6 @@ h2.group-title, h3.group-title {
   border-top: 1px solid var(--border-color);
   font-size: 15px;
 }
-:where(html[data-theme="dark"]) .breakdown-row { border-top: 1px solid var(--line); }
 
 .breakdown-dot {
   flex: none;
@@ -1796,7 +1727,6 @@ h2.group-title, h3.group-title {
   color: var(--text-on-cream);
   font-size: 13px;
 }
-:where(html[data-theme="dark"]) .breakdown-row .detail { color: var(--soft); }
 
 /* Summary: graph (horizontal) + marks fixed; breakdown scrolls vertically on its own. */
 #overviewPage {
@@ -1863,7 +1793,6 @@ h2.group-title, h3.group-title {
   border-radius: 14px;
   color: var(--text-on-cream) !important;
 }
-:where(html[data-theme="dark"]) #overviewPage .summary-breakdown { border: 1.5px solid #000000 !important; }
 
 #overviewPage .summary-breakdown .zoom-detail,
 #overviewPage .summary-breakdown .line-detail {
@@ -1916,7 +1845,6 @@ h2.group-title, h3.group-title {
   padding: 8px 12px;
   margin: 6px 12px;
 }
-:where(html[data-theme="dark"]) .legend, :where(html[data-theme="dark"]) .phase-key, :where(html[data-theme="dark"]) .factor-key:not(:empty) { border: 1.5px solid #000000; }
 
 .legend .item {
   color: var(--text-on-cream) !important;
@@ -2012,7 +1940,6 @@ p,
   line-height: 1.15;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .dial-name { color: var(--ink); }
 
 .dial {
   --p: 0%;
@@ -2071,7 +1998,6 @@ p,
 }
 
 .dial:focus-visible { outline: 2px solid var(--border-color); outline-offset: 3px; }
-:where(html[data-theme="dark"]) .dial:focus-visible { outline: 2px solid var(--ink); }
 
 .dial-hint {
   display: flex;
@@ -2081,7 +2007,6 @@ p,
   font-size: 12px;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .dial-hint { color: var(--soft); }
 
 .dial-hint-text {
   flex: 1 1 auto;
@@ -2104,7 +2029,6 @@ p,
   font-weight: 700;
   cursor: pointer;
 }
-:where(html[data-theme="dark"]) .dial-hint-close { border: 1.5px solid #000000; }
 
 .theme-choice { display: flex; gap: 6px; }
 .theme-choice .btn { padding-left: 14px; padding-right: 14px; min-width: 0; }
@@ -2123,7 +2047,6 @@ p,
   font-size: 18px;
   cursor: pointer;
 }
-:where(html[data-theme="dark"]) .opt-head .opt-collapse { color: var(--soft); }
 
 /* Summary pages are chosen with the tabs. The chart scrolls the full width, so the edge strips are gone. */
 .edge-guard { display: none; }
@@ -2153,8 +2076,7 @@ p,
   gap: 10px;
   font-size: 13px;
 }
-:where(html[data-theme="dark"]) .period-card { color: var(--ink); }
-:where(html:not([data-theme="dark"])) .period-card { border: 1px solid var(--border-color); }
+.period-card { border: 1px solid var(--border-color); }
 
 .period-card[hidden] { display: none; }
 
@@ -2178,7 +2100,6 @@ p,
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-:where(html[data-theme="dark"]) .period-card .mini { color: var(--ink); }
 
 .month-nav {
   display: flex;
@@ -2238,12 +2159,10 @@ p,
   background: #488088;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) .shell { color: var(--ink-cream); }
 
 #setup, #app, .sheet-body, .settings-tabs {
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) #setup, :where(html[data-theme="dark"]) #app, :where(html[data-theme="dark"]) .sheet-body, :where(html[data-theme="dark"]) .settings-tabs { color: var(--ink); }
 
 #setup, .sheet-body {
   background: transparent;
@@ -2253,7 +2172,6 @@ p,
   color: var(--text-on-teal);
   text-shadow: none;
 }
-:where(html[data-theme="dark"]) #setup h1, :where(html[data-theme="dark"]) #app h1, :where(html[data-theme="dark"]) .sheet-head h2 { color: var(--ink-cream); }
 
 #logPage .log-bar,
 #overviewPage .overview-top,
@@ -2267,14 +2185,12 @@ p,
   padding-top: var(--sat) !important;
   padding-bottom: 8px;
 }
-:where(html[data-theme="dark"]) #logPage .log-bar, :where(html[data-theme="dark"]) #overviewPage .overview-top, :where(html[data-theme="dark"]) #sleepPage .overview-top, :where(html[data-theme="dark"]) #settings .sheet-head { color: var(--ink-cream); }
 
 #overviewPage .overview-top h1,
 #sleepPage .overview-top h1,
 #logPage .log-bar {
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) #overviewPage .overview-top h1, :where(html[data-theme="dark"]) #sleepPage .overview-top h1, :where(html[data-theme="dark"]) #logPage .log-bar { color: var(--ink-cream); }
 
 .home-btn, .settings-btn, .overview-btn, .icon-btn,
 .log-bar .log-date, .log-bar .cog-btn, #logPage .date-nav .log-date {
@@ -2290,7 +2206,6 @@ p,
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
-:where(html[data-theme="dark"]) .home-btn, :where(html[data-theme="dark"]) .settings-btn, :where(html[data-theme="dark"]) .overview-btn, :where(html[data-theme="dark"]) .icon-btn, :where(html[data-theme="dark"]) .log-bar .log-date, :where(html[data-theme="dark"]) .log-bar .cog-btn, :where(html[data-theme="dark"]) #logPage .date-nav .log-date { border: 1.5px solid #000000 !important; }
 
 .log-bar .log-date {
   width: auto;
@@ -2369,7 +2284,6 @@ p,
   flex: 1 1 0;
   font-family: var(--sans);
 }
-:where(html[data-theme="dark"]) .range-tabs button { border: 1.5px solid #000000; }
 
 .range-tabs button.on,
 .range-tabs button[aria-pressed="true"] {
@@ -2377,7 +2291,6 @@ p,
   color: var(--text-on-cream);
   border-color: var(--border-color);
 }
-:where(html[data-theme="dark"]) .range-tabs button.on, :where(html[data-theme="dark"]) .range-tabs button[aria-pressed="true"] { border-color: var(--salmon); }
 
 .chart-view-tabs {
   display: flex;
@@ -2427,8 +2340,7 @@ p,
   position: relative;
   min-height: 0;
 }
-:where(html[data-theme="dark"]) .scrub-card { border: 1.5px solid var(--espresso); }
-:where(html:not([data-theme="dark"])) .scrub-card { color: var(--text-on-cream); }
+.scrub-card { color: var(--text-on-cream); }
 
 .scrub-card::before {
   content: "";
@@ -2451,7 +2363,6 @@ p,
   color: var(--text-on-cream);
   margin: 0 0 0 6px;
 }
-:where(html[data-theme="dark"]) .scrub-card .lab { color: var(--soft); }
 
 .scrub-card .val {
   font-family: var(--serif);
@@ -2461,7 +2372,6 @@ p,
   line-height: 1.05;
   margin: 0 0 2px 6px;
 }
-:where(html[data-theme="dark"]) .scrub-card .val { color: var(--espresso); }
 
 .scrub-card .feel {
   display: flex;
@@ -2471,7 +2381,6 @@ p,
   font-size: 11px;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .scrub-card .feel { color: var(--espresso); }
 
 .scrub-card .feel i {
   width: 8px;
@@ -2489,7 +2398,6 @@ p,
   color: var(--text-on-teal);
   padding: 0 16px 4px;
 }
-:where(html[data-theme="dark"]) .scrub-selected { color: var(--salmon); }
 
 .mood-filter {
   display: flex;
@@ -2512,7 +2420,6 @@ p,
   font-weight: 700;
   font-family: var(--sans);
 }
-:where(html[data-theme="dark"]) .mood-filter button { border: 1.5px solid #000000; }
 
 .mood-filter button.on {
   background: #ce766c;
@@ -2548,12 +2455,11 @@ p,
   padding: 12px 14px;
   font: 700 16px var(--sans);
 }
-:where(html[data-theme="dark"]) .setup-choices button { border: 1.5px solid #000000; }
 
 .setup-choices button.on {
   background: #ce766c;
 }
-:where(html:not([data-theme="dark"])) .setup-choices button.on { color: var(--text-on-salmon); }
+.setup-choices button.on { color: var(--text-on-salmon); }
 
 .starter-banner {
   display: block;
@@ -2567,7 +2473,6 @@ p,
   font: 700 14px var(--sans);
   text-align: left;
 }
-:where(html[data-theme="dark"]) .starter-banner { border: 1.5px solid #000000; }
 
 .starter-banner[hidden] { display: none !important; }
 
@@ -2578,7 +2483,6 @@ p,
   border: 1px solid var(--border-color);
   overflow: hidden;
 }
-:where(html[data-theme="dark"]) #overviewPage .summary-chart-block .chart-section { border: 1.5px solid var(--espresso); }
 
 #overviewPage .summary-chart-block .chart-frame {
   background: var(--cream);
@@ -2587,13 +2491,12 @@ p,
 .chart-section {
   background: var(--cream);
 }
-:where(html:not([data-theme="dark"])) .chart-section { color: var(--text-on-cream); }
+.chart-section { color: var(--text-on-cream); }
 
 /* Recording: cream cards on teal */
 #logPage .log-scroll {
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) #logPage .log-scroll { color: var(--espresso); }
 
 .group-toggle {
   color: var(--text-on-teal) !important;
@@ -2610,11 +2513,9 @@ p,
   padding: 14px 8px 16px;
   margin: 0 0 12px;
 }
-:where(html[data-theme="dark"]) .dial-grid { border: 1.5px solid var(--espresso); }
-:where(html:not([data-theme="dark"])) .dial-grid { color: var(--text-on-cream); }
+.dial-grid { color: var(--text-on-cream); }
 
 .dial-name { color: var(--text-on-cream); }
-:where(html[data-theme="dark"]) .dial-name { color: var(--espresso); }
 
 .also {
   text-align: center;
@@ -2644,14 +2545,12 @@ p,
   border: 1px solid var(--border-color);
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .chip { border: 1.5px solid var(--espresso); color: var(--espresso); }
 
 .chip.on {
   background: rgba(206, 118, 108, 0.35);
   border-color: var(--border-color);
   color: var(--text-on-salmon);
 }
-:where(html[data-theme="dark"]) .chip.on { border-color: var(--salmon); color: var(--espresso); }
 
 .quick-row {
   display: flex;
@@ -2667,7 +2566,6 @@ p,
   color: var(--text-on-cream) !important;
   height: auto;
 }
-:where(html[data-theme="dark"]) .quick-chip { border: 1.5px solid var(--espresso) !important; color: var(--espresso) !important; }
 
 /* Period quick = Mood chip swatch (#ce766c); black type + black border; same size */
 #logPage .quick-chip.period-chip,
@@ -2677,27 +2575,23 @@ p,
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #logPage .quick-chip.period-chip, :where(html[data-theme="dark"]) #logPage .quick-chip.period-on { border: 1.5px solid #000000 !important; }
 
 .save-dock {
   background: var(--cream);
   border-top: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) .save-dock { border-top: 1.5px solid var(--espresso); }
-:where(html:not([data-theme="dark"])) .save-dock { color: var(--text-on-cream); }
+.save-dock { color: var(--text-on-cream); }
 
 .save-dock .btn {
   background: var(--salmon);
   border: 1px solid var(--border-color);
   color: var(--text-on-salmon);
 }
-:where(html[data-theme="dark"]) .save-dock .btn { border: 1.5px solid var(--espresso); color: #fff; }
 
 .save-dock .btn.ghost {
   background: var(--cream);
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .save-dock .btn.ghost { color: var(--espresso); }
 
 .dial-hint {
   text-align: center;
@@ -2713,20 +2607,17 @@ p,
   color: var(--text-on-cream) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #logPage .dial-hint-close { border: 1.5px solid #000000 !important; }
 
 .btn {
   background: var(--salmon);
   border: 1px solid var(--border-color);
   color: var(--text-on-salmon);
 }
-:where(html[data-theme="dark"]) .btn { border: 1.5px solid var(--espresso); color: #fff; }
 
 .btn.ghost, .btn.secondary {
   background: var(--cream);
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .btn.ghost, :where(html[data-theme="dark"]) .btn.secondary { color: var(--espresso); }
 
 .marks-rail {
   margin: 4px auto 4px;
@@ -2742,7 +2633,6 @@ p,
   min-width: 0;
   max-width: calc(100% - 24px);
 }
-:where(html[data-theme="dark"]) .marks-rail { border: 1.5px solid #000000 !important; }
 
 .marks-rail h3,
 .marks-key {
@@ -2783,7 +2673,6 @@ p,
   color: var(--text-on-cream) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) .marks-rail .chip { border: 1.5px solid #000000 !important; }
 
 .marks-rail .chip .dot {
   width: 7px;
@@ -2804,7 +2693,6 @@ p,
   border-radius: 14px;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #overviewPage .chart-hint { border: 1.5px solid #000000; }
 
 #overviewPage .chart-hint[hidden] {
   display: none !important;
@@ -2838,7 +2726,6 @@ p,
   font-weight: 700;
   cursor: pointer;
 }
-:where(html[data-theme="dark"]) #overviewPage .chart-hint-close { border: 1.5px solid #000000; }
 
 /* Hide color line/tick beside feeling names (Settings + setup) */
 .swatch-line {
@@ -2848,7 +2735,6 @@ p,
 #chartAxis {
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #chartAxis { color: var(--espresso); }
 
 .quick-label {
   width: 100%;
@@ -3050,7 +2936,6 @@ p,
   background: #488088;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) #settings { color: var(--espresso); }
 
 #settings .sheet-head {
   background: #488088;
@@ -3059,13 +2944,11 @@ p,
 #settings .sheet-head h2 {
   color: var(--text-on-teal) !important;
 }
-:where(html[data-theme="dark"]) #settings .sheet-head h2 { color: var(--cream) !important; }
 
 #settings .sheet-body {
   background: transparent;
   color: var(--text-on-teal);
 }
-:where(html[data-theme="dark"]) #settings .sheet-body { color: var(--espresso); }
 
 #settings .settings-tabs {
   background: var(--cream);
@@ -3074,8 +2957,7 @@ p,
   padding: 8px;
   margin: 0 0 12px;
 }
-:where(html[data-theme="dark"]) #settings .settings-tabs { border: 1.5px solid var(--espresso); }
-:where(html:not([data-theme="dark"])) #settings .settings-tabs { color: var(--text-on-cream); }
+#settings .settings-tabs { color: var(--text-on-cream); }
 
 #settings .opt-card {
   background: var(--cream);
@@ -3083,26 +2965,22 @@ p,
   border-radius: 16px;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #settings .opt-card { border: 1.5px solid var(--espresso); color: var(--espresso); }
 
 #settings .opt-card .opt-card {
   background: #fff9ef;
   border: 1px solid var(--border-color);
 }
-:where(html[data-theme="dark"]) #settings .opt-card .opt-card { border: 1.5px solid #000000; }
 
 #settings .opt-head,
 #settings .opt-title,
 #settings .opt-chev {
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #settings .opt-head, :where(html[data-theme="dark"]) #settings .opt-title, :where(html[data-theme="dark"]) #settings .opt-chev { color: var(--espresso); }
 
 #settings .opt-body {
   border-top-color: var(--border-color);
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #settings .opt-body { color: var(--espresso); }
 
 #settings .feel-board .setting-row,
 #settings .setting-row,
@@ -3116,7 +2994,6 @@ p,
 #settings .error {
   color: var(--text-on-cream) !important;
 }
-:where(html[data-theme="dark"]) #settings .opt-body p, :where(html[data-theme="dark"]) #settings .sheet-body > p, :where(html[data-theme="dark"]) #settings .also, :where(html[data-theme="dark"]) #settings .setting-row .name, :where(html[data-theme="dark"]) #settings .error { color: var(--espresso) !important; }
 
 #settings .sheet-body > .also:not(.options-label),
 #settings .sheet-body > p.error,
@@ -3127,12 +3004,10 @@ p,
   padding: 10px 12px;
   margin: 0 0 10px;
 }
-:where(html[data-theme="dark"]) #settings .sheet-body > .also:not(.options-label), :where(html[data-theme="dark"]) #settings .sheet-body > p.error, :where(html[data-theme="dark"]) #settings .sheet-body > p:not(.also):not(.options-label) { border: 1.5px solid var(--espresso); }
 
 #settings .setting-row {
   color: inherit;
 }
-:where(html[data-theme="dark"]) #settings .setting-row { color: var(--espresso); }
 
 #settings .chip {
   background: #fff9ef !important;
@@ -3155,7 +3030,6 @@ p,
   max-width: 100%;
   min-width: 0;
 }
-:where(html[data-theme="dark"]) #settings input, :where(html[data-theme="dark"]) #settings select, :where(html[data-theme="dark"]) #settings textarea { border: 1.5px solid #000000; }
 
 /* Period date fields must fit inside cream cards (no iOS overflow clip). */
 #settings .opt-card {
@@ -3218,7 +3092,6 @@ p,
   box-shadow: none !important;
   border-radius: 14px !important;
 }
-:where(html[data-theme="dark"]) #settings .home-btn.sheet-home, :where(html[data-theme="dark"]) #settings .btn.sheet-home { border: 1.5px solid #000000 !important; }
 
 #settings .sheet-head .home-btn {
   background: #fff9ef !important;
@@ -3229,7 +3102,6 @@ p,
   box-shadow: none !important;
   border-radius: 14px !important;
 }
-:where(html[data-theme="dark"]) #settings .sheet-head .home-btn { border: 1.5px solid #000000 !important; }
 
 /* ========== Home + Settings: one type system ========== */
 #logPage,
@@ -3269,14 +3141,12 @@ p,
   border: 1px solid var(--border-color) !important;
   border-radius: 14px;
 }
-:where(html[data-theme="dark"]) #settings .chip, :where(html[data-theme="dark"]) #settings .settings-tabs .chip, :where(html[data-theme="dark"]) #settings .feel-board .chip, :where(html[data-theme="dark"]) #settings .btn.secondary { border: 1.5px solid #000000 !important; }
 
 #settings .chip.on {
   background: rgba(206, 118, 108, 0.35) !important;
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #settings .chip.on { border: 1.5px solid #000000 !important; }
 
 /* Black on cream (no soft / brown / mismatched ink) */
 #logPage .dial-grid,
@@ -3313,7 +3183,6 @@ p,
 .marks-rail .chip {
   color: var(--text-on-cream) !important;
 }
-:where(html[data-theme="dark"]) #logPage .dial-grid, :where(html[data-theme="dark"]) #logPage .dial-grid .dial-name, :where(html[data-theme="dark"]) #logPage .dial-core, :where(html[data-theme="dark"]) #logPage .save-dock, :where(html[data-theme="dark"]) #logPage .quick-chip, :where(html[data-theme="dark"]) #logPage .chip, :where(html[data-theme="dark"]) #logPage .home-btn, :where(html[data-theme="dark"]) #logPage .overview-btn, :where(html[data-theme="dark"]) #logPage .log-date, :where(html[data-theme="dark"]) #settings .sheet-body, :where(html[data-theme="dark"]) #settings .opt-card, :where(html[data-theme="dark"]) #settings .opt-head, :where(html[data-theme="dark"]) #settings .opt-title, :where(html[data-theme="dark"]) #settings .opt-chev, :where(html[data-theme="dark"]) #settings .opt-body, :where(html[data-theme="dark"]) #settings .opt-body p, :where(html[data-theme="dark"]) #settings .also, :where(html[data-theme="dark"]) #settings .setting-row, :where(html[data-theme="dark"]) #settings .setting-row .name, :where(html[data-theme="dark"]) #settings .emotion-row, :where(html[data-theme="dark"]) #settings .emotion-row .name, :where(html[data-theme="dark"]) #settings .chip, :where(html[data-theme="dark"]) #settings .btn.ghost, :where(html[data-theme="dark"]) #settings .btn.secondary, :where(html[data-theme="dark"]) #settings .btn.secondary *, :where(html[data-theme="dark"]) #settings .link-quiet, :where(html[data-theme="dark"]) #settings .opt-card input, :where(html[data-theme="dark"]) #settings .opt-card select, :where(html[data-theme="dark"]) #settings .opt-card textarea, :where(html[data-theme="dark"]) #settings .error, :where(html[data-theme="dark"]) #settings .group-name, :where(html[data-theme="dark"]) #settings .feel-board .btn.secondary, :where(html[data-theme="dark"]) #settings .feel-board .add-row input, :where(html[data-theme="dark"]) #overviewPage .summary-breakdown, :where(html[data-theme="dark"]) #overviewPage .summary-breakdown .also, :where(html[data-theme="dark"]) .marks-rail, :where(html[data-theme="dark"]) .marks-rail h3, :where(html[data-theme="dark"]) .marks-rail .chip { color: #000000 !important; }
 
 /* Cream surfaces unified to chip cream */
 #logPage .dial-grid,
@@ -3389,14 +3258,12 @@ p,
   border-radius: 999px !important;
   padding: 8px 16px !important;
 }
-:where(html[data-theme="dark"]) #settings .feel-board .group-name { border: 1.5px solid #000000 !important; }
 
 #settings .feel-board .group-move {
   background: #fff9ef !important;
   color: var(--text-on-cream) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #settings .feel-board .group-move { border: 1.5px solid #000000 !important; }
 
 #settings .feel-board .group-head .grip {
   display: none !important;
@@ -3405,7 +3272,6 @@ p,
 #settings .btn:not(.ghost):not(.secondary) {
   color: var(--text-on-salmon) !important;
 }
-:where(html[data-theme="dark"]) #settings .btn:not(.ghost):not(.secondary) { color: #fff !important; }
 
 /* Settings Delete: cream chip + black (teal sheet / bare controls) */
 #settings .link-danger {
@@ -3417,7 +3283,6 @@ p,
   padding: 6px 10px;
   font-weight: 700;
 }
-:where(html[data-theme="dark"]) #settings .link-danger { border: 1.5px solid #000000 !important; }
 
 /* Already on cream opt-card: black type only */
 #settings .opt-card .link-danger {
@@ -3593,7 +3458,6 @@ p,
   background: #fff9ef !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #settings .feel-board .group-name, :where(html[data-theme="dark"]) #settings .feel-board .btn.secondary, :where(html[data-theme="dark"]) #settings .feel-board .add-row input { border: 1.5px solid #000000 !important; }
 
 /* Unified cream fills */
 #logPage .dial-grid,
@@ -3625,7 +3489,6 @@ p,
   border-color: var(--border-color) !important;
   color: var(--text-on-salmon) !important;
 }
-:where(html[data-theme="dark"]) #logPage .chip.on { border-color: var(--salmon) !important; }
 
 #settings .chip,
 #settings .settings-tabs .chip,
@@ -3639,7 +3502,6 @@ p,
   border: 1px solid var(--border-color) !important;
   color: var(--text-on-cream) !important;
 }
-:where(html[data-theme="dark"]) #settings .chip, :where(html[data-theme="dark"]) #settings .settings-tabs .chip, :where(html[data-theme="dark"]) #settings .btn.secondary, :where(html[data-theme="dark"]) #settings .btn.ghost, :where(html[data-theme="dark"]) #overviewPage .range-tabs button, :where(html[data-theme="dark"]) #overviewPage .mood-filter button, :where(html[data-theme="dark"]) #overviewPage .marks-rail .chip, :where(html[data-theme="dark"]) #logPage .quick-chip, :where(html[data-theme="dark"]) #logPage .chip { border: 1.5px solid #000000 !important; }
 
 #overviewPage .mood-filter button.on,
 html[data-theme="dark"] #overviewPage .mood-filter button.on {
@@ -3657,7 +3519,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #logPage .quick-chip.period-chip, :where(html[data-theme="dark"]) #logPage .quick-chip.period-chip.period-on { border: 1.5px solid #000000 !important; }
 
 /* Mood tab selected = same swatch as Period */
 #settings .chip.on,
@@ -3667,7 +3528,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   color: var(--text-on-salmon) !important;
   border: 1px solid var(--border-color) !important;
 }
-:where(html[data-theme="dark"]) #settings .chip.on, :where(html[data-theme="dark"]) #settings .settings-tabs .chip.on { border: 1.5px solid #000000 !important; }
 
 /* Final Delete lock: readable type — cream chip on teal, black on cream, cream type on feel-board teal */
 #settings .link-danger,
@@ -3681,7 +3541,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   padding: 6px 10px;
   font-weight: 700;
 }
-:where(html[data-theme="dark"]) #settings .link-danger, :where(html[data-theme="dark"]) #overviewPage .summary-breakdown .link-danger, :where(html[data-theme="dark"]) #logPage .link-danger { border: 1.5px solid #000000 !important; }
 
 #settings .opt-card .link-danger,
 #overviewPage .summary-breakdown .link-danger {
@@ -3706,7 +3565,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   color: var(--text-on-salmon) !important;
   background: var(--salmon) !important;
 }
-:where(html[data-theme="dark"]) #logPage .save-dock .btn:not(.ghost), :where(html[data-theme="dark"]) #settings .btn:not(.ghost):not(.secondary):not(.sheet-home):not(.home-btn) { color: #fff !important; }
 
 #settings input[readonly],
 #settings textarea {
@@ -3716,7 +3574,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
 .grip {
   color: inherit !important;
 }
-:where(html[data-theme="dark"]) .grip { color: #000000 !important; }
 
 /* Emotion dividers: black rules in Settings + Log lists */
 #settings .feel-board .setting-row,
@@ -3750,7 +3607,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   border: 1px solid var(--border-color) !important;
   border-radius: 999px !important;
 }
-:where(html[data-theme="dark"]) #overviewPage .summary-chart-block .marks-rail { border: 1.5px solid #000000 !important; }
 
 #overviewPage .summary-chart-block .marks-rail[hidden] {
   display: none !important;
@@ -3813,7 +3669,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   border-radius: 14px;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) .dismiss-hint { border: 1.5px solid #000000; }
 
 .dismiss-hint-text {
   flex: 1 1 auto;
@@ -3840,7 +3695,6 @@ html[data-theme="dark"] #overviewPage .mood-filter button.on {
   font-weight: 700;
   cursor: pointer;
 }
-:where(html[data-theme="dark"]) .dismiss-hint-close { border: 1.5px solid #000000; }
 
 /* ========== Night theme: override L2 hardcodes (must be last) ========== */
 html[data-theme="dark"] body,
@@ -3854,7 +3708,6 @@ html[data-theme="dark"] #tour,
 html[data-theme="dark"] #setup {
   background: #121f24 !important;
   background-color: #121f24 !important;
-  color: #e8e2d6 !important;
 }
 
 html[data-theme="dark"] #logPage .log-bar,
@@ -3909,61 +3762,9 @@ html[data-theme="dark"] .alert,
 html[data-theme="dark"] #dayPicker {
   background: #1c2e34 !important;
   background-color: #1c2e34 !important;
-  color: #e8e2d6 !important;
-  border-color: #3d555c !important;
 }
 
-html[data-theme="dark"] #logPage .dial-grid,
-html[data-theme="dark"] #logPage .dial-grid *,
-html[data-theme="dark"] #logPage .save-dock,
-html[data-theme="dark"] #logPage .quick-chip,
-html[data-theme="dark"] #logPage .chip,
-html[data-theme="dark"] #overviewPage .scrub-card .lab,
-html[data-theme="dark"] #overviewPage .scrub-card .val,
-html[data-theme="dark"] #overviewPage .scrub-card .feel,
-html[data-theme="dark"] #overviewPage .summary-breakdown,
-html[data-theme="dark"] #overviewPage .summary-breakdown *,
-html[data-theme="dark"] #overviewPage .marks-rail,
-html[data-theme="dark"] #overviewPage .marks-rail *,
-html[data-theme="dark"] #overviewPage .range-tabs button,
-html[data-theme="dark"] #overviewPage .mood-filter button,
-html[data-theme="dark"] #overviewPage .chart-view-tabs button,
-html[data-theme="dark"] #overviewPage .chart-hint,
-html[data-theme="dark"] #overviewPage .chart-hint *,
-html[data-theme="dark"] #settings .opt-card,
-html[data-theme="dark"] #settings .opt-card *:not(input[type="color"]),
-html[data-theme="dark"] #settings .chip,
-html[data-theme="dark"] #settings .btn.secondary,
-html[data-theme="dark"] #settings .btn.ghost,
-html[data-theme="dark"] #settings .link-quiet,
-html[data-theme="dark"] #settings .opt-card .link-danger,
-html[data-theme="dark"] .dismiss-hint,
-html[data-theme="dark"] .dismiss-hint *,
-html[data-theme="dark"] .grip {
-  color: #e8e2d6 !important;
-}
 
-html[data-theme="dark"] #logPage .day-block h1,
-html[data-theme="dark"] #logPage .day-block .sub,
-html[data-theme="dark"] #logPage .day-block .backup,
-html[data-theme="dark"] #logPage .also,
-html[data-theme="dark"] #logPage .quick-label,
-html[data-theme="dark"] #logPage .group-toggle,
-html[data-theme="dark"] #logPage .dial-hint,
-html[data-theme="dark"] #logPage .dial-hint-text,
-html[data-theme="dark"] #logPage .period-note,
-html[data-theme="dark"] #overviewPage .overview-top h1,
-html[data-theme="dark"] #overviewPage #dayScore,
-html[data-theme="dark"] #overviewPage .summary,
-html[data-theme="dark"] #sleepPage .overview-top h1,
-html[data-theme="dark"] #settings .sheet-head h2,
-html[data-theme="dark"] #settings .feel-board .setting-row .name,
-html[data-theme="dark"] #settings .feel-board .setting-row[data-feel] .name,
-html[data-theme="dark"] #settings .feel-board .text-btn,
-html[data-theme="dark"] #settings .feel-board .feel-empty,
-html[data-theme="dark"] #settings .feel-board .link-danger {
-  color: #d4e0dc !important;
-}
 
 html[data-theme="dark"] #logPage .home-btn,
 html[data-theme="dark"] #logPage .overview-btn,
@@ -3976,8 +3777,7 @@ html[data-theme="dark"] #settings .btn.sheet-home,
 html[data-theme="dark"] #settings .sheet-head .home-btn {
   background: #1c2e34 !important;
   background-color: #1c2e34 !important;
-  color: #e8e2d6 !important;
-  border: 1.5px solid #e8e2d6 !important;
+  border: 1px solid var(--border-color) !important;
   outline: none !important;
   box-shadow: none !important;
 }
@@ -3988,24 +3788,13 @@ html[data-theme="dark"] #logPage .quick-chip.period-chip,
 html[data-theme="dark"] #logPage .quick-chip.period-chip.period-on {
   background: #d48880 !important;
   background-color: #d48880 !important;
-  color: #121f24 !important;
-  border-color: #e8e2d6 !important;
 }
 
 html[data-theme="dark"] #logPage .save-dock .btn:not(.ghost),
 html[data-theme="dark"] #settings .btn:not(.ghost):not(.secondary):not(.sheet-home):not(.home-btn) {
   background: #d48880 !important;
-  color: #121f24 !important;
-  border-color: #e8e2d6 !important;
 }
 
-html[data-theme="dark"] #settings .feel-board .setting-row,
-html[data-theme="dark"] #settings .setting-row,
-html[data-theme="dark"] #settings .emotion-row,
-html[data-theme="dark"] #logPage .setting-row,
-html[data-theme="dark"] #logPage .emotion-row {
-  border-top-color: #3d555c !important;
-}
 
 html[data-theme="dark"] .flash-bubble {
   background: #e8e2d6 !important;
@@ -4015,8 +3804,6 @@ html[data-theme="dark"] .flash-bubble {
 html[data-theme="dark"] #settings .feel-board .group-name,
 html[data-theme="dark"] #settings .feel-board .group-move {
   background: #1c2e34 !important;
-  color: #e8e2d6 !important;
-  border-color: #3d555c !important;
 }
 
 /* Summary header: center title like Home Today; match bar spacing */
@@ -4065,7 +3852,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   border: 1px solid transparent !important;
   box-sizing: border-box !important;
 }
-:where(html[data-theme="dark"]) #overviewPage .overview-top .header-spacer { border: 1.5px solid transparent !important; }
 
 #overviewPage .overview-top .header-spacer::before {
   content: "Home";
@@ -4138,7 +3924,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   appearance: none !important;
   border-radius: 14px !important;
 }
-:where(html[data-theme="dark"]) #settings .sheet-head .home-btn, :where(html[data-theme="dark"]) #settings .home-btn.sheet-home, :where(html[data-theme="dark"]) #settings .btn.sheet-home { border: 1.5px solid #000000 !important; }
 
 /* Options: larger, clearer type */
 #settingsBody[data-pane="options"] .opt-title {
@@ -4183,7 +3968,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   font-weight: 600;
   text-align: left;
 }
-:where(html[data-theme="dark"]) .opt-summary { color: #5f7878; }
 
 .opt-card.dim .opt-body,
 .opt-body.dim {
@@ -4205,7 +3989,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   color: var(--text-on-cream);
   font-weight: 700;
 }
-:where(html[data-theme="dark"]) .info-btn { border: 1.5px solid #000000; }
 
 .helper {
   margin: 0 0 8px;
@@ -4213,7 +3996,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   color: inherit;
   text-align: left;
 }
-:where(html[data-theme="dark"]) .helper { color: #5f7878; }
 
 .undo-bar {
   position: fixed;
@@ -4233,7 +4015,6 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   pointer-events: none;
   z-index: 40;
 }
-:where(html[data-theme="dark"]) .undo-bar { border: 1.5px solid #000000; }
 
 .undo-bar.show {
   opacity: 1;
@@ -4266,13 +4047,11 @@ html[data-theme="dark"] #settings .feel-board .group-move {
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
 }
-:where(html[data-theme="dark"]) #settings .options-label, :where(html[data-theme="dark"]) #settingsBody[data-pane="options"] .options-label, :where(html[data-theme="dark"]) #settingsBody[data-pane="influences"] .options-label, :where(html[data-theme="dark"]) #settingsBody[data-pane="app"] .options-label { color: #000000 !important; }
 
 html[data-theme="dark"] #settings .options-label,
 html[data-theme="dark"] #settingsBody[data-pane="options"] .options-label,
 html[data-theme="dark"] #settingsBody[data-pane="influences"] .options-label,
 html[data-theme="dark"] #settingsBody[data-pane="app"] .options-label {
-  color: #e8e2d6 !important;
   background: transparent !important;
   border: 0 !important;
 }
@@ -4330,7 +4109,6 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   background: #fff9ef;
   color: var(--text-on-cream);
 }
-:where(html[data-theme="dark"]) #quickTimeSheet .chip { border: 1.5px solid #000000; }
 
 #quickTimeSheet #quickTimeDay {
   display: block;
@@ -4365,7 +4143,6 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   border: 1px solid var(--border-color);
   color: var(--text-on-salmon);
 }
-:where(html[data-theme="dark"]) #quickTimeSheet .btn { border: 1.5px solid #000000; color: #ffffff; }
 
 #quickTimeSheet .btn.ghost {
   background: #fff9ef;
@@ -4585,7 +4362,7 @@ html[data-theme="dark"] #logPage .dial-hint-text {
   font-weight: 500;
   opacity: 0.8;
 }
-:where(html:not([data-theme="dark"])) #logPage .save-dock .save-hint { color: var(--text-on-salmon); opacity: 0.7; }
+#logPage .save-dock .save-hint { color: var(--text-on-salmon); opacity: 0.7; }
 
 /* Saved entry time: tap to change it; a clock marks a backdated entry. */
 #overviewPage .summary-breakdown .entry-time {
@@ -4617,20 +4394,53 @@ html[data-theme="dark"] #logPage .dial-hint-text {
 }
 
 /* Disabled tiles keep their black outline and fade instead. */
-:where(html:not([data-theme="dark"])) .icon-btn:disabled,
-:where(html:not([data-theme="dark"])) .home-btn:disabled,
-:where(html:not([data-theme="dark"])) .settings-btn:disabled,
-:where(html:not([data-theme="dark"])) .overview-btn:disabled,
-:where(html:not([data-theme="dark"])) .log-date:disabled,
-:where(html:not([data-theme="dark"])) .chip:disabled,
-:where(html:not([data-theme="dark"])) .quick-chip:disabled,
-:where(html:not([data-theme="dark"])) .range-tabs button:disabled,
-:where(html:not([data-theme="dark"])) .mood-filter button:disabled,
-:where(html:not([data-theme="dark"])) .setup-choices button:disabled,
-:where(html:not([data-theme="dark"])) input:disabled,
-:where(html:not([data-theme="dark"])) select:disabled,
-:where(html:not([data-theme="dark"])) textarea:disabled {
+.icon-btn:disabled,
+.home-btn:disabled,
+.settings-btn:disabled,
+.overview-btn:disabled,
+.log-date:disabled,
+.chip:disabled,
+.quick-chip:disabled,
+.range-tabs button:disabled,
+.mood-filter button:disabled,
+.setup-choices button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
   opacity: 0.6 !important;
+}
+
+/* Night theme: surfaces whose fill differs from the day layout. */
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .settings-btn,
+html[data-theme="dark"] #dayPicker .home-btn,
+html[data-theme="dark"] #tour .home-btn,
+html[data-theme="dark"] .dial-core,
+html[data-theme="dark"] .starter-banner,
+html[data-theme="dark"] .undo-bar,
+html[data-theme="dark"] .get-copy,
+html[data-theme="dark"] .cal-day.logged:not(.on),
+html[data-theme="dark"] #quickTimeSheet,
+html[data-theme="dark"] #sleepPage .range-tabs button,
+html[data-theme="dark"] #overviewPage .summary-breakdown .breakdown-row,
+html[data-theme="dark"] #overviewPage .summary-breakdown .moment,
+html[data-theme="dark"] #overviewPage .chart-hint-close,
+html[data-theme="dark"] #logPage .dial-hint-close,
+html[data-theme="dark"] .info-btn,
+html[data-theme="dark"] .setup-choices button {
+  --text-on-cream: var(--text-on-light);
+}
+
+html[data-theme="dark"] #quickTimeSheet input {
+  --text-on-cream: var(--text-on-night);
+}
+
+html[data-theme="dark"] #logPage .chip.on {
+  --text-on-salmon: var(--text-on-night);
+}
+
+html[data-theme="dark"] #settings .chip.on {
+  --text-on-cream: var(--text-on-salmon);
 }
 
 </style>
@@ -7079,11 +6889,9 @@ function sampleTweens(now) {
   return moving;
 }
 
-// Chart text uses the shared CSS text colors. Night theme keeps its earlier chart colors.
+// Chart text uses the shared CSS text colors of the active theme.
 function chartTextColors() {
-  const root = document.documentElement;
-  if (root.dataset.theme === 'dark') return null;
-  const style = getComputedStyle(root);
+  const style = getComputedStyle(document.documentElement);
   return {
     onCream: style.getPropertyValue('--text-on-cream').trim(),
     onSalmon: style.getPropertyValue('--text-on-salmon').trim()
@@ -7188,7 +6996,7 @@ function drawAxisStrip() {
       const y = rowYs[info.zoom][part.row];
       const strongText = item.today || item.strong;
       ctx.font = `${strongText ? '700 ' : ''}${tight ? 10 : 11}px "Avenir Next", "Segoe UI", sans-serif`;
-      ctx.fillStyle = textColors ? textColors.onCream : item.today ? info.accent : strongText || part.row >= 2 ? inkColor : softColor;
+      ctx.fillStyle = textColors.onCream;
       const textW = ctx.measureText(part.text).width;
       if (part.align !== 'left' && sx - textW / 2 < info.nameW + 1 && sx > info.nameW - textW) {
         if (info.zoom !== 'day') return;
@@ -7228,7 +7036,7 @@ function drawAxisStrip() {
   ctx.font = '600 11px "Avenir Next", "Segoe UI", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = textColors ? textColors.onCream : softColor;
+  ctx.fillStyle = textColors.onCream;
   ctx.fillText(info.caption, 8, info.zoom === 'day' ? 18 : 14);
   ctx.beginPath();
   ctx.moveTo(info.nameW - 0.5, 0);
@@ -7491,7 +7299,7 @@ function renderMarksRail(markLines) {
       class: on ? 'chip on' : 'chip',
       type: 'button',
       'aria-pressed': on ? 'true' : 'false',
-      style: chartTextColors() ? 'border-color:var(--border-color);color:var(--text-on-cream)' : `border-color:${item.color};color:#000000`
+      style: 'border-color:var(--border-color);color:var(--text-on-cream)'
     });
     btn.append(h('span', { class: 'dot', style: `background:${item.color}` }), document.createTextNode(` ${name}`));
     btn.addEventListener('click', () => {
@@ -7594,7 +7402,7 @@ function drawCombinedDay() {
   const lineColor = rootStyle.getPropertyValue('--line').trim() || 'rgba(42, 88, 98, 0.18)';
   const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
   const textColors = chartTextColors();
-  const textColor = textColors ? textColors.onCream : inkColor;
+  const textColor = textColors.onCream;
   const yAt = (value) => {
     const n = Number(value);
     const v = Math.max(1, Math.min(10, Number.isFinite(n) ? n : 1));
@@ -7985,7 +7793,7 @@ function drawChart() {
   const accent = rootStyle.getPropertyValue('--salmon').trim() || '#ce766c';
   const tealInk = rootStyle.getPropertyValue('--teal-deep').trim() || '#2a5862';
   const textColors = chartTextColors();
-  const textColor = textColors ? textColors.onCream : inkColor;
+  const textColor = textColors.onCream;
   const yInLane = (lane, value) => {
     const top = lanesTop + (overviewMode ? 0 : lane) * laneH + gap;
     const inner = Math.max(8, laneH - gap * 2);
@@ -8206,7 +8014,7 @@ function drawChart() {
       if (w <= 1) return;
       ctx.fillRect(x, sy, w, sh);
       if (w > 40) {
-        ctx.fillStyle = textColors ? (isPeriod ? textColors.onSalmon : textColors.onCream) : paper;
+        ctx.fillStyle = isPeriod ? textColors.onSalmon : textColors.onCream;
         ctx.font = '700 9px "Avenir Next", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -8345,7 +8153,7 @@ function drawChart() {
     caption: zoom === 'day' ? 'Time' : zoom === 'year' ? 'Month' : 'Day'
   };
   if (columns.length && !feelings.length && !columns.some((column) => column.mark)) {
-    ctx.fillStyle = textColors ? textColors.onCream : softColor;
+    ctx.fillStyle = textColors.onCream;
     ctx.textAlign = 'center';
     ctx.fillText(overviewMode ? 'No feelings saved in this view' : 'Nothing logged in this group', cssW / 2, lanesTop + 24);
   }
@@ -8554,17 +8362,17 @@ function paintMoodChart(canvas, feeling, start, end, today, cssW) {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   const textColors = chartTextColors();
-  ctx.fillStyle = textColors ? textColors.onCream : '#8b84a6';
+  ctx.fillStyle = textColors.onCream;
   for (const [value, word] of [[10, 'Strong'], [5, 'Some'], [0, 'None']]) {
     ctx.fillText(word, padL - 8, yFor(value));
   }
   ctx.textAlign = 'center';
-  ctx.fillStyle = textColors ? textColors.onCream : '#8b84a6';
+  ctx.fillStyle = textColors.onCream;
   ctx.font = '11px "Avenir Next", "Segoe UI", sans-serif';
   eachDay(start, end, (day) => {
     const dom = parseISO(day).getDate();
     if (dom !== 1 && dom % 5 !== 0 && day !== today) return;
-    ctx.fillStyle = textColors ? textColors.onCream : day === today ? '#3f3860' : '#8b84a6';
+    ctx.fillStyle = textColors.onCream;
     ctx.fillText(String(dom), xFor(diffDays(start, day)), baseY + 14);
   });
 }
@@ -8608,7 +8416,7 @@ function drawMoodCharts() {
       const canvas = h('canvas');
       canvas.addEventListener('click', (event) => onMoodClick(canvas, event));
       return h('article', { class: 'mood-card' }, [
-        h('h3', { text: feeling.name, style: chartTextColors() ? 'color:var(--text-on-cream)' : `color:${cleanColor(feeling.color)}` }),
+        h('h3', { text: feeling.name, style: 'color:var(--text-on-cream)' }),
         canvas,
         h('p', { class: 'mood-range', text: range })
       ]);
@@ -8672,7 +8480,7 @@ function renderLineDetail() {
   const text = times.length ? `${when} · ${times.join(', ')}` : `${when} · not felt`;
   note.hidden = false;
   note.replaceChildren(
-    h('span', { class: 'name', style: chartTextColors() ? 'color:var(--text-on-cream)' : `color:${color}`, text: name }),
+    h('span', { class: 'name', style: 'color:var(--text-on-cream)', text: name }),
     h('span', { text }),
     h('button', {
       class: 'text-btn',
@@ -12165,7 +11973,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 218;
+const APP_VERSION = 219;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
