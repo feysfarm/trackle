@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="A phone app for noticing how you feel. It is not a desktop app.">
   <meta name="twitter:image" content="https://feysfarm.github.io/trackle/icon-512.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta name="trackle-build" content="216">
+  <meta name="trackle-build" content="217">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -9792,7 +9792,6 @@ function renderLog() {
     ]);
     bindSavePress(save);
     dock.replaceChildren(
-      save,
       h('button', {
         class: 'btn ghost',
         type: 'button',
@@ -9804,7 +9803,8 @@ function renderLog() {
           persist();
           renderLog();
         }
-      })
+      }),
+      save
     );
   }
   syncLogScrollPad();
@@ -11945,7 +11945,7 @@ function renderSettings() {
   bindFeelDrag(feelBoard, state.emotions, onFeelBoardChange);
 }
 
-const APP_VERSION = 216;
+const APP_VERSION = 217;
 let tickSwitch = null;
 let lastTick = 0;
 let swipeBlockUntil = 0;
